@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'arch/arm64/configs/synthink_beryllium.fragment'
+      - 'arch/arm64/configs/synthink_beryllium_services.fragment'
       - '.github/workflows/beryllium-config.yml'
 permissions:
   contents: read
@@ -40,4 +41,27 @@ jobs:
         with:
           name: beryllium-config-audit
           path: out/.config
+          include-hidden-files: true
+      - name: Audit service-enabled experiment
+        if: always()
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          make O=out-services ARCH=arm64 LLVM=1 defconfig
+          scripts/kconfig/merge_config.sh -m -O out-services out-services/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
+          make O=out-services ARCH=arm64 LLVM=1 olddefconfig
+          python3 - <<'PY'
+          from pathlib import Path
+          cfg = set(Path('out-services/.config').read_text().splitlines())
+          wanted = [s for s in Path('arch/arm64/configs/synthink_beryllium_services.fragment').read_text().splitlines() if s.startswith('CONFIG_')]
+          missing = [s for s in wanted if s not in cfg]
+          print('Service experiment missing settings:', *missing, sep='\n')
+          if missing:
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beryllium-services-experiment
+          path: out-services/.config
           include-hidden-files: true
