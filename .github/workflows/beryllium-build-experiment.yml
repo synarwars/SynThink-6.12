@@ -35,13 +35,28 @@ jobs:
           PY
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 Image dtbs
           test -s out/arch/arm64/boot/Image
-          find out/arch/arm64/boot/dts -iname '*beryllium*.dtb' -print
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root = Path('out/arch/arm64/boot')
+          dtbs = sorted(root.glob('dts/qcom/*beryllium*.dtb'))
+          if not dtbs:
+              raise SystemExit('No beryllium DTBs produced')
+          files = [root / 'Image', Path('out/.config'), *dtbs]
+          with Path('out/BUILD-MANIFEST.txt').open('w') as manifest:
+              manifest.write('Experimental build only; not validated for flashing.\\n')
+              for path in files:
+                  digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                  manifest.write(f'{digest}  {path}\\n')
+                  print(path, path.stat().st_size, digest)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: beryllium-experiment-not-for-flashing
           path: |
             out/.config
+            out/BUILD-MANIFEST.txt
             out/arch/arm64/boot/Image
             out/arch/arm64/boot/dts/qcom/*beryllium*.dtb
           include-hidden-files: true
