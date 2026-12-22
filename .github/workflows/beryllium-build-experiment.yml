@@ -1,0 +1,48 @@
+name: Beryllium experimental build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'arch/arm64/configs/synthink_beryllium*.fragment'
+      - '.github/workflows/beryllium-build-experiment.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LLVM
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 bc bison flex libssl-dev libelf-dev
+      - name: Resolve configuration and build
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          make O=out ARCH=arm64 LLVM=1 defconfig
+          scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
+          make O=out ARCH=arm64 LLVM=1 olddefconfig
+          python3 - <<'PY'
+          from pathlib import Path
+          cfg = set(Path('out/.config').read_text().splitlines())
+          wanted = [s for s in Path('arch/arm64/configs/synthink_beryllium_services.fragment').read_text().splitlines() if s.startswith('CONFIG_')]
+          missing = [s for s in wanted if s not in cfg]
+          print('Missing service settings:', *missing, sep='\n')
+          if missing:
+              raise SystemExit(1)
+          PY
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 Image dtbs
+          test -s out/arch/arm64/boot/Image
+          find out/arch/arm64/boot/dts -iname '*beryllium*.dtb' -print
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beryllium-experiment-not-for-flashing
+          path: |
+            out/.config
+            out/arch/arm64/boot/Image
+            out/arch/arm64/boot/dts/qcom/*beryllium*.dtb
+          include-hidden-files: true
+          if-no-files-found: warn
