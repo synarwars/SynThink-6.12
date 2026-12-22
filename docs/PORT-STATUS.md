@@ -88,3 +88,15 @@
 - The overlay is not a complete device configuration or a flashable kernel. Vendor ABI, device drivers, boot image and hardware validation remain open.
 - BakaSU integration and verification remain pending.
 - POCO logo -> bootanimation -> interactive homescreen has not been tested or confirmed.
+
+## 2026-12-23 — build experiment
+
+### Completed
+- Service-enabled Kconfig audit run 51192886085 completed successfully. This is a config audit, not a boot test.
+- Added .github/workflows/beryllium-build-experiment.yml (commit ca4a8e4) to build an experimental Image and DTBs and retain the resolved config as artifacts. No flashable ZIP or boot image is generated.
+
+### Pending
+- Check the experimental build result; compilation and device boot are not yet verified.
+- Match the working ROM boot image, vendor drivers, DTB/DTBO and first-stage init before preparing a flashable image.
+- BakaSU integration and verification remain pending; no BakaSU changes made in this step.
+- Hardware evidence of POCO logo -> bootanimation -> interactive homescreen is still required.
