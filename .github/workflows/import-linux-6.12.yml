@@ -1,0 +1,32 @@
+name: Import Linux 6.12 source
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Import upstream source snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch linux-6.12.y https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git upstream
+          cd upstream
+          git rev-parse HEAD
+          git remote remove origin
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan import-source
+          git add -A
+          git commit -m "Import upstream Linux 6.12.y source"
+          git remote add target "https://github.com/${REPO}.git"
+          git fetch target "${BRANCH}"
+          git checkout -B "${BRANCH}" FETCH_HEAD
+          git checkout import-source -- .
+          git add -A
+          git commit -m "Import Linux 6.12.y source snapshot"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)" push target "HEAD:refs/heads/${BRANCH}"
