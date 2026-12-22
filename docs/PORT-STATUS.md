@@ -100,3 +100,15 @@
 - Match the working ROM boot image, vendor drivers, DTB/DTBO and first-stage init before preparing a flashable image.
 - BakaSU integration and verification remain pending; no BakaSU changes made in this step.
 - Hardware evidence of POCO logo -> bootanimation -> interactive homescreen is still required.
+
+## 2026-12-23 — experimental build follow-up
+
+### Completed
+- Experimental Image/DTB build [51193308687](https://github.com/synarwars/SynThink-6.12/actions/runs/51193308687) completed successfully with the service-enabled configuration. This is a compilation result only.
+- Updated the build workflow to fail if no beryllium DTBs are produced and to include a SHA-256 manifest for Image, resolved config and DTBs. The updated workflow requires a new CI run.
+
+### Pending
+- Check the new workflow result and inspect the produced manifest and DTBs.
+- Compare the actual working ROM boot image, DTBO, vendor drivers and init configuration with this port. Working boot image and hardware boot logs are still needed.
+- BakaSU remains pending; no integration or manager verification has been completed.
+- POCO logo -> bootanimation -> interactive homescreen remains unverified. Do not flash experimental artifacts as a validated boot image.
