@@ -64,3 +64,15 @@
 - Device-specific build and vendor compatibility, display and storage validation remain incomplete.
 - BakaSU integration and verification remain pending.
 - Boot image packaging and actual hardware test remain pending. No evidence yet of bootanimation or homescreen; do not flash the diagnostic configuration.
+
+## 2026-12-23 — boot validation review
+
+### Completed
+- Added [BOOT-VALIDATION.md](BOOT-VALIDATION.md) with explicit boot acceptance gates and evidence tracking.
+- Reviewed upstream beryllium common DTS: board IDs and reserved memory (including continuous splash) are present. Matching the running device remains unverified.
+
+### Pending
+- Compare the working ROM boot image and DTB/DTBO with the port; preserve first-stage mount behavior.
+- Complete device configuration and hardware compatibility validation.
+- BakaSU integration and verification remain pending.
+- Hardware boot through POCO logo, bootanimation and interactive homescreen remains untested.
