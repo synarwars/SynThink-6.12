@@ -18,3 +18,10 @@
 - Preserve existing ROM first-stage init and fstab until verified.
 - No flashable boot image is approved yet. A successful compile does not establish bootability.
 - Keep progress here in docs, not README.
+
+## 2026-12-23 — preliminary configuration
+- Added arch/arm64/configs/synthink_beryllium.fragment and CI config audit. This is a starting fragment, not a complete device defconfig; CI must confirm Kconfig dependencies.
+- Upstream Makefile lists both beryllium EBBG and Tianma DTBs. DTB compilation is not proof of panel or boot compatibility.
+- Beryllium DTB CI run 51190255159 was in progress at last check.
+- BakaSU source/version and integration remain pending; no root implementation added.
+- Boot image, vendor ABI, init, display and hardware validation remain pending. No homescreen boot confirmed.
