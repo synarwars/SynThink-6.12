@@ -1,6 +1,9 @@
 name: Import Linux 6.12 source
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-linux-6.12.yml']
 permissions:
   contents: write
 jobs:
