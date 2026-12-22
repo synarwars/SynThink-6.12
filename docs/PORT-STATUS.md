@@ -38,3 +38,16 @@
 - Audit SDM845 display, panel, storage and vendor compatibility; a generic upstream DTB is not a complete device port.
 - BakaSU source, integration and manager verification remain pending.
 - No boot image has been validated or approved for flashing. POCO logo -> bootanimation -> homescreen remains untested on hardware.
+
+## 2026-12-23 — follow-up audit
+
+### Completed
+- Confirmed run 51190441798 failed: CONFIG_DRM_MSM=y was not retained.
+- Inspected drivers/gpu/drm/msm/Kconfig; additional tristate dependencies include QCOM_AOSS_QMP, QCOM_OCMEM, QCOM_LLCC and QCOM_COMMAND_DB.
+- Added explicit unset requests for these four symbols in the preliminary fragment to isolate the built-in DRM configuration (commit 465408d). These are diagnostic choices, NOT a validated device configuration.
+
+### Pending
+- Check the new CI audit triggered by the fragment change. If it fails, inspect resolved dependencies again.
+- Restore or configure required Qualcomm services appropriately for the real device; disabling them may prevent boot or hardware operation.
+- BakaSU integration remains pending; no root or hardware boot verification.
+- No bootanimation or homescreen test has been performed; do not flash this preliminary configuration.
