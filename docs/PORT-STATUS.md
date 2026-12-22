@@ -76,3 +76,15 @@
 - Complete device configuration and hardware compatibility validation.
 - BakaSU integration and verification remain pending.
 - Hardware boot through POCO logo, bootanimation and interactive homescreen remains untested.
+
+## 2026-12-23 — service-enabled experiment
+
+### Completed
+- Added arch/arm64/configs/synthink_beryllium_services.fragment as a separate experimental overlay, requesting the four Qualcomm services built in rather than disabled.
+- Extended the config audit workflow to resolve and check the overlay separately and retain its .config artifact. Commit 85d8b05.
+
+### Pending
+- Check the new CI run and resolved dependencies; the overlay has not yet been validated.
+- The overlay is not a complete device configuration or a flashable kernel. Vendor ABI, device drivers, boot image and hardware validation remain open.
+- BakaSU integration and verification remain pending.
+- POCO logo -> bootanimation -> interactive homescreen has not been tested or confirmed.
