@@ -1,0 +1,41 @@
+name: Beryllium config audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'arch/arm64/configs/synthink_beryllium.fragment'
+      - '.github/workflows/beryllium-config.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 bc bison flex libssl-dev libelf-dev
+      - name: Merge and audit config
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          make O=out ARCH=arm64 LLVM=1 defconfig
+          scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment
+          make O=out ARCH=arm64 LLVM=1 olddefconfig
+          python3 - <<'PY'
+          from pathlib import Path
+          cfg = set(Path('out/.config').read_text().splitlines())
+          wanted = [s for s in Path('arch/arm64/configs/synthink_beryllium.fragment').read_text().splitlines() if s.startswith('CONFIG_')]
+          missing = [s for s in wanted if s not in cfg]
+          print('Requested settings not satisfied:', *missing, sep='\n')
+          if missing:
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beryllium-config-audit
+          path: out/.config
+          include-hidden-files: true
