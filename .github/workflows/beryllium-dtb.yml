@@ -1,0 +1,30 @@
+name: Beryllium DTB checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/beryllium-dtb.yml'
+      - 'arch/arm64/boot/dts/qcom/**'
+permissions:
+  contents: read
+jobs:
+  dtbs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 ccache bc bison flex libssl-dev libelf-dev
+      - name: Build beryllium device trees
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          make O=out ARCH=arm64 LLVM=1 defconfig
+          make O=out ARCH=arm64 LLVM=1 -j"$(nproc)" qcom/sdm845-xiaomi-beryllium-ebbg.dtb qcom/sdm845-xiaomi-beryllium-tianma.dtb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beryllium-dtbs
+          path: out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-*.dtb
+          if-no-files-found: error
