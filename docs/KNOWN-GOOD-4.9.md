@@ -1,0 +1,26 @@
+# Known-good 4.9 reference (user supplied)
+
+## Boot image inspection
+- SHA-256: daeabf584cbb0ee332927d84781feed61e5bb18fa76f607f8eb7272ee56064ff
+- File size: 67108864 bytes (64 MiB), matching reported boot partition size.
+- Android boot magic; header version 1, page size 4096.
+- Kernel size 16295881 bytes; ramdisk size 1362164 bytes; both gzip streams.
+- Decompressed kernel version string: Linux version 4.9.337-Chimera-V4.
+- Header recovery DTBO size 0; this does not establish the contents of the separate DTBO partition.
+- Header command line includes androidboot.hardware=qcom, androidboot.boot_devices=soc/1d84000.ufshc and androidboot.usbcontroller=a600000.dwc3.
+- Image is a reference only; no replacement boot image has been validated.
+
+## User-reported running device
+- Model: Xiaomi Technologies, Inc. Beryllium MP v2.1.
+- Compatible output: qcom,sdm845-mtp / qcom,sdm845 / qcom,mtp (NUL-separated in DT).
+- ROM property: Arrow-v13.1-EXTENDED; Android 13.
+- boot and bootdevice/by-name/boot resolve to /dev/block/sde45.
+- ro.boot.dtb_idx reported -1347440721; meaning not established.
+- ramoops platform device b0000000.ramoops present; DT reg output corresponds to base 0xb0000000, size 0x400000 (big-endian cells).
+- CONFIG_PSTORE, PSTORE_CONSOLE, PSTORE_PMSG, PSTORE_RAM enabled; pstore mounted, no files at time of capture. No previous crash log was available.
+- /proc/bootconfig produced no output. No conclusion about boot failure stage follows from empty pstore.
+
+## Remaining
+- Compare reference DTB/DTBO, ramdisk and vendor interfaces against 6.12; do not assume compatibility from header alone.
+- Obtain a boot failure log if available and validate POCO logo -> bootanimation -> interactive homescreen on hardware.
+- BakaSU integration and verification remain pending.
