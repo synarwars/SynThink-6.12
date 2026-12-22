@@ -22,6 +22,19 @@
 ## 2026-12-23 — preliminary configuration
 - Added arch/arm64/configs/synthink_beryllium.fragment and CI config audit. This is a starting fragment, not a complete device defconfig; CI must confirm Kconfig dependencies.
 - Upstream Makefile lists both beryllium EBBG and Tianma DTBs. DTB compilation is not proof of panel or boot compatibility.
-- Beryllium DTB CI run 51190255159 was in progress at last check.
+- Beryllium DTB CI run 51190255159 was previously in progress; final result not yet checked in this update.
 - BakaSU source/version and integration remain pending; no root implementation added.
 - Boot image, vendor ABI, init, display and hardware validation remain pending. No homescreen boot confirmed.
+
+## 2026-12-23 — config audit follow-up
+
+### Completed
+- Checked config audit run 51190441798: failed because CONFIG_DRM_MSM=y was not retained by Kconfig. This is a configuration failure, not a hardware boot result.
+- Added COMMON_CLK, PM and IOMMU_SUPPORT to the preliminary fragment as DRM_MSM prerequisites (commit 0d7e985).
+- Added resolved display prerequisite logging to the audit workflow (commit 58ac3cc).
+
+### Pending
+- Confirm the new audit result; the prerequisite change is not yet validated. If DRM_MSM remains disabled, inspect the resolved Kconfig dependencies.
+- Audit SDM845 display, panel, storage and vendor compatibility; a generic upstream DTB is not a complete device port.
+- BakaSU source, integration and manager verification remain pending.
+- No boot image has been validated or approved for flashing. POCO logo -> bootanimation -> homescreen remains untested on hardware.
