@@ -51,3 +51,16 @@
 - Restore or configure required Qualcomm services appropriately for the real device; disabling them may prevent boot or hardware operation.
 - BakaSU integration remains pending; no root or hardware boot verification.
 - No bootanimation or homescreen test has been performed; do not flash this preliminary configuration.
+
+## 2026-12-23 — diagnostic audit result
+
+### Completed
+- Config audit run 51191174269 succeeded for the diagnostic fragment at 465408d.
+- This validates requested Kconfig values only, not a compiled device kernel or hardware boot.
+- Identified public BakaSU repository: https://github.com/Baka-SU/BakaSU ; version and compatibility with this port remain unverified.
+
+### In progress / pending
+- Restore and validate required Qualcomm services; the successful audit used explicit unset requests for four services and is not a production configuration.
+- Device-specific build and vendor compatibility, display and storage validation remain incomplete.
+- BakaSU integration and verification remain pending.
+- Boot image packaging and actual hardware test remain pending. No evidence yet of bootanimation or homescreen; do not flash the diagnostic configuration.
