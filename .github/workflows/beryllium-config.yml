@@ -24,6 +24,8 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment
           make O=out ARCH=arm64 LLVM=1 olddefconfig
+          echo 'Relevant resolved Kconfig values:'
+          grep -E '^(CONFIG_(ARCH_QCOM|COMMON_CLK|PM|IOMMU_SUPPORT|DRM|DRM_MSM)=|# CONFIG_(ARCH_QCOM|COMMON_CLK|PM|IOMMU_SUPPORT|DRM|DRM_MSM) is not set)' out/.config || true
           python3 - <<'PY'
           from pathlib import Path
           cfg = set(Path('out/.config').read_text().splitlines())
