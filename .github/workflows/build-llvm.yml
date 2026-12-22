@@ -1,0 +1,47 @@
+name: ARM64 LLVM build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-llvm.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LLVM and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 ccache bc bison flex libssl-dev libelf-dev dwarves
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-arm64-clang18-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-arm64-clang18-
+      - name: Configure and compile upstream ARM64
+        env:
+          CCACHE_DIR: /home/runner/.cache/ccache
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          KBUILD_BUILD_TIMESTAMP: "1970-01-01 00:00:00 UTC"
+          KBUILD_BUILD_USER: synthink
+          KBUILD_BUILD_HOST: github
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          clang --version
+          ccache --max-size=2G
+          ccache --zero-stats
+          make O=out ARCH=arm64 LLVM=1 defconfig
+          make O=out ARCH=arm64 LLVM=1 CC="ccache clang" -j"$(nproc)" Image
+          ccache --show-stats
+      - name: Upload upstream Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-arm64-image
+          path: out/arch/arm64/boot/Image
+          if-no-files-found: error
