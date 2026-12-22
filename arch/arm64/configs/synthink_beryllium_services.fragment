@@ -1,0 +1,12 @@
+# Experimental overlay, applied after synthink_beryllium.fragment.
+# Not a bootable configuration. Validate against the running ROM first.
+CONFIG_MAILBOX=y
+CONFIG_OF_RESERVED_MEM=y
+CONFIG_QCOM_AOSS_QMP=y
+CONFIG_QCOM_OCMEM=y
+CONFIG_QCOM_LLCC=y
+CONFIG_QCOM_COMMAND_DB=y
+CONFIG_DRM_MSM=y
+CONFIG_DRM_MSM_DPU=y
+CONFIG_DRM_MSM_DSI=y
+CONFIG_DRM_MSM_DSI_10NM_PHY=y
