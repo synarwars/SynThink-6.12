@@ -38,3 +38,17 @@
 - User verified `/dev/block/by-name/dtbo` resolves to `/dev/block/sde37`, size 8 MiB. A full 8 MiB dump and a separate 4 KiB header read both contain only zero bytes; the supplied dump SHA-256 is `2daeb1f36095b44b318410b3f4e8b5d989dcc7bb023d1426c492dab0a3053e74`.
 - The DTBO partition is therefore present as a block device but currently provides no usable Android DT table header or overlay payload. Do not synthesize a DTBO or assume no overlay is needed; compare the live booted device tree and bootloader behavior before packaging.
 - The separate 4 KiB `dtbo-check.img` uploaded later was also all-zero; it is a header sample, not a valid overlay image.
+
+
+## Embedded FDT catalogue extracted from the known-good boot image — 2026-12-23
+- The Android boot v1 kernel payload is a gzip stream followed by an appended FDT area. The first gzip member decompresses to 32,997,856 bytes; 2,399,178 trailing bytes contain five valid FDT blobs.
+- FDT candidates (zero-based):
+  - 0: `Xiaomi Technologies, Inc. Beryllium P0 v2`, SHA-256 `aa64e1e483a5e0bf1672ea4089bd99032a3ffcd84d639d5c9edaa957eee55120`.
+  - 1: `Xiaomi Technologies, Inc. Beryllium P0 v2.1`, SHA-256 `2823bd0484cb31b476c16df45a9286f1c6af9da146f6577fc739f4349a9c4b3c`.
+  - 2: `Xiaomi Technologies, Inc. Beryllium P1 v2.1`, SHA-256 `2ca0b42602a695246534d521388279243268218ade6529b39232a17d044f610f`.
+  - 3: `Xiaomi Technologies, Inc. Beryllium P2 v2.1`, SHA-256 `b5e8c043637c85d8d6e128915c45c1dd9f92e25cf249c5ba8fd822d4a29b55ad`.
+  - 4: `Xiaomi Technologies, Inc. Beryllium MP v2.1`, SHA-256 `59fe42136f02b9d0fb1048b02053cee3df0dd59147c082769dcbf0b1c1320d5b`.
+- Candidate 4's root compatible list is `qcom,sdm845-mtp`, `qcom,sdm845`, `qcom,mtp`, matching the live `/proc/device-tree/model` and `compatible` output supplied by the user. This is a strong model/compatible match, not proof that the bootloader selected candidate 4; `ro.boot.dtb_idx=-1347440721` remains uninterpreted.
+- Candidate 4 contains panel catalogue entries including EBBG FT8716, EBBG FT8719 and Tianma NT36672A, among other panels. The extracted strings alone do not identify which panel node was active for the running display. Do not assume the EBBG or Tianma choice without checking the active DSI display reference / booted tree.
+- Added `scripts/extract-beryllium-boot-dtbs.py` to extract and hash FDT blobs from an Android boot v1 image without modifying the input. Usage: `python3 scripts/extract-beryllium-boot-dtbs.py boot-known-good.img --output-dir extracted-dtbs`.
+- No extracted proprietary DTB binary or user boot image is committed to the repository.
