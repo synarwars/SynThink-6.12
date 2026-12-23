@@ -233,3 +233,12 @@ Run [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/512958
 - No hardware result is recorded for POCO logo -> bootanimation -> interactive homescreen. Do not infer a boot pass from CI. Do not flash this artifact as-is.
 - Before any controlled device test: compare the exact current ROM boot image metadata, ramdisk and first-stage fstab; package only the verified Tianma DTB for the active MP v2.1 panel; verify memory/reserved-region handoff and preserve recovery/rollback. Collect early pstore/serial if boot fails before ADB; otherwise run the read-only evidence collector.
 - After reaching Android, require visible bootanimation, interactive launcher, stable SurfaceFlinger/display and touch, UFS/system/vendor/cust mounts, and repeat cold boots. Record pstore, dmesg and logcat. Touch SE14 and production GPU ownership are still unresolved gates.
+
+
+## Current checkpoint — 2026-12-23
+
+- Full experimental build [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127) passed: Image/Image.gz, both panel DTBs, shared Novatek driver and BakaSU v1.0.0 source build/preflight.
+- Current artifact [17647626258](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127/artifacts/17647626258) is NOT FOR FLASHING and is not a boot.img.
+- New validator checks for board/MSM IDs and panel power/reset/DSI wiring are being exercised by [build run 51303993471](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993471). Await completion before recording a pass.
+- GPU ownership, SE14 touch activation, exact ROM boot-image repacking, firmware/userspace matrix and physical boot remain open. No POCO logo -> bootanimation -> homescreen success has been recorded.
+- Preserve recovery and the original ROM boot image. Do not flash the experimental artifact.
