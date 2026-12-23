@@ -111,3 +111,9 @@ The first full experimental build on the stricter validator revision successfull
 - [ ] POCO logo proceeds to Android bootanimation.
 - [ ] Android reaches interactive homescreen; display and touch remain stable.
 - [ ] Repeat cold boots and inspect pstore/logcat for panic, watchdog and probe failures.
+
+## 2026-12-23 — BakaSU source hook correction
+
+- The `ksu_handle_post_execveat` symbol in SynThink `fs/exec.c` is the correct wrapper exposed by the exact pinned BakaSU v1.0.0 source. It delegates to `ksu_handle_post_execve_common`; do not rename the kernel call to the internal common function.
+- The call is placed at the shared `out_ret` label before `putname(filename)`. BakaSU source preflight/build passed in run [51281459624](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624).
+- This resolves the source-level name mismatch concern only. Runtime BakaSU and all physical boot acceptance stages remain open.
