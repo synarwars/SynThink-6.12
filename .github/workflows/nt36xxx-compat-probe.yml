@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      NVT_SOURCE_SHA: ac5535a4959e7dd0047d8e9568e028db0fd3b07c
+      NVT_SOURCE_SHA: ac5535a4959e7dd0047d8e9568e028db0fd3b07b
     steps:
       - uses: actions/checkout@v4
       - name: Install LLVM and kernel build dependencies
