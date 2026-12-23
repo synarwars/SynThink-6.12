@@ -899,3 +899,8 @@ README untouched.
 - SE14/I2C14 remains disabled until live ROM FDT confirms pin mux, IRQ trigger, reset GPIO polarity, controller address and power supply contract. The upstream NT36672A patch's generic `vcc/iovcc` regulator names are not blindly copied because beryllium downstream records different rails.
 - No physical touch test or boot test is claimed. Firmware parameter block must report NT36672A chip/wake identifiers at probe; touch events, suspend/resume and cold boot still require hardware validation.
 - README remains untouched.
+
+
+### CI for consolidated Novatek driver
+- Consolidated driver source/config/validator commits triggered full build [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127), run number 60. BakaSU source preflight passed (job `158458236766`). Kernel build passed checkout and pinned submodule verification; LLVM installation was still in progress at last poll. Compile and artifact validation remain pending.
+- Earlier builds 55–59 were cancelled by the workflow's newest-push concurrency policy while sequential source/config commits were being applied. Run 60 is the current definitive build for the consolidated source.
