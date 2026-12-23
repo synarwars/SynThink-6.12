@@ -32,3 +32,9 @@ These vendor drivers are not yet ported into SynThink-6.12. Do not confuse the m
 
 - Display: active Tianma NT36672A node identified; mainline panel driver exists and is now enabled in the 6.12 config fragment.
 - Touch: vendor NT36xxx and FocalTech FT8719 drivers are still missing from 6.12. This remains a blocker for claiming functional touch or an interactive homescreen.
+
+## Additional live input evidence from the working ROM (2026-12-23)
+- User's `getevent -lp` output includes an input device named `NVTCapacitiveTouchScreen`, with multitouch X max 1080, Y max 2246 and 10 MT slots. This is consistent with the beryllium Novatek/NT36xxx path and makes NVT the first driver to validate for this handset.
+- The pasted output also lists a `uinput-goodix` device around event enumeration, but the excerpt does not unambiguously map every device name to its `/dev/input/eventN` node. Do not infer the NVT event number from the truncated excerpt.
+- A grep of dmesg for `novatek|nvt|focaltech|fts|touchscreen` returned no lines. That absence is inconclusive; the input device listing is positive evidence that an NVT-named input device exists on the running ROM.
+- Implementation order: port and validate NT36xxx first against this observed runtime device; retain the FocalTech FT8719 path as a separate hardware-variant requirement because the matching FDT also contains `focaltech@38`. Do not bind both drivers to one physical controller or change the working 4.9 drivers.
