@@ -213,3 +213,10 @@ Acceptance remains a controlled, recoverable hardware test proving POCO logo -> 
 
 ### CI check for touchscreen I2C address fix
 Full build [51294792262](https://github.com/synarwars/SynThink-6.12/actions/runs/51294792262) is testing commit `4a2a9fc26ded416006b068e031040237f813d212`. BakaSU preflight passed; the build job was still installing LLVM at the latest check. Do not treat the post-CI driver correction as validated until the build and artifact validator pass. Hardware boot remains untested.
+
+
+## 2026-12-23 — touchscreen driver consolidation
+
+The standalone experimental NT36xxx driver has been removed. NT36672A support is now being added to the existing shared `novatek-nvt-ts.c` using per-chip parameter validation (NT36672A chip ID 0x08 / wake type 0x01; NT11205 remains 0x05 / 0x05), preserving the existing contact decoder, IRQ type, reset GPIO and suspend/resume implementation. The beryllium fragment and artifact validator now require `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`.
+
+This consolidation is pending a new CI compile. SE14/I2C14 remains disabled until live pinmux, IRQ, reset polarity, address and board power rails are verified. No physical touchscreen or boot result is claimed.
