@@ -53,22 +53,21 @@ def convert_named_proc_fops(path: Path, names: tuple[str, ...]) -> None:
     text = path.read_text()
     for name in names:
         pattern = re.compile(
-            r"static const struct file_operations " + re.escape(name) + r" = \\{(.*?)\\n\\};",
+            r"static const struct file_operations " + re.escape(name) + r" = \{(.*?)\n\};",
             re.S,
         )
         matches = list(pattern.finditer(text))
         if len(matches) != 1:
             raise SystemExit(f"{path.name}:{name}: expected one file_operations table, found {len(matches)}")
         match = matches[0]
-        body = match.group(1).replace(".owner = THIS_MODULE,\\n", "")
+        body = match.group(1).replace(".owner = THIS_MODULE,\n", "")
         for old_field, new_field in ((".open", ".proc_open"), (".read", ".proc_read"),
                                      (".write", ".proc_write"), (".llseek", ".proc_lseek"),
                                      (".release", ".proc_release")):
-            body = re.sub(r"(?m)(^\\s*)" + re.escape(old_field) + r"(?=\\s*=)", r"\\1" + new_field, body)
-        replacement = "static const struct proc_ops " + name + " = {" + body + "\\n};"
+            body = re.sub(r"(?m)(^\s*)" + re.escape(old_field) + r"(?=\s*=)", r"\1" + new_field, body)
+        replacement = "static const struct proc_ops " + name + " = {" + body + "\n};"
         text = text[:match.start()] + replacement + text[match.end():]
     path.write_text(text)
-
 
 def patch_remove_signature(text: str, start: str, end: str, new_start: str, label: str) -> str:
     begin = text.find(start)
