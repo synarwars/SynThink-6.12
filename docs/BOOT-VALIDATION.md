@@ -6,6 +6,7 @@ Target: POCO F1, existing AOSP ROM. Success means POCO logo -> bootanimation -> 
 
 - [x] Upstream ARM64 baseline compilation recorded in PORT-STATUS.md.
 - [x] EBBG and Tianma DTB compilation recorded in PORT-STATUS.md.
+- [x] Experimental build workflow now builds Image and Image.gz and validates gzip integrity, resolved fragment settings, and both panel DTB outputs.
 - [x] Preliminary Kconfig audit passes with diagnostic Qualcomm services disabled; this is NOT a bootable device configuration.
 - [ ] Establish complete device configuration with required Qualcomm services and vendor compatibility.
 - [ ] Verify actual boot image header, ramdisk, command line, DTB and DTBO against the working ROM.
