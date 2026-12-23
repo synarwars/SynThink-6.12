@@ -608,3 +608,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - No README change.
 - No production GPU binding, touchscreen DTS enablement, or unvalidated overclock was introduced in this continuation.
 - Current artifacts remain experimental and not for flashing.
+
+
+## 2026-12-23 — KGSL strict probe pass and CI cache improvement
+
+- Run [51257470915](https://github.com/synarwars/SynThink-6.12/actions/runs/51257470915) completed SUCCESS. All steps passed, including full `Image modules`, non-empty `out/Module.symvers`, external KGSL build through MODPOST, final `msm_kgsl.o` and `msm_kgsl.ko` checks, and log upload. This confirms repeatable compile/link compatibility only; it does not prove KGSL production binding or runtime operation on beryllium.
+- To address repeated long full-kernel compile time in this probe, updated `.github/workflows/kgsl-compat-probe.yml` to install and use ccache, persist `~/.cache/ccache` with a key tied to the pinned KGSL SHA and beryllium config fragments, and report cache statistics. The first run after this change is a cold/warm-cache measurement; speedup is not yet claimed.
+- The workflow change is committed on `main` as `aa98e0eae21bd98f511eddebadcf748ea319ad8e`; it triggers a fresh CI run. Verify the run and inspect cache statistics before considering the optimization proven.
+- Still pending: resolve DRM/KGSL single-owner architecture; port and compile-test minimal NVT NT36xxx; finish boot-critical vendor ABI and memory/display/UFS audits; assemble a ROM-matched test boot image only after validating ramdisk/header/cmdline/DTB; perform physical boot tests.
+- Boot status is unchanged: no hardware evidence for POCO logo -> Android bootanimation -> interactive homescreen. CI success cannot establish this. No current artifact is approved for flashing. README untouched.
