@@ -29,3 +29,12 @@ Target: SynThink Linux 6.12, POCO F1 (beryllium)
 - No SE14 DTS enablement or GPIO polarity changes were made.
 - Touchscreen port is still pending; this audit reduces risk by identifying why the existing NT11205 driver and unmodified vendor directory are not interchangeable.
 - This document does not claim touchscreen runtime or boot readiness.
+
+
+## 2026-12-23 — minimal Linux 6.12 driver added
+
+The first isolated driver implementation is now in `drivers/input/touchscreen/novatek-nt36xxx.c`. It ports only the core beryllium input path: firmware-info read/checksum, firmware resolution with 1080x2246 fallback, threaded I2C IRQ handling and ten-slot protocol-B reporting. Kconfig, Makefile and the experimental beryllium config now compile it; the artifact validator requires the resolved option.
+
+The implementation intentionally avoids the legacy vendor driver's global singleton, old GPIO integer APIs, old DRM/fb notifier, proc/debug surfaces, firmware update worker and MP/ESD code. The existing NT11205 driver is untouched.
+
+**Important:** this is compile-only at present. SE14/I2C14 remains disabled, so this driver cannot probe on the phone yet. No live pinmux, IRQ trigger, reset polarity, rail contract or exact chip trim-ID has been validated. Do not enable the DT node or claim touch works until these are verified. Firmware flashing, suspend/resume and wake gestures remain pending.
