@@ -3,7 +3,7 @@
 ## Completed
 - Imported upstream Linux 6.12.123 (snapshot; see Makefile).
 - ARM64 upstream defconfig Image build with LLVM 18 and ccache CI: run 51183580924 succeeded. This is not a beryllium boot test.
-- Device baseline recorded in [DEVICE-BASELINE.md](https://github.com/synarwars/SynThink-6.18/blob/main/docs/DEVICE-BASELINE.md).
+- Device baseline recorded in [DEVICE-BASELINE.md](https://github.com/synarwars/SynThink-6.12/blob/main/docs/KNOWN-GOOD-4.9.md).
 
 ## In progress / not verified
 - Audit SDM845 and beryllium device trees, EBBG and Tianma panels, NVT/FTS touch and DTBO.
@@ -151,3 +151,18 @@
 5. Integrate pinned BakaSU using Manual Hook in a separate test build; validate CONFIG_KSU and Manager/root after baseline boot.
 
 No experimental artifact is approved for flashing. Do not claim bootanimation or homescreen success until hardware evidence is recorded.
+
+
+## 2026-12-23 — CI cache and BakaSU release pin
+
+### Completed
+- CI optimization commit `8a716745` completed successfully in [run 51209714353](https://github.com/synarwars/SynThink-6.12/actions/runs/51209714353); artifact 17611743439 uploaded.
+- The workflow now restores/saves ccache and cancels stale branch builds when a newer commit arrives. First run had 24/4628 compiler cache hits (0.52%), so a later run is still needed to measure warm-cache acceleration.
+- Confirmed official BakaSU tag `v1.0.0` resolves to `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`. This is the user-selected pin. Previous candidate pin is superseded.
+- Verified BakaSU v1.0.0 manual-hook checker requirements and located the kernel 6.12 reboot syscall at `SYSCALL_DEFINE4(reboot, ...)` in `kernel/reboot.c`.
+
+### Still pending
+- BakaSU is not yet integrated. Exact v1.0.0 hook API mapping and all call sites must be patched and compiled; Manager/root test is not done.
+- Current fragments remain preliminary and are not a full production device config.
+- No boot image or flash ZIP is approved. Need exact ROM DTB/DTBO, vendor compatibility and ramdisk/first-stage comparison.
+- No hardware test is recorded. POCO logo -> bootanimation -> interactive homescreen remains unverified.
