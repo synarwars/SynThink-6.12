@@ -950,3 +950,12 @@ README untouched.
 5. Continue peripheral, touch, thermal and stutter work after a safe baseline boot path is established.
 
 README remains untouched. No flashable ZIP or boot image is approved; physical POCO logo -> bootanimation -> homescreen is not yet verified.
+
+
+## 2026-12-23 — second validator-format correction and appended-DTB prototype
+
+- Full build run [51310588131](https://github.com/synarwars/SynThink-6.12/actions/runs/51310588131) compiled Image/Image.gz and both DTBs, then failed only because the validator expected a literal DSI `data-lanes` string. The property exists in the compiled tree but dtc formatting is not stable enough for exact text matching.
+- Updated DSI lane validation to parse numeric cells `(0,1,2,3)` in commit `4935dbba282ee7f9834e6e2d6668cbaab707cffb`. New main build [51311375253](https://github.com/synarwars/SynThink-6.12/actions/runs/51311375253) and KGSL probe [51311375306](https://github.com/synarwars/SynThink-6.12/actions/runs/51311375306) are running; BakaSU preflight already passed. Await final compiled-DTB result.
+- Independently tested a Python appended-DTB assembler against the run-62 kernel artifact and both compiled panel DTBs. It verified gzip decompression equals raw Image and produced: Tianma payload 15,609,465 bytes (SHA-256 `087a9d36ab6b6ac660357d61f80917c84b25d174bb2bd25384adf8d7936621e7`); EBBG payload 15,609,441 bytes (SHA-256 `9915207bc4f7733be65be0a48d998a285bb790093abd49cd3f2822fea267d474`). This is a local proof of the ROM-observed gzip+single-FDT byte layout; the assembler still needs to be committed and run in CI.
+- Qualcomm KGSL compatibility probe [51310588169](https://github.com/synarwars/SynThink-6.12/actions/runs/51310588169) passed full kernel build, MODPOST and external module link. It remains a compile probe, not a production integration or runtime GPU result.
+- AVB review of the supplied vbmeta found global flags value `3` (HASHTREE_DISABLED and VERIFICATION_DISABLED bits) and a hash descriptor named `boot`. The descriptor digest did not match the captured boot.img in the initial independent check; the vbmeta/boot pair and actual bootloader policy therefore remain unreconciled. Do not modify vbmeta, claim a verified AVB path, or flash a modified boot image based on the green/locked properties alone. See Android's AVB format/tool documentation: https://android.googlesource.com/platform/external/avb/.
