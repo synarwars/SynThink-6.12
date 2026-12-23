@@ -103,4 +103,6 @@ Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md
 - Still no kernel hook code has been inserted. Next step is to implement each call site with proper conditional guards and compile the BakaSU-enabled branch; do not claim BakaSU support yet.
 
 
-Current main HEAD after the documentation updates: `290a60b643e40f6ba560f5c4a79d509876dfd449`.
+Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4da26b76705eb70fd`.
+
+- Actions run 51209714353 wall time: 23m 29s (00:35:29Z–00:58:58Z); conclusion success. This is one measurement, not proof of a warm-cache speedup.
