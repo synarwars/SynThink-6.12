@@ -24,3 +24,11 @@
 - Compare reference DTB/DTBO, ramdisk and vendor interfaces against 6.12; do not assume compatibility from header alone.
 - Obtain a boot failure log if available and validate POCO logo -> bootanimation -> interactive homescreen on hardware.
 - BakaSU integration and verification remain pending.
+
+## Additional inspection — 2026-12-23
+- Rechecked SHA-256 and boot header against the uploaded image locally.
+- Extracted the ramdisk in memory; it contains init and fstab.qcom. The fstab explicitly uses /dev/block/by-name/system -> /system, cust -> /system_ext, vendor -> /vendor with ext4 and first_stage_mount. Preserve these mounts when comparing with 6.12.
+- Header command line includes earlycon=msm_geni_serial,0xA84000, console=ttyMSM0,115200n8, androidboot.hardware=qcom, androidboot.boot_devices=soc/1d84000.ufshc and androidboot.usbcontroller=a600000.dwc3.
+- The uploaded image is not committed. Do not publish its ramdisk or device-specific data.
+- Upstream 6.12 beryllium common DTS does not contain a ramoops node matching the reported 4.9 node. The full booted DT and bootloader modifications must be compared before changing reserved memory; do not assume the 4.9 address is safe for 6.12.
+- Separate DTBO partition contents and the exact cause of any 6.12 boot failure remain unknown.
