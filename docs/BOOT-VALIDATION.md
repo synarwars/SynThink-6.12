@@ -190,3 +190,10 @@ Before the first controlled boot:
 The compiled-DTB validator now requires the board's Bluetooth WCN3990, SDM845 sound-card, ADSP/CDSP, modem, IPA, Venus and Adreno 630 ZAP firmware-name declarations to survive DTB compilation. This guards against accidental DTS regressions in firmware handoff declarations. It does not prove that the ROM contains the firmware files, that the drivers probe, or that vendor services work.
 
 The change is being tested in build run [51289080200](https://github.com/synarwars/SynThink-6.12/actions/runs/51289080200). Until it passes, this new gate is pending. Exact ROM boot-image metadata/ramdisk matching and physical boot evidence remain mandatory. Never treat a CI-built Image as proof of POCO logo -> bootanimation -> homescreen.
+
+
+## 2026-12-23 — NT36672 port compile gate
+
+The experimental beryllium build now compiles the minimal NT36672-family I2C input driver and fails validation if `CONFIG_TOUCHSCREEN_NT36XXX=y` is dropped by Kconfig. The SE14/I2C14 DT node is deliberately still required to be `disabled`; compiling the driver does not enable hardware probing and cannot by itself affect the current boot path. The driver source is not a flashable or device-validated touchscreen implementation yet.
+
+Before enabling the node, verify the live ROM FDT pinmux, I2C controller ownership, IRQ wiring/trigger, reset polarity and power rails; verify NT36672 trim ID and firmware variant; then test input events, suspend/resume, wake gesture and repeated cold boots. The boot acceptance target remains POCO logo -> bootanimation -> interactive homescreen.
