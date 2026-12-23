@@ -904,3 +904,20 @@ README untouched.
 ### CI for consolidated Novatek driver
 - Consolidated driver source/config/validator commits triggered full build [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127), run number 60. BakaSU source preflight passed (job `158458236766`). Kernel build passed checkout and pinned submodule verification; LLVM installation was still in progress at last poll. Compile and artifact validation remain pending.
 - Earlier builds 55–59 were cancelled by the workflow's newest-push concurrency policy while sequential source/config commits were being applied. Run 60 is the current definitive build for the consolidated source.
+
+
+## 2026-12-23 — consolidated Novatek + BakaSU full CI result (run 60)
+
+- Main-branch full build [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127) completed SUCCESS at commit `2b805789ce7f69506fe290cdad326a917edcbbce`. Both `build` and `bakasu-source-preflight` jobs passed.
+- The consolidated shared Novatek driver implementation is now compile-verified: `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`; the prior standalone `novatek-nt36xxx.c` driver and duplicate Kconfig/Makefile wiring are removed. This validates compilation only; the SE14/I2C14 node remains disabled and touch hardware is not yet active or tested.
+- BakaSU v1.0.0 immutable source pin `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac` passed preflight; all nine configured Manual Hook markers and automatic input hook config were present. The full build compiled `drivers/kernelsu`. Manager detection, `su`, SELinux runtime and reboot behavior remain unverified on device.
+- Build produced Image (40,862,208 bytes; SHA-256 `88e7b5ca0f924bb3f88dddd8ea23eb4c4f2d8c1208fa013c70604154ae18129b`), Image.gz (15,504,512 bytes; SHA-256 `99eebe8afefe712a5a3badad99d3827922f75b0a6388827c09a3885e633087db`), Tianma DTB (SHA-256 `adbd18ddfa7f9a5258f11899b53c176e85af99c31de15fba6984d98ef888f610`) and EBBG DTB (SHA-256 `847ee722e5df2d9b77d061cbacb81e7544cc2ec312cb531473f2c2ea24582fcd`). Artifact [17647626258](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127/artifacts/17647626258), ZIP digest `sha256:ea3741bd67e284f3fafe8f679f706b8258605e48195b9ddd097d6b5f13fcab77`.
+- Validator output: `PASS: config, raw/compressed kernel consistency, and both panel DTBs`. Peripheral firmware handoff strings, fixed reserved-memory ranges, enabled boot-critical nodes and required built-in config assertions were also checked by the validator.
+
+### Still pending — do not mark as bootable
+- Resolve production Adreno ownership (DRM/MSM vs KGSL) against the target ROM's KGSL userspace ABI; do not enable both drivers on the same GPU node.
+- Obtain and compare the exact working ROM boot image/header, ramdisk, cmdline, DTB/DTBO and first-stage mount data; preserve a verified recovery/rollback route. No ROM-matched boot.img has been assembled.
+- Verify live SE14 mux/IRQ/reset/rails and NT36672A chip/firmware identity before enabling the touch DT node; then test touch, suspend/resume and wake.
+- Verify actual ROM firmware/module/userspace compatibility for Wi-Fi, Bluetooth, audio, modem, IPA, Venus/video and charger; map camera sensors/modules; test USB host/OTG separately from the current peripheral-mode ADB path.
+- Measure thermal behavior, CPU/GPU scheduling/frequency and scrolling stutter after a baseline boot; no performance tuning/overclock is approved before stable hardware measurements.
+- Physical acceptance remains POCO logo -> Android bootanimation -> interactive homescreen, then stable display/touch and repeat cold boots with pstore/logcat review. No device boot evidence exists. Artifact remains NOT FOR FLASHING. README untouched.
