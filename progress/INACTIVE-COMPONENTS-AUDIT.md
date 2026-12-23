@@ -61,3 +61,7 @@ The component inventory remains unchanged in these important areas:
 - Wi-Fi/peripheral firmware and remaining hardware paths are still not fully audited.
 
 Physical boot acceptance is still open: POCO logo -> bootanimation -> interactive homescreen has not been demonstrated. Keep experimental artifacts off-device until boot image/ramdisk/DTB matching and a recovery route are established.
+
+
+### BakaSU preflight retry result
+The cancelled preflight job was rerun successfully (job `158433147849`) in run [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136). Its report artifact is [17643478420](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136/artifacts/17643478420). This closes the CI preflight cancellation, not runtime root validation.
