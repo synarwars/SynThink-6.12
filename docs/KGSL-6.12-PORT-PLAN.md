@@ -92,3 +92,15 @@ The candidate's source has a conditional path: the standard SCM aperture API is 
 This failure identifies a concrete integration dependency. It is not acceptable to add dummy prototypes, return success without programming the secure SMMU aperture, or enable the add-on branch without its actual SCM implementation. The next port step is to inspect and validate the matching SCM add-on source/API, or backport the real upstream SCM aperture support with its availability check. Only then rerun the compile probe.
 
 Current state: Qualcomm KGSL candidate pinned; initial 6.12 compile probe FAILED at SCM interface; KGSL integration remains NOT DONE; GPU hardware and proprietary userspace validation remain NOT DONE; bootanimation and homescreen remain NOT VERIFIED.
+
+
+## SCM API backport investigation (2026-12-23)
+
+The first 6.12 probe failure is now traced to an API that exists in newer upstream Linux but is absent from this 6.12 base:
+
+- Current upstream `drivers/firmware/qcom/qcom_scm.c` implements `qcom_scm_set_gpu_smmu_aperture_is_available()` and `qcom_scm_set_gpu_smmu_aperture()`, using SCM MP service command `QCOM_SCM_MP_CP_SMMU_APERTURE_ID` (`0x1b`). The implementation checks secure-call availability before issuing the aperture command.
+- The 6.12 base has the generic SCM call machinery (`__qcom_scm_is_call_available`, `qcom_scm_call`) but lacks these exported declarations/definitions and the command ID.
+- This makes a narrowly scoped backport from upstream SCM a viable next compile step. It is materially safer than inventing local KGSL stubs because it adds the real secure monitor call and its availability query.
+- Before enabling KGSL at runtime, still verify the beryllium secure firmware actually advertises the SCM call. KGSL's call path must honor the availability check and fail safely when the call is unavailable.
+- Related upstream discussion explains that the GPU command processor needs the SMMU aperture programmed to reach context-bank registers; absent secure-world support requires a separate, GPU-specific fallback, not a generic success return. Do not apply an Adreno DRM fallback to KGSL without auditing KGSL's A630 register mapping and DT aperture resources.
+- Source references: current upstream SCM implementation at https://github.com/torvalds/linux/blob/master/drivers/firmware/qcom/qcom_scm.c and upstream discussion https://kernelthread.org/t/20261118-adreno-scm-fallback-v1-0-e99cdbf3121d%40oss.qualcomm.com.
