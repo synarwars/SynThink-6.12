@@ -668,3 +668,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - ROM-matched boot.img/ramdisk/header/cmdline/DTB arrangement and recovery route remain pending. No boot image or AnyKernel ZIP is approved.
 - No physical boot evidence exists for POCO logo -> Android bootanimation -> interactive homescreen. CI cannot prove this. Hardware test and pstore/serial/logcat evidence are mandatory before claiming boot success.
 - README untouched; all tracking remains in progress/docs.
+
+## 2026-12-23 — BakaSU post-exec hook audit corrected
+
+- Rechecked exact BakaSU v1.0.0 pinned source SHA `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`. Its `kernel/feature/sucompat.c` defines `ksu_handle_post_execveat(int *, struct filename **, void *, void *, int *, int *)`, a wrapper that calls the internal `ksu_handle_post_execve_common`.
+- SynThink `fs/exec.c` uses the matching `ksu_handle_post_execveat` declaration and calls it at shared `out_ret` before releasing `filename`. Therefore the prior warning that this was an obsolete/mismatched symbol was incorrect; the v1.0.0 wrapper is valid.
+- Pinned checker requires `ksu_handle_execveat`, rejects obsolete whole-word `ksu_handle_execve` and `ksu_handle_post_execve`, and does not itself require a post-hook marker. SynThink preflight's extra post_execveat check is a useful additional guard.
+- Build/preflight CI [51281459624](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624) remains successful. BakaSU is compile-integrated; device runtime is still pending.
+- Remaining boot gates unchanged: resolve GPU runtime ownership; port and validate NT36xxx/SE14; match ROM boot chain; physically verify bootanimation and homescreen. No flashable package approved.
