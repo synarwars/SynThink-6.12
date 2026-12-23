@@ -470,3 +470,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - BakaSU manual-hook preflight passed in the previous run, but full build and root functionality are not yet verified. KGSL is still only an object probe; NVT NT36xxx is not ported/enabled.
 - No boot image or flashable package is approved. POCO logo -> bootanimation -> interactive homescreen is not yet verified on hardware. Keep all current build artifacts marked experimental/not for flashing.
 - README untouched.
+
+
+## 2026-12-23 — SELinux Kconfig dependency correction
+- Main build run 51235298438 failed before compiling kernel objects: Kbuild reported `No rule to make target 'security/selinux/flask.h'`. The BakaSU source preflight job passed.
+- Root cause identified from the Linux 6.12 SELinux Kconfig: `CONFIG_SECURITY_SELINUX` depends on `CONFIG_SECURITY_NETWORK`, `CONFIG_AUDIT`, `CONFIG_NET`, and `CONFIG_INET`. The fragment enabled SELinux and network security but did not explicitly enable AUDIT, so `olddefconfig` could silently drop SELinux and omit the generated-header target.
+- Corrected `synthink_beryllium.fragment` by enabling `CONFIG_AUDIT=y`.
+- Added a fail-fast post-`olddefconfig` assertion for AUDIT, SECURITY, SECURITY_NETWORK, SELinux, SELinux bootparam, NET and INET before requesting `flask.h`. This prevents another misleading downstream missing-target failure.
+- Pending: rerun CI; confirm resolved .config and generated `out/security/selinux/flask.h`; then diagnose any actual BakaSU/compiler/linker errors. This is not a successful kernel build or device boot.
+- Boot acceptance remains POCO logo → bootanimation → interactive homescreen; no hardware pass has been demonstrated. No flashable image is approved. README untouched.
