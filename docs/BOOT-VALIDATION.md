@@ -64,3 +64,9 @@ No flashable image is approved. See PORT-STATUS.md for current progress. Keep th
 The current 6.12 common DTS previously declared a 4 MiB ramoops range at `0xb0000000`, while the user's working Linux 4.9 MP v2.1 FDT evidence records a 16 KiB range (`0x4000`). The prior 6.12 buffer allocations (256 KiB record + 256 KiB console + 256 KiB ftrace + 2 MiB pmsg) exceed that known-good reservation by a wide margin.
 
 Updated the 6.12 node to the 16 KiB reservation, with 4 KiB record, console and pmsg buffers and no ftrace buffer. This aligns the crash-log reservation with the captured bootloader/ROM FDT rather than claiming or consuming unverified memory. The DTS change is commit `9f7283121fb358eb323a03ab920a0e3d211a582b`; the resulting DTB compile/validation is pending CI.
+
+
+## 2026-12-23 — ramoops size interpretation correction
+- The captured live MP v2.1 FDT reserves 0x400000 (4 MiB) at 0xb0000000. The earlier 16 KiB interpretation was a byte-order decoding error and is superseded.
+- The common DTS was restored to a 4 MiB ramoops range with 256 KiB record, 256 KiB console, 256 KiB ftrace and 2 MiB pmsg buffers. The aggregate buffers remain within the reserved range.
+- Rebuild and inspect the generated Tianma DTB after this correction. The correction is not evidence that other reserved-memory regions or the display/GPU handoff are fully compatible.
