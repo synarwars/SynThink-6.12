@@ -78,7 +78,7 @@ def main():
               "runtime driver probe, Android init/service startup, bootanimation or homescreen.",
               "Do not flash based on this report alone."]
     lines += ["", "RESULT: " + ("FAIL" if failures else "PASS (static config only)")]
-    report = "\\n".join(lines) + "\\n"
+    report = "\n".join(lines) + "\n"
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(report)
     print(report, end="")
