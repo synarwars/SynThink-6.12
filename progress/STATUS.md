@@ -1183,3 +1183,24 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - The current latest serialized attempts are [NT36xxx 51320189210](https://github.com/synarwars/SynThink-6.12/actions/runs/51320189210) and [FocalTech 51320189450](https://github.com/synarwars/SynThink-6.12/actions/runs/51320189450). At this checkpoint both are running; the compile stage has not yet been reached.
 - Current main beryllium build [51320189400](https://github.com/synarwars/SynThink-6.12/actions/runs/51320189400) has passed BakaSU submodule verification and is installing the LLVM build dependencies; the full kernel build remains pending.
 - Keep cancelled attempts distinct from source/compile failures. Do not claim touchscreen or kernel boot success until the current attempts and hardware acceptance gates complete.
+
+
+## 2026-12-23 — DRM panel notifier bridge and next touch API blockers
+
+### Kernel-side changes
+- Added `include/drm/drm_notifier.h` and a blocking notifier chain in `drivers/gpu/drm/drm_panel.c`. Panel unprepare now emits early powerdown before panel teardown and normal powerdown after success; prepare emits early unblank before panel initialization and normal unblank after success. Failed transitions send the inverse normal event so touch state can recover.
+- Added gesture reset coordination to the DRM panel core and connected the Tianma NT36672A panel reset path to retain its reset line when NVT gesture wake requests it. This must still be checked on hardware; no gesture/runtime claim is made.
+- The complete kernel build [51320189400](https://github.com/synarwars/SynThink-6.12/actions/runs/51320189400) passed with these DRM changes. Both panel DTB outputs and strict artifact validation passed. Artifact [17657600989](https://github.com/synarwars/SynThink-6.12/actions/runs/51320189400/artifacts/17657600989); it remains not for flashing.
+- KGSL probe [51320189413](https://github.com/synarwars/SynThink-6.12/actions/runs/51320189413) passed full kernel build, Module.symvers, MODPOST and external module linking. Compile-only; no runtime GPU proof.
+
+### Touchscreen Linux 6.12 blockers found
+- After the notifier bridge was added, the legacy driver compile advanced and exposed API incompatibilities rather than missing display headers.
+- NT36xxx compile [51320738813](https://github.com/synarwars/SynThink-6.12/actions/runs/51320738813): 14 errors. Main blockers: `file_operations` -> `proc_ops`, legacy `of_get_named_gpio_flags`, missing pinctrl consumer declarations, Linux 6.12 `class_create` signature, and I2C probe/remove callback signatures.
+- FocalTech compile [51320748181](https://github.com/synarwars/SynThink-6.12/actions/runs/51320748181): 16 errors. Main blockers: missing pinctrl/of-GPIO headers, legacy `of_get_named_gpio_flags`, `file_operations` -> `proc_ops`, and I2C probe/remove callback signatures.
+- Extended the temporary port script to adapt those APIs for compile probes and enabled Qualcomm pinctrl in `synthink_beryllium.fragment`. These are probe-side source transformations only; the vendor drivers are not yet integrated into the kernel tree.
+- Latest validation runs: NT36xxx [51321405770](https://github.com/synarwars/SynThink-6.12/actions/runs/51321405770), FocalTech [51321405873](https://github.com/synarwars/SynThink-6.12/actions/runs/51321405873), and full build [51321405777](https://github.com/synarwars/SynThink-6.12/actions/runs/51321405777). Outcomes pending at this update.
+
+### Still open
+- Both touch drivers must compile with zero errors, then be integrated with Kconfig/Makefile and firmware/pinctrl/IRQ/reset details reviewed. Probe success alone is not runtime touch proof.
+- GPU ownership/ABI, UFS/first-stage mounts, USB, charging, audio, camera, modem, Wi-Fi/Bluetooth, BakaSU runtime, thermal/performance and actual boot stages remain open.
+- No physical boot has reached verified bootanimation or interactive homescreen. Do not flash experimental artifacts. README untouched.
