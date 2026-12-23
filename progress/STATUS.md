@@ -55,3 +55,12 @@ Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md
 
 - Added `docs/BAKASU-6.12-INTEGRATION.md` with source-specific hook locations, Linux 6.12 constraints (manual setresuid and sys_read hooks), KALLSYMS_ALL first-pass requirement, non-GKI SUSFS caution, and explicit compile/device acceptance gates. BakaSU remains unintegrated until the exact reboot syscall and remaining hook signatures are safely patched and its checker/build pass.
 - Current artifact-validation workflow run: 51205759111 (status checked separately; do not treat queued/in-progress as passed).
+
+
+## 2026-12-23 — CI speed optimization
+- Updated `.github/workflows/beryllium-build-experiment.yml` (commit 8a71674527586539771305ac109d1eef2d40bd49).
+- Added persistent GitHub Actions cache for ccache (up to 3 GiB) and routed kernel compilation through `ccache clang`; repeat builds can reuse unchanged compiler outputs.
+- Added branch-scoped concurrency with `cancel-in-progress: true` so a newer push cancels an obsolete in-flight build instead of queueing behind it.
+- Kept config resolution, Image/Image.gz/DTB build and artifact validator intact; optimization is intended to reduce repeat-build time, not remove checks.
+- First run after this change is a cold cache and will still compile most objects; speedup should be more visible on subsequent builds. Cache hit rate and elapsed time must be measured from Actions logs before claiming a quantified improvement.
+- Existing run 51205759111 was already in progress before this workflow change; the new settings apply to future runs, not retroactively to that run.
