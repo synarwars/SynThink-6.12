@@ -36,3 +36,10 @@ Scope: beryllium boot-critical and SoC support paths. This is a source/config au
 5. Verify thermal zones, LMh behavior, touch input, display, UFS mounts, USB/ADB, root Manager and reboot only after baseline boot is stable.
 
 No experimental artifact is approved for flashing. A successful CI build does not prove bootanimation or homescreen.
+
+
+## CI status update
+
+- Config/service audit [51285170832](https://github.com/synarwars/SynThink-6.12/actions/runs/51285170832) passed after the LMh fragment change. This confirms the config merge and service-overlay audit only.
+- Full build and compiled-DTB validation [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136) is still at toolchain installation; the new `CONFIG_QCOM_LMH=y` resolved-config assertion and LMh DT-node checks have not yet been exercised.
+- KGSL probe [51285191186](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191186) is preparing kernel headers; it does not activate KGSL in the production experiment.
