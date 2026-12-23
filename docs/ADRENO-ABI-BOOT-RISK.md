@@ -46,3 +46,11 @@ Do not mark bootanimation or homescreen as achieved until these runtime checks p
 - This source is not yet integrated or compiled against this Linux 6.12 tree. Its Kbuild expects Qualcomm platform configuration and dependencies; A630 target presence alone does not prove SDM845/Adreno630v2 compatibility.
 - Detailed isolated port order and acceptance checks: `docs/KGSL-6.12-PORT-PLAN.md`.
 - Do not switch the DTS or disable DRM/MSM until a compatibility build and single-driver binding plan are validated.
+
+
+## 2026-12-23 — Qualcomm KGSL compile probe update
+
+- The pinned Qualcomm KGSL candidate completed full Linux 6.12 header preparation, full kernel build/Module.symvers generation, external KGSL module compilation, MODPOST, and final .ko link in run [51310588169](https://github.com/synarwars/SynThink-6.12/actions/runs/51310588169).
+- This removes the first compile/link blocker for the candidate but does not prove the module can probe on SDM845, obtain the correct GMU/IOMMU/secure aperture, create the expected /dev/kgsl-3d0 UAPI, or work with the ROM EGL/Vulkan/HWC stack.
+- Source review shows the candidate supports legacy `qcom,kgsl-3d0` and `qcom,kgsl` nodes and deliberately avoids probing a generic `qcom,adreno` node when a legacy KGSL node exists. Mainline DRM/MSM also includes `qcom,kgsl-3d0` in its GPU component match table, so a production port must explicitly prevent DRM's component master from claiming the KGSL node while retaining DPU/DSI display components. Do not simply add a duplicate GPU node and hope both stacks coexist.
+- The next isolated integration experiment should use the exact captured 4.9 KGSL node/SMMU/GMU resources as reference, make KGSL the sole GPU UAPI owner, and keep the DRM KMS display pipeline active without adding the Adreno GPU as a DRM component. No production DTS/config change is approved until that build and binding plan pass.
