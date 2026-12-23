@@ -179,3 +179,8 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Matched ramoops buffer properties: record 256 KiB, console 256 KiB, ftrace 256 KiB, pmsg 2 MiB, ECC 0. The ramdump framebuffer region ends at the ramoops base; no overlap.
 - Enabled `CONFIG_PSTORE`, `CONFIG_PSTORE_CONSOLE`, `CONFIG_PSTORE_PMSG`, `CONFIG_PSTORE_RAM`, and `CONFIG_PSTORE_COMPRESS` in the preliminary beryllium config so 6.12 can expose crash evidence like the working 4.9 kernel.
 - These source/config changes are now on main and trigger a new compile/DTB validation run. This is not yet hardware validation; confirm the reserved-memory nodes survive the compiled DTB and that pstore registers on device.
+
+
+### Bootloader board-selection cross-check
+- Matching FDT candidate 4 contains `qcom,board-id=<69 0>` and `qcom,msm-id=<321 0x20001>`; these match the existing 6.12 common DTS root properties exactly.
+- Live `ro.boot.dtb_idx=-1347440721` converts to unsigned `0xafafafaf`; do not interpret it as a selected-DTB index without bootloader-specific evidence. AOSP documents that a valid `androidboot.dtb_idx` is the zero-based index selected by the bootloader; the observed sentinel-like value is not assumed to be one.
