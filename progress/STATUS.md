@@ -399,3 +399,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - The previous 16 KiB DTS change is superseded and must not be used for a boot image. New DTB/build CI is required for this correction.
 - Latest validation after the EBBG panel config change: beryllium build run 51230201589 SUCCESS (artifact 17621310270); KGSL composite-object probe run 51230201586 SUCCESS (artifact 17618264818); config audit run 51230201723 SUCCESS (artifact 17620625207). These are compile/config checks only, not device boot evidence.
 - Boot gate remains open: no approved boot.img/AnyKernel and no verified POCO logo -> bootanimation -> interactive homescreen. README untouched.
+
+
+### CI tracking after ramoops correction
+- Restoring the verified 4 MiB ramoops reservation in commit c179a06caed0cc69689f82672819fd0b3d7351fb triggered a fresh beryllium experimental build (run 51232008049) and DTB check (run 51232008077).
+- At this status sync, the BakaSU source-preflight subjob in run 51232008049 has passed; kernel build and DTB compile jobs are still in progress. Do not mark the ramoops correction build-verified until both runs complete successfully.
+- The previous EBBG/Tianma build, KGSL object probe and config audit passed (runs 51230201589, 51230201586 and 51230201723 respectively). Those results predate the ramoops correction and do not validate the new DTS yet.
+- No BakaSU kernel source has been imported and no manual hook has been added. KGSL remains an isolated composite-object probe, not an in-tree driver or .ko. Touchscreen drivers remain unported. No boot.img or flashable package is approved.
