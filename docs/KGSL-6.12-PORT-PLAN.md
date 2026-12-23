@@ -1,0 +1,80 @@
+# SynThink 6.12 — Adreno 630 KGSL port work plan
+
+## Acceptance target
+
+The working POCO F1 / beryllium ROM uses Qualcomm's proprietary Adreno userspace. The 6.12 kernel must provide the KGSL UAPI expected by that userspace, not merely a GPU driver that can initialize the Adreno hardware. Runtime acceptance is:
+
+- `/dev/kgsl-3d0` is created with the expected character-device interface.
+- KGSL ioctl and mmap operations work with the ROM's EGL/Vulkan/HWC stack.
+- Required sysfs and devfreq interfaces exist, including the device and frequency/busy information used by the ROM's GPU tooling.
+- Firmware, GMU, IOMMU/SMMU, power/clock, bus bandwidth and thermal paths work without repeated GPU faults or resets.
+- SurfaceFlinger starts, bootanimation renders, and the launcher reaches an interactive homescreen.
+
+A successful compile or device-node creation alone is not sufficient.
+
+## Known-good Linux 4.9 runtime reference
+
+User-supplied live output from the working ROM confirms:
+
+- `/dev/kgsl-3d0`: character device major 234, minor 0.
+- Bound platform device: `5000000.qcom,kgsl-3d0` under driver `kgsl-3d`.
+- Sysfs device: `/sys/class/kgsl/kgsl-3d0`.
+- GPU model: `Adreno630v2`.
+- Available GPU frequencies, in Hz: 844000000, 710000000, 596000000, 520000000, 414000000, 342000000, 257000000, 144000000.
+- Current frequency at capture: 257000000 Hz.
+- Devfreq governor: `msm-adreno-tz`.
+- Raw `gpubusy` sample: `50020 1000597`; units/counter semantics have not been independently verified.
+- The queried `version` sysfs attribute returned no content.
+
+Treat the frequency list as a baseline, not an instruction to overclock. Do not force clocks or power rails during bring-up.
+
+## Candidate sources reviewed
+
+### Qualcomm-maintained KGSL
+
+Repository: https://github.com/qualcomm-linux/kgsl
+
+Reviewed branch: `gfx-kernel.le.0.0`
+
+Immutable candidate commit: `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473` (branch head observed 2026-12-23).
+
+Positive findings:
+- Source contains an Adreno A630 target declaration (`ADRENO_TARGET(a630, ADRENO_REV_A630)`).
+- Includes A6xx/GMU code and KGSL core, ioctl, memory, devfreq and sysfs components.
+- Kconfig exposes `QCOM_KGSL` and an explicit `QCOM_KGSL_UPSTREAM` mode intended to stub downstream-only dependencies.
+
+Porting risks:
+- Its Kbuild is written around Qualcomm kernel-platform integration and includes platform configuration fragments; it is not a drop-in in-tree Linux 6.12 driver.
+- The Kbuild enumerates newer GPU generations and depends on headers/configuration outside the standalone repository. Linux 6.12 API compatibility has not yet been compiled or established.
+- The candidate branch's A630 support declaration is necessary but does not prove the beryllium SDM845/Adreno630v2 firmware, GMU, SMMU, power and DT wiring matches this device.
+- Do not import the full branch or enable `CONFIG_QCOM_KGSL` until a controlled 6.12 compile probe and DT/UAPI review pass.
+
+### Existing Chimera Linux 4.9 implementation
+
+Repository: https://github.com/xMikkkaa/chimera_kernel_beryllium
+
+The known-good 4.9 tree contains a downstream KGSL implementation in `drivers/gpu/msm/`, including KGSL core/ioctl, Adreno A6xx, GMU, IOMMU and memory management. It is the closest behavioral reference for the user's ROM, but its Linux 4.9 APIs cannot be copied into 6.12 without a substantial port.
+
+## Device-tree and driver-binding constraint
+
+The working 4.9 FDT has `/soc/qcom,kgsl-3d0@5000000`, compatible `qcom,kgsl-3d0` / `qcom,kgsl-3d`, chip ID `0x06030001`, register base `0x05000000`, KGSL SMMU at `0x05040000`, PAS ID 13 and `a630_zap` firmware.
+
+The current 6.12 tree instead uses the upstream DRM/MSM Adreno binding (`qcom,adreno-630.2`, `qcom,adreno`) and does not contain KGSL. Do not let KGSL and DRM/MSM compete for the same platform device. The final DT design must select one GPU driver binding deliberately and preserve the resources/firmware required by that driver.
+
+## Work order
+
+1. Freeze the Qualcomm candidate to the immutable SHA above and compare its A630/SDM845 path with Chimera's 4.9 implementation.
+2. Build an isolated Linux 6.12 compatibility probe; keep the shipping kernel config and DTS unchanged until the probe has a clean result.
+3. Resolve compile failures and missing Qualcomm dependencies one by one; do not paper over API errors with broad compatibility macros.
+4. Integrate KGSL in a dedicated build configuration, disable competing DRM/MSM binding for the same GPU node if required, and validate the compiled DTB.
+5. Verify device node, ioctl/mmap, firmware/GMU, devfreq/sysfs, GL/Vulkan and SurfaceFlinger on hardware.
+6. Only then treat bootanimation and homescreen as viable. Retain recovery/rollback and pstore evidence for every test.
+
+## Current status
+
+- Known-good 4.9 KGSL runtime baseline: captured and recorded.
+- Qualcomm-maintained A630-capable candidate: source-reviewed and pinned.
+- Linux 6.12 compatibility build: NOT RUN.
+- KGSL integration in SynThink-6.12: NOT DONE.
+- 6.12 device-node/UAPI/GL/Vulkan/SurfaceFlinger tests: NOT DONE.
+- Bootanimation and interactive homescreen: NOT VERIFIED.
