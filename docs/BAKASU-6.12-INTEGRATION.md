@@ -54,3 +54,21 @@ Status: NOT INTEGRATED; v1.0.0 is pinned and source-specific hook requirements a
 6. Reboot, SELinux enforcing, app launch, input, and normal Android services remain functional.
 
 A successful compile is not evidence of root operation or device bootability.
+
+
+## Additional v1.0.0 source audit (2026-12-23)
+
+### Integration script handling
+- Inspected `kernel/setup.sh` at the exact selected commit. Its normal path clones the repository, performs `git pull`, and checks out a supplied ref afterward. Do not run this script as-is in CI for a reproducible release; prepare a clone and checkout the immutable SHA directly, then wire the driver symlink/Kconfig/Makefile entries explicitly.
+- The exact immutable source remains `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`.
+
+### Confirmed API detail
+- `kernel/hook/setuid_hook.c` defines `ksu_handle_setresuid(uid_t ruid, uid_t euid, uid_t suid)`; its manual hook must be called in `__sys_setresuid`, not the syscall wrapper, so callers through the common helper are covered.
+- `kernel/feature/sucompat.c` defines `ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)` and `ksu_handle_post_execve_common(int *fd, const char **filename, void *argv, void *envp, int *flags, int *retval)`. The post handler is not a separate execveat symbol in the public non-SUSFS path.
+- Non-SUSFS declarations for `ksu_handle_faccessat` and `ksu_handle_stat` take `const char __user **` filename pointers. This matters because the beryllium target is not being built with SUSFS.
+- The manual checker also requires `ksu_handle_input_handle_event` in `drivers/input/input.c` unless `CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y`; this is a separate hook from touch-panel driver code. Do not change FTS/NVT panel drivers to satisfy it.
+
+### Remaining API/source checks before patching
+- Need to inspect the exact v1.0.0 declarations and implementation for `ksu_handle_sys_read`, `ksu_handle_newfstat_ret`, `ksu_handle_fstat64_ret`, `ksu_handle_sys_reboot`, and `ksu_handle_input_handle_event` and compare each with the exact 6.12 function signatures/return paths.
+- In particular, the arm64 compat stat ABI must be identified before selecting the fstat64 hook site. The checker’s textual requirement is not permission to add a mismatched pointer cast.
+- No source integration or kernel hook code is claimed complete by this audit.
