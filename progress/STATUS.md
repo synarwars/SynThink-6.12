@@ -693,3 +693,28 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Code commits: `4caf83fc10bd9f77a72eae4c5bfa79d92c38b4f3` (initial check), `2e16e33f3f36a2e4020480c40183c70e2218c4dc` (regex correction).
 - CI triggered by the script change is pending. Do not mark this validation as passed until the current main run completes successfully.
 - Remaining high-risk work: GPU DRM/KGSL ownership, minimal NT36xxx port and live SE14 evidence, ROM-matched boot packaging, and physical boot acceptance. No flashable image is approved; bootanimation/homescreen remain unverified.
+
+## 2026-12-23 — reserved-memory validator CI result
+
+### Completed and verified
+- Corrected the DTB validator regex in commit `2e16e33f3f36a2e4020480c40183c70e2218c4dc`.
+- Main build run [51283402261](https://github.com/synarwars/SynThink-6.12/actions/runs/51283402261) completed SUCCESS. Both `build` and `bakasu-source-preflight` jobs passed.
+- The build artifact [17641227798](https://github.com/synarwars/SynThink-6.12/actions/runs/51283402261/artifacts/17641227798) was uploaded as `beryllium-experiment-not-for-flashing`.
+- The build ran the resolved-config, Image/Image.gz integrity, compiled-DTB node/panel, and fixed reserved-memory tuple checks. The five tracked ranges are GPU firmware, continuous-splash framebuffer, ramdump framebuffer, ramoops and RMTFS.
+- KGSL compatibility run [51283402219](https://github.com/synarwars/SynThink-6.12/actions/runs/51283402219) completed SUCCESS, including full kernel build, Module.symvers generation, external KGSL MODPOST and module link checks. This is compile/link evidence only; production KGSL ownership and device runtime remain unresolved.
+- BakaSU v1.0.0 source preflight passed in run 51283402261. This does not prove all runtime root operations or Manager detection.
+
+### Still open / not verified
+- No hardware boot evidence. POCO logo -> bootanimation -> interactive homescreen remains unverified.
+- No ROM-matched boot.img/AnyKernel package is approved. Do not flash the experimental artifact.
+- GPU ownership between DRM/MSM and KGSL remains unresolved; do not enable KGSL production or change the GPU DT binding based only on the external compile probe.
+- NT36672 touch driver port and live SE14 pinmux/IRQ/reset/rail validation remain open. Keep the unverified SE14 node disabled.
+- Complete ROM/vendor ABI and first-stage init compatibility, panel handoff, storage, touch, thermal, camera, audio, modem/Wi-Fi, USB/charging and suspend still require device validation.
+- BakaSU Manager detection, `su`, SELinux enforcing behavior and reboot path still require physical device testing.
+
+### Next gates
+1. Preserve the known-good boot image and recovery route; compare boot header, cmdline, ramdisk/fstab and exact Tianma DTB selection before constructing any test image.
+2. Resolve a single production GPU owner and verify KGSL/DRM userspace expectations before changing device-tree binding.
+3. Port the minimal NT36672 driver against Linux 6.12 only after confirming live SE14 electrical/pinmux facts.
+4. Collect serial/pstore/logcat evidence during a controlled test. Record each stage separately: POCO logo, bootanimation, interactive homescreen, then repeated cold boots.
+5. Keep updating this directory; README remains untouched.
