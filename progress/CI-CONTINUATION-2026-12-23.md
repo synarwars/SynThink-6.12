@@ -136,3 +136,12 @@ README was not modified.
 - Touchscreen report in run #88 still says FT8719 and NT36xxx are not integrated. The current DTB checks do not establish touch input. No physical device boot evidence exists for logo -> bootanimation -> homescreen.
 - Next CI run must validate the new module build and artifact packaging. If it fails, fix the actual compiler/install error before changing peripheral config. Do not mark modules, wireless/audio/camera, touch, charging or boot as complete from config-only evidence.
 - No README changes.
+
+## Follow-up — run #90 module build and artifact-size correction
+
+- Full CI run #90 (Actions ID 51368409090) completed SUCCESS on main at commit 0b6bca4050ae3a2a679399b9704216d273b67384. Both the build and BakaSU source-preflight jobs passed.
+- Build log confirms the `modules` target completed, `modules_install` staged the module tree under `out/modules-root/lib/modules/6.12.123-g0b6bca4050ae`, the module count was non-zero, and the compressed module archive was created. This closes the earlier gap where configured =m drivers were not compiled/staged in CI. It does not establish module/ROM ABI compatibility or device runtime operation.
+- Run #90 artifact 17680478157 uploaded successfully, but its total size is 4,014,361,674 bytes. The workflow included both the compressed module archive and the full unstripped installed module tree, duplicating content and inflating artifact size.
+- Corrective workflow commit 63d269c4c5139e219e39171ef13a473c3faa2fae on main now sets `INSTALL_MOD_STRIP=1`, emits `MODULE-PACKAGE-SUMMARY.txt`, and uploads the compressed archive plus inventory/reports without separately uploading the full module tree. This should reduce artifact size while retaining the modules payload. A new CI run must verify the correction.
+- Current open device blockers are unchanged: FTS FT8719 and NVT NT36xxx production ports are not integrated; the generic module set is not yet compared against a specific target ROM; charger driver selection and runtime need validation; GPU DRM/KGSL ownership and Android UAPI compatibility remain unresolved; and no physical POCO logo -> bootanimation -> interactive homescreen evidence exists.
+- No image is approved for flashing. README remains unchanged; progress is recorded here.
