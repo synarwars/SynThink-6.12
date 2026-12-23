@@ -587,3 +587,24 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Do not raise the GPU OPP ceiling above the known 710 MHz table without electrical/thermal validation.
 - Do not enable KGSL and DRM on the same platform device, and do not enable the NVT node before live-FDT validation.
 - README was not modified.
+
+
+## 2026-12-23 — continuation check (13:12 WIB)
+
+### Current repository / CI
+- Rechecked GitHub API: branch `main` HEAD is `3f21b1c16a5067a081e069b1495f82332fa5c25d`. Work remains on `main`; no experimental branch was used.
+- KGSL compatibility run [51257470915](https://github.com/synarwars/SynThink-6.12/actions/runs/51257470915) is still `in_progress`. Its only job is `kgsl-compat-probe` (job ID `158331277810`). Steps 1–5 passed (checkout, dependencies, pinned KGSL fetch, kernel header preparation); step 6, full `Image modules` build / `Module.symvers`, is still running. External KGSL MODPOST and final module checks have not started. Job-log download currently returns 404 while the job is active; use the step summaries and recheck after completion. Do not call this run a pass or a hang based on elapsed time alone.
+- The latest strict completed result remains run [51250191909](https://github.com/synarwars/SynThink-6.12/actions/runs/51250191909): full kernel build, non-empty `Module.symvers`, external KGSL MODPOST, and `msm_kgsl.ko` link passed. It is compile/link evidence only.
+
+### Work remaining — no scope reduction
+- GPU: resolve single-owner DRM/MSM versus KGSL architecture and ROM KGSL UAPI/vendor EGL/HWC requirements before production enablement. Do not bind both drivers to the same `qcom,adreno` device.
+- Touch: minimal NT36xxx port and compile gate remain pending; do not enable I2C14 or its touch node until live FDT/pinctrl/IRQ/rail validation.
+- Boot chain: complete production beryllium config and vendor ABI review; verify UFS/ICE, interconnect/clock/power, display handoff, reserved memory and bootargs against the known-good ROM.
+- Packaging: no boot.img/AnyKernel artifact is approved. Preserve the exact ROM ramdisk/header/cmdline and require a recovery route before device testing.
+- Device acceptance: no new physical device evidence has been supplied. POCO logo -> Android bootanimation -> interactive homescreen is still unverified; capture pstore/serial/logcat at each gate. Do not claim a boot pass from CI.
+- BakaSU: pinned v1.0.0 compile integration exists in the main build history; Manager install and runtime `su` still require device verification.
+
+### Integrity
+- No README change.
+- No production GPU binding, touchscreen DTS enablement, or unvalidated overclock was introduced in this continuation.
+- Current artifacts remain experimental and not for flashing.
