@@ -12,6 +12,7 @@ on:
       - 'kernel/**'
       - 'drivers/input/**'
       - 'include/**'
+      - 'drivers/gpu/drm/**'
       - 'arch/arm64/**'
 
 permissions:
