@@ -9,7 +9,11 @@ on:
       - 'scripts/**'
       - 'kernel/**'
       - 'fs/**'
+      - 'drivers/Kconfig'
+      - 'drivers/Makefile'
       - 'drivers/input/input.c'
+      - '.gitmodules'
+      - 'KernelSU'
       - 'include/**'
       - 'arch/arm64/boot/dts/qcom/**'
 permissions:
@@ -56,21 +60,26 @@ jobs:
             'kernel/sys.c:ksu_handle_setresuid' \
             'fs/read_write.c:ksu_handle_sys_read' \
             'fs/exec.c:ksu_handle_execveat' \
-            'fs/exec.c:ksu_handle_post_execve_common' \
+            'fs/exec.c:ksu_handle_post_execveat' \
             'fs/open.c:ksu_handle_faccessat' \
             'fs/stat.c:ksu_handle_stat' \
             'fs/stat.c:ksu_handle_newfstat_ret' \
             'fs/stat.c:ksu_handle_fstat64_ret' \
             'kernel/reboot.c:ksu_handle_sys_reboot' \
-            'drivers/input/input.c:ksu_handle_input_handle_event'; do
+            ; do
             file="${spec%%:*}"; symbol="${spec#*:}"
             if grep -q "$symbol" "$file"; then state=PRESENT; else state=MISSING; fi
             printf '%-46s %s\n' "$spec" "$state" >> "$report"
           done
-          if grep -q 'MISSING' "$report"; then
-            echo "Manual hooks are incomplete; BakaSU must remain disabled." >> "$report"
+          if ! grep -q 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' arch/arm64/configs/synthink_beryllium.fragment; then
+            echo 'drivers/input/input.c automatic input-handler hook config MISSING' >> "$report"
           else
-            echo "All audited manual-hook markers are present; compile-time checker is still required." >> "$report"
+            echo 'drivers/input/input.c: automatic input-handler hook CONFIGURED' >> "$report"
+          fi
+          if grep -q 'MISSING' "$report"; then
+            echo "Manual hooks are incomplete; build must fail at BakaSU checker." >> "$report"
+          else
+            echo "Manual hook markers and automatic input hook config are present; BakaSU compile-time checker remains authoritative." >> "$report"
           fi
           cat "$report"
       - uses: actions/upload-artifact@v4
@@ -82,6 +91,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Verify pinned BakaSU submodule
+        run: |
+          set -euo pipefail
+          test "$(git -C KernelSU rev-parse HEAD)" = "5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac"
+          test -L drivers/kernelsu
+          test -s drivers/kernelsu/Kconfig
+          test -s drivers/kernelsu/tools/manual_hook_check.mk
       - name: Install LLVM and ccache
         run: |
           sudo apt-get update
