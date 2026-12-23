@@ -730,3 +730,9 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - The existing NT11205 Novatek driver is not the beryllium NT36672 touchscreen driver. It remains unsuitable as a substitute. SE14 remains disabled pending live pinmux/rails/IRQ/reset confirmation.
 - KGSL production is still intentionally not enabled: the external probe is compile/link evidence only, and DRM/MSM vs KGSL ownership remains unresolved.
 - Hardware boot remains unverified: POCO logo -> bootanimation -> interactive homescreen still needs a controlled device test. No experimental artifact is approved for flashing.
+
+
+### CI follow-up
+- Config/service audit run [51285170832](https://github.com/synarwars/SynThink-6.12/actions/runs/51285170832) completed successfully after the LMh fragment change; both config merge and service-enabled audit steps passed. Artifacts: `beryllium-config-audit` and `beryllium-services-experiment`.
+- Final artifact build run [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136) is still running at the LLVM/ccache installation step; the resolved-config build and new LMh/thermal/USB/DTB validator have not run yet. Do not mark the LMh change build-verified until this run completes.
+- KGSL compatibility run [51285191186](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191186) is independently progressing through header preparation. It remains a compile/link probe, not a production driver activation.
