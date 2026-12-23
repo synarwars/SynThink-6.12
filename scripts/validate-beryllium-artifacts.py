@@ -107,6 +107,25 @@ def require_reserved_region(source: str, node_name: str, expected_start: int, ex
         )
     return start, size
 
+def require_u32_cells(source: str, property_name: str, expected: tuple[int, ...]):
+    """Parse numeric DT properties independent of dtc whitespace/formatting."""
+    match = re.search(
+        r"(?m)^\\s*" + re.escape(property_name) + r"\\s*=\\s*<([^>]+)>\\s*;",
+        source,
+    )
+    if not match:
+        raise SystemExit(f"Compiled DTB is missing required property: {property_name}")
+    tokens = re.findall(r"0x[0-9a-fA-F]+|[0-9]+", match.group(1))
+    try:
+        cells = tuple(int(token, 0) for token in tokens)
+    except ValueError as exc:
+        raise SystemExit(f"{property_name}: invalid numeric cells: {exc}")
+    if cells != expected:
+        formatted = tuple(hex(value) for value in cells)
+        wanted = tuple(hex(value) for value in expected)
+        raise SystemExit(f"{property_name}: expected {wanted}, found {formatted}")
+
+
 def require_status(source: str, node_name: str, expected: str) -> str:
     block = node_block(source, node_name)
     found = re.search(r'(?m)^\s*status\s*=\s*"([^"]+)"\s*;', block)
@@ -165,13 +184,13 @@ for dtb in dtbs:
     # Validate board identity and the display power/reset handoff as well as
     # panel compatible. A syntactically valid DTB with the wrong board IDs or
     # missing panel rails/reset can stop the device before Android bootanimation.
-    for board_marker in (
-        'qcom,board-id = <0x45 0x0>',
-        'qcom,msm-id = <0x141 0x20001>',
-        '"qcom,sdm845"',
-    ):
+    for board_marker in ('"qcom,sdm845"',):
         if board_marker not in source:
             raise SystemExit(f"{dtb.name}: missing beryllium board identity marker: {board_marker}")
+    # Parse the cells numerically: dtc versions may vary in whitespace and
+    # hexadecimal formatting, so exact source-string matching is brittle.
+    require_u32_cells(source, "qcom,board-id", (0x45, 0x0))
+    require_u32_cells(source, "qcom,msm-id", (0x141, 0x20001))
 
     panel = require_status(source, "panel@0", "okay")
     expected = expected_panels.get(dtb.name)
