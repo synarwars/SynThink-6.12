@@ -130,3 +130,20 @@ The first full experimental build on the stricter validator revision successfull
 - The artifact validator now checks exact compiled-DTB ranges for GPU firmware carveout, bootloader continuous-splash framebuffer, ramdump framebuffer, ramoops and RMTFS, and checks that these tracked fixed ranges do not overlap.
 - Expected tuples: GPU `0x8c415000 + 0x2000`; splash `0x9d400000 + 0x2400000`; ramdump framebuffer `0xaf000000 + 0x1000000`; ramoops `0xb0000000 + 0x400000`; RMTFS `0xf6301000 + 0x200000`.
 - This is a static compiled-DTB gate, not proof of bootloader handoff or complete memory-map equivalence. CI run after the change is pending; no boot success is claimed.
+
+## 2026-12-23 — CI confirmation for fixed reserved-memory ranges
+
+Main experimental build run [51283402261](https://github.com/synarwars/SynThink-6.12/actions/runs/51283402261) completed successfully after correcting the validator regex in commit `2e16e33f3f36a2e4020480c40183c70e2218c4dc`. The build job and BakaSU source-preflight job both passed. The build artifact is [17641227798](https://github.com/synarwars/SynThink-6.12/actions/runs/51283402261/artifacts/17641227798).
+
+The successful build exercised static checks against both compiled panel DTBs, including exact 64-bit address/size tuples for:
+- GPU firmware: `0x8c415000 + 0x2000`
+- Continuous splash framebuffer: `0x9d400000 + 0x2400000`
+- Ramdump framebuffer: `0xaf000000 + 0x1000000`
+- Ramoops: `0xb0000000 + 0x400000`
+- RMTFS: `0xf6301000 + 0x200000`
+
+The validator also rejects overlap among these five tracked ranges. This is not a complete reserved-memory map comparison and does not prove bootloader display handoff, runtime memory allocation, Android init or boot success.
+
+The separate KGSL compile/link compatibility probe [51283402219](https://github.com/synarwars/SynThink-6.12/actions/runs/51283402219) passed full kernel build, Module.symvers generation, external module MODPOST and final module link. This does not resolve the DRM/MSM versus KGSL production ownership conflict and is not runtime GPU evidence.
+
+**Hardware acceptance is still pending.** No test has yet demonstrated the complete sequence POCO logo -> Android bootanimation -> interactive homescreen. No experimental artifact is approved for flashing. A test image must preserve the known-good ROM ramdisk/boot metadata and have a verified recovery route before a controlled device test.
