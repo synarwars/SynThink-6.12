@@ -311,3 +311,8 @@ The supplied POCO F1 evidence archive was inspected and its SHA-256 manifest was
 The reference inventory workflow [51313355050](https://github.com/synarwars/SynThink-6.12/actions/runs/51313355050) completed successfully as a workflow, but its report says NO_MATCH: all three public SynThink-5.4 release boot images differ from the captured live-ROM ramdisk SHA. Do not interpret the green workflow status as proof of a compatible boot base, and do not substitute those images.
 
 Added a synthetic header-v1 repacker regression test at tests/test_boot_v1_repack.py and wired it into the boot audit workflow. Run [51315445527](https://github.com/synarwars/SynThink-6.12/actions/runs/51315445527) is the first CI execution. The test mocks vbmeta verification and therefore validates repack/container preservation only, not AVB cryptography, the exact ROM base, or hardware boot. The exact ROM base/vbmeta are not among the current repository Actions artifacts or Releases, so reproducible exact-base repacking in CI remains open.
+
+
+## 2026-12-23 — repacker regression CI result
+
+Run [51315445527](https://github.com/synarwars/SynThink-6.12/actions/runs/51315445527) passed the synthetic header-v1 regression in 0.248 s. The test checks 64 MiB output size, unchanged cmdline and non-kernel header bytes, preserved ramdisk, and updated kernel payload size/boot ID. Its vbmeta verifier is mocked; this does not validate AVB cryptography or a real ROM-base repack. The same run again reports NO_MATCH for the three public SynThink-5.4 boot images. Exact-base CI repacking and physical boot remain open.
