@@ -168,3 +168,6 @@ No physical boot result is available. POCO logo -> bootanimation -> interactive 
 - KGSL probe [51285191186](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191186) passed full kernel and external-module compile/link checks only. It does not prove runtime GPU functionality and does not authorize enabling KGSL production alongside DRM/MSM.
 - The BakaSU source-preflight job in the main build run was cancelled before checkout; it is being retried as an individual job. The earlier successful preflight run does not replace verification of this retry.
 - Hardware checklist remains open: preserve known-good boot/recovery, verify exact ROM boot header/cmdline/ramdisk and Tianma DTB handoff, then collect device evidence for POCO logo -> bootanimation -> interactive homescreen. No hardware boot pass is recorded.
+
+
+The BakaSU source-preflight job in run [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136) was rerun and completed SUCCESS (job `158433147849`); report artifact [17643478420](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136/artifacts/17643478420). This is source/preflight CI evidence only. Device-side Manager detection and `su` remain untested and are not boot acceptance criteria.
