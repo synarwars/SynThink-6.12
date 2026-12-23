@@ -90,3 +90,8 @@ An earlier note incorrectly interpreted the live FDT cell bytes as a 16 KiB rese
 The experimental artifact validator now decodes each built beryllium DTB and requires enabled UFS host/PHY, MDSS, DSI, the panel, GPU and GMU nodes; checks that the Tianma and EBBG DTBs carry their expected panel compatible; and requires SE14 I2C to remain disabled until its live pinmux/IRQ/reset/rail data are verified. It also checks that UFS/QMP/GENI/DRM/DSI/panel drivers resolve built-in and rejects a KGSL config enabled alongside the current DRM/MSM device ownership. This is a static pre-boot gate only; it cannot prove panel initialization, GPU runtime, Android init, bootanimation or homescreen.
 
 The first triggered main experimental build was cancelled by a subsequent validator correction. Re-run CI against the final validator commit before treating these checks as passed. Do not flash the artifact until a ROM-matched boot image and recovery path are verified.
+
+ 
+## 2026-12-23 — validator path correction
+
+The first full experimental build on the stricter validator revision successfully linked the kernel and generated Image/Image.gz, but validation stopped because the script looked for the in-tree dtc path. This workflow builds out-of-tree, so the generated tool is at `out/scripts/dtc/dtc`. Corrected the validator accordingly in commit `cf6c7a80a0a2d9681b241a718dcfc634c2f0e22d`. ccache reported 99.79% hits for 4,738 cacheable calls. Awaiting a new CI run to validate the compiled DTB node checks.
