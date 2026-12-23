@@ -29,6 +29,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang-18 lld-18 llvm-18 bc bison flex libssl-dev libelf-dev
       - name: Fetch beryllium NT36xxx source
+        id: fetch_nvt
         run: |
           set -euo pipefail
           git clone --filter=blob:none --no-checkout https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
@@ -57,6 +58,7 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 olddefconfig
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
       - name: Compile legacy NT36xxx driver against Linux 6.12
+        id: compile_nvt
         if: steps.fetch_nvt.outcome == 'success'
         continue-on-error: true
         run: |
@@ -65,23 +67,35 @@ jobs:
           make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/nt36xxx" CONFIG_TOUCHSCREEN_NT36XXX=m KBUILD_MODPOST_WARN=1 modules V=1 2>&1 | tee nt36xxx-compat.log
       - name: Summarize compatibility blockers
         if: always()
+        env:
+          FETCH_NVT_OUTCOME: ${{ steps.fetch_nvt.outcome }}
+          COMPILE_NVT_OUTCOME: ${{ steps.compile_nvt.outcome }}
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
-          log = Path("nt36xxx-compat.log").read_text(errors="replace") if Path("nt36xxx-compat.log").exists() else ""
-          errors = [x.strip() for x in log.splitlines() if re.search(r"(error:|fatal error:|No rule to make target|undefined reference)", x, re.I)]
+          import os, re
+          fetch_state = os.environ['FETCH_NVT_OUTCOME']
+          compile_state = os.environ['COMPILE_NVT_OUTCOME']
+          log_path = Path('nt36xxx-compat.log')
+          log = log_path.read_text(errors='replace') if log_path.exists() else ''
+          errors = [x.strip() for x in log.splitlines() if re.search(r'(error:|fatal error:|No rule to make target|undefined reference)', x, re.I)]
+          objects = list((Path(os.environ['RUNNER_TEMP']) / 'nt36xxx').glob('*.o'))
+          source_ok = Path('nt36xxx-source.txt').is_file()
           report = [
-            "NT36xxx Linux 6.12 compatibility probe",
-            "Purpose: compile-only port assessment; no driver is integrated or enabled.",
-            f"Source fetch step: { '${{ steps.fetch_nvt.outcome }}' }",
-            f"Compiler errors/blockers: {len(errors)}",
+            'NT36xxx Linux 6.12 compatibility probe',
+            'Purpose: compile-only port assessment; no driver is integrated or enabled.',
+            f'Source fetch outcome: {fetch_state}; source manifest present: {source_ok}',
+            f'Compile step outcome: {compile_state}',
+            f'Compiler errors/blockers: {len(errors)}',
+            f'Object files produced: {len(objects)}',
             *errors[:100],
-            "",
-            "A successful object/module build does not validate I2C probe, firmware, IRQ, regulators, suspend/resume, gestures or touch on hardware."
+            '',
+            'A successful object/module build does not validate I2C probe, firmware, IRQ, regulators, suspend/resume, gestures or touch on hardware.'
           ]
-          Path("NT36XXX-COMPAT-REPORT.txt").write_text("\n".join(report) + "\n")
-          print("\n".join(report))
+          Path('NT36XXX-COMPAT-REPORT.txt').write_text('\n'.join(report) + '\n')
+          print('\n'.join(report))
+          if fetch_state != 'success' or not source_ok or compile_state != 'success' or errors or not objects:
+              raise SystemExit('NT36xxx compatibility probe failed or did not compile; inspect the uploaded log.')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
