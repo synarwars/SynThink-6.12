@@ -30,9 +30,14 @@ jobs:
           git clone --filter=blob:none --no-checkout https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
           git -C "$RUNNER_TEMP/chimera" sparse-checkout init --cone
           git -C "$RUNNER_TEMP/chimera" sparse-checkout set drivers/input/touchscreen/nt36xxx
-          git -C "$RUNNER_TEMP/chimera" fetch --depth=1 origin main
-          test "$(git -C "$RUNNER_TEMP/chimera" rev-parse FETCH_HEAD)" = "$NVT_SOURCE_SHA"
-          git -C "$RUNNER_TEMP/chimera" checkout --detach "$NVT_SOURCE_SHA"
+          # Fetch the advertised branch ref first; some GitHub upload-pack
+          # configurations reject a direct fetch by an unadvertised raw SHA.
+          git -C "$RUNNER_TEMP/chimera" fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main
+          ACTUAL_SHA="$(git -C "$RUNNER_TEMP/chimera" rev-parse refs/remotes/origin/main)"
+          echo "Expected source SHA: $NVT_SOURCE_SHA"
+          echo "Fetched source SHA:  $ACTUAL_SHA"
+          test "$ACTUAL_SHA" = "$NVT_SOURCE_SHA"
+          git -C "$RUNNER_TEMP/chimera" checkout --detach refs/remotes/origin/main
           test "$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)" = "$NVT_SOURCE_SHA"
           test -f "$RUNNER_TEMP/chimera/drivers/input/touchscreen/nt36xxx/nt36xxx.c"
           mkdir -p "$RUNNER_TEMP/nt36xxx"
