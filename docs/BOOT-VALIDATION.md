@@ -51,3 +51,10 @@ No flashable image is approved. See PORT-STATUS.md for current progress. Keep th
 - The working boot image contains five appended FDT candidates. The matching MP v2.1 candidate is index 4 with `qcom,board-id=<69 0>` and `qcom,msm-id=<321 0x20001>`; this matches the 6.12 beryllium common DTS.
 - The EBBG and Tianma 6.12 DTS targets both inherit the same common board/MSM IDs. Do not append both as if they were uniquely selectable by board ID. For this user's captured working ROM, the active DSI graph points to Tianma NT36672A, so the first test boot image must carry only the Tianma DTB. Keep EBBG as a separate hardware-variant artifact until a verified unique selection mechanism or per-panel package is established.
 - The live `ro.boot.dtb_idx` value `-1347440721` is `0xafafafaf` unsigned and is not treated as a valid index. Do not infer selection from it.
+
+
+## Legacy ramdisk and first-stage storage requirements
+- The supplied v1 boot image contains a gzip-compressed cpio ramdisk (3,030,432 bytes after decompression, 19 entries). No `/lib/modules` or kernel module tree is present in this ramdisk; do not rely on 6.12 modules being loadable from it.
+- Its `fstab.qcom` mounts `system`, `cust` as `system_ext`, and `vendor` as ext4 with `first_stage_mount`. The boot command line identifies UFS as `androidboot.boot_devices=soc/1d84000.ufshc`.
+- Therefore the first-stage boot path needs built-in UFS host + Qualcomm UFS hooks + QMP PHY, ext4/F2FS as required, and all drivers needed before vendor services. The current config fragment now forces the UFS Qualcomm driver and QMP PHY built-in; the build must verify those settings survive Kconfig.
+- The touchscreen bus `/soc/i2c@a98000` is `qcom,geni-i2c`; the fragment now forces QCOM GENI SE and I2C GENI built-in. The actual vendor touch drivers are still missing and must be ported before claiming input works.
