@@ -221,3 +221,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 ### Display backlight dependency
 - The active Tianma panel DT uses the PMI8998 WLED backlight provider. Linux 6.12 Kconfig exposes `BACKLIGHT_QCOM_WLED` for PMI8998, but the generic ARM64 defconfig did not request it.
 - Added `CONFIG_BACKLIGHT_QCOM_WLED=y` to the beryllium fragment so the display brightness path is built-in rather than relying on a module absent from the legacy ramdisk.
+
+
+### Ramdisk and first-stage mount audit
+- Parsed the uploaded boot image ramdisk locally: gzip cpio decompresses to 3,030,432 bytes with 19 entries; no `/lib/modules` or module tree is present in the boot ramdisk.
+- `fstab.qcom` uses ext4 `first_stage_mount` for `system`, `cust`→`system_ext`, and `vendor`; kernel command line uses `androidboot.boot_devices=soc/1d84000.ufshc`.
+- This confirms why UFS host + Qualcomm UFS hooks + QMP PHY must be built-in for the first-stage root path. The latest config now requests all three as built-in; verify resolved config and actual Image build.
+- The touchscreen bus at `/soc/i2c@a98000` is QCOM GENI I2C; GENI SE/I2C GENI are now built-in. Missing vendor NT36xxx/FTS drivers remain the input blocker.
