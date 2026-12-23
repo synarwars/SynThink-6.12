@@ -16,7 +16,7 @@
 - ROM property: Arrow-v13.1-EXTENDED; Android 13.
 - boot and bootdevice/by-name/boot resolve to /dev/block/sde45.
 - ro.boot.dtb_idx reported -1347440721; meaning not established.
-- ramoops platform device b0000000.ramoops present; DT reg output corresponds to base 0xb0000000, size 0x400000 (big-endian cells).
+- ramoops platform device b0000000.ramoops present; DT reg output corresponds to base 0xb0000000, size 0x4000 (16 KiB; big-endian cells).
 - CONFIG_PSTORE, PSTORE_CONSOLE, PSTORE_PMSG, PSTORE_RAM enabled; pstore mounted, no files at time of capture. No previous crash log was available.
 - /proc/bootconfig produced no output. No conclusion about boot failure stage follows from empty pstore.
 
@@ -32,3 +32,9 @@
 - The uploaded image is not committed. Do not publish its ramdisk or device-specific data.
 - Upstream 6.12 beryllium common DTS does not contain a ramoops node matching the reported 4.9 node. The full booted DT and bootloader modifications must be compared before changing reserved memory; do not assume the 4.9 address is safe for 6.12.
 - Separate DTBO partition contents and the exact cause of any 6.12 boot failure remain unknown.
+
+
+## DTBO partition capture — 2026-12-23
+- User verified `/dev/block/by-name/dtbo` resolves to `/dev/block/sde37`, size 8 MiB. A full 8 MiB dump and a separate 4 KiB header read both contain only zero bytes; the supplied dump SHA-256 is `2daeb1f36095b44b318410b3f4e8b5d989dcc7bb023d1426c492dab0a3053e74`.
+- The DTBO partition is therefore present as a block device but currently provides no usable Android DT table header or overlay payload. Do not synthesize a DTBO or assume no overlay is needed; compare the live booted device tree and bootloader behavior before packaging.
+- The separate 4 KiB `dtbo-check.img` uploaded later was also all-zero; it is a header sample, not a valid overlay image.
