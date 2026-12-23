@@ -30,6 +30,12 @@ REQUIRED = {
     "CONFIG_QCOM_LMH": "y",
     "CONFIG_PSTORE": "y",
     "CONFIG_PSTORE_RAM": "y",
+    "CONFIG_USB_DWC3_QCOM": "y",
+    "CONFIG_USB_DWC3_GADGET": "y",
+    "CONFIG_USB_CONFIGFS": "y",
+    "CONFIG_PHY_QCOM_QMP_USB": "y",
+    "CONFIG_PHY_QCOM_QUSB2": "y",
+    "CONFIG_CHARGER_QCOM_SMB2": "y",
 }
 ROM_DEPENDENT = {
     "CONFIG_CFG80211": "Wi-Fi stack",
