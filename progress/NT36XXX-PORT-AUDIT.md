@@ -46,3 +46,7 @@ The implementation intentionally avoids the legacy vendor driver's global single
 A source review found and corrected an important addressing error in the initial minimal port. The beryllium touchscreen is the I2C client at address `0x62`; the value `0x78` is the firmware-info register selector. The earlier helper incorrectly passed `0x01` as the I2C slave address. Commit `4a2a9fc26ded416006b068e031040237f813d212` now uses `client->addr` for both messages and keeps the register byte in the transfer buffer.
 
 The correction is not yet covered by CI; a new full build must pass before this code is marked compile-verified. SE14 remains disabled and no touchscreen runtime behavior is claimed. The port still needs exact trim-ID and firmware-variant checks, board-specific power/reset sequencing, suspend/resume, ESD handling and gesture wake before any DT enablement.
+
+
+### Address-fix CI status
+Full build [51294792262](https://github.com/synarwars/SynThink-6.12/actions/runs/51294792262) is running for commit `4a2a9fc26ded416006b068e031040237f813d212`. BakaSU preflight passed; build is still installing LLVM at the last check. The address correction is not compile-verified until this run completes successfully.
