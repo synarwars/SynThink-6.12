@@ -1060,3 +1060,11 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Port the actual Chimera NT36xxx and FocalTech FT8719 drivers to Linux 6.12 and compile them before enabling either.
 - Verify live SE14 pinmux, IRQ, reset polarity and regulator ownership before enabling the I2C controller/touch nodes.
 - No hardware touch or full boot test is claimed. Bootanimation and interactive homescreen remain unverified.
+
+
+## 2026-12-23 — FocalTech FT8719 compatibility probe started
+
+- Added `.github/workflows/focaltech-compat-probe.yml` to fetch the beryllium Chimera touchscreen source at immutable commit `ac5535a4959e7dd0047d8e9568e028db0fd3b07c`, prepare Linux 6.12 ARM64 headers, and attempt a compile-only build of the FocalTech core/FT8719 source.
+- CI run [51318208575](https://github.com/synarwars/SynThink-6.12/actions/runs/51318208575) is queued. This is a compatibility probe only; it does not add or enable FTS in the shipping config or bind it to the device.
+- NT36xxx probe run [51317996500](https://github.com/synarwars/SynThink-6.12/actions/runs/51317996500), KGSL probe run [51318062914](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062914), and main experimental build run [51318062860](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062860) are active after the latest source updates. Their outcomes must be checked before changing driver ownership or declaring a compile pass.
+- README untouched. No hardware boot, bootanimation, homescreen, or runtime touch/GPU success is claimed.
