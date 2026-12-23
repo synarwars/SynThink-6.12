@@ -3,7 +3,7 @@
 Last checked: 2026-12-23 (UTC)
 Repository: https://github.com/synarwars/SynThink-6.12
 Current branch: main
-Current HEAD at latest progress sync: 1aef3f0b21a2af33499d5706e42c11dd631c8e08
+Current HEAD before this status correction: 8f33c4ee73f2ac9ae3aefa6054b8685bc0f10a96
 Target: POCO F1 (beryllium), Android ROM using the user's known-good Linux 4.9.337-Chimera boot environment.
 
 ## Done and verified
@@ -322,3 +322,9 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 ### Current boot gate remains unchanged
 - No boot.img/AnyKernel release package is approved and no physical SynThink 6.12 boot has been demonstrated.
 - Required evidence remains: POCO logo handoff, bootanimation, interactive homescreen, display/touch stability, then repeated cold boots with pstore/logcat review. Do not flash this probe or label the kernel bootable.
+
+
+### Status correction — latest Actions verification
+- Rechecked run 51222686933: both `build` and `bakasu-source-preflight` jobs are completed SUCCESS. The earlier line describing it as in progress was stale and is superseded by this correction.
+- Rechecked run 51227445946: source fetch and header preparation passed; the isolated KGSL module compile failed on the missing SCM aperture APIs described above.
+- Latest documentation sync commits: status failure record `8ab7635c442073ae64fb8fe3bf57dafc5332cfb5`; KGSL port plan blocker record `8f33c4ee73f2ac9ae3aefa6054b8685bc0f10a96`. This status correction is the next main-branch commit.
