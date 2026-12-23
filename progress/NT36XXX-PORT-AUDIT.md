@@ -50,3 +50,17 @@ The correction is not yet covered by CI; a new full build must pass before this 
 
 ### Address-fix CI status
 Full build [51294792262](https://github.com/synarwars/SynThink-6.12/actions/runs/51294792262) is running for commit `4a2a9fc26ded416006b068e031040237f813d212`. BakaSU preflight passed; build is still installing LLVM at the last check. The address correction is not compile-verified until this run completes successfully.
+
+
+## 2026-12-23 — implementation superseded by shared upstream Novatek driver extension
+
+The first standalone `novatek-nt36xxx.c` experiment has been removed. The kernel already carries `novatek-nvt-ts.c`, which has the correct NT11205/NT36xxx-style 6-byte contact packet decoder, parameter block reader, per-contact slot state, IRQ trigger parsing, reset GPIO and suspend/resume support. A public upstream NT36672A patch supplied the chip-specific values and OF matching model.
+
+The existing driver now has per-chip match data:
+- NT11205: chip ID `0x05`, wake type `0x05` (unchanged behavior).
+- NT36672A: chip ID `0x08`, wake type `0x01`.
+- OF compatibles: `novatek,nt11205-ts` and `novatek,nt36672a-ts`.
+
+The separate NT36XXX Kconfig/Makefile entry and custom source were removed; beryllium config and artifact validation now select/check `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`. This avoids two independent Novatek I2C drivers and prevents the incorrect standalone packet/firmware-info assumptions from becoming the hardware binding.
+
+**Still deliberately not enabled:** no `novatek,nt36672a-ts` child is added to SE14/I2C14. Live pinmux, IRQ trigger, reset polarity, I2C address and actual rail supply contract are not yet verified. Do not reuse generic `vcc/iovcc` regulator properties from the upstream reference without matching the beryllium board. The new consolidated code needs a fresh CI compile, then device-side parameter-ID, touch, suspend/resume and wake validation.
