@@ -177,6 +177,7 @@ jobs:
             out/.config
             out/BUILD-MANIFEST.txt
             out/TOUCHSCREEN-PORT-GATE.txt
+            out/BOOT-READINESS-CONFIG.txt
             out/arch/arm64/boot/Image
             out/arch/arm64/boot/Image.gz
             out/arch/arm64/boot/Image.gz-dtb
