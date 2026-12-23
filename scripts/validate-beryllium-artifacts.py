@@ -90,7 +90,7 @@ def require_reserved_region(source: str, node_name: str, expected_start: int, ex
     """Validate a fixed beryllium carveout in the compiled DTB."""
     block = node_block(source, node_name)
     match = re.search(
-        r"(?m)^\\s*reg\\s*=\\s*<([^>]+)>\\s*;",
+        r"(?m)^\s*reg\s*=\s*<([^>]+)>\s*;",
         block,
     )
     if not match:
