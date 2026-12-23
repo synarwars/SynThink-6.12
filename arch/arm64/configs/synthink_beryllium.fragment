@@ -61,3 +61,12 @@ CONFIG_CRYPTO_XTS=y
 CONFIG_CRYPTO_CTS=y
 CONFIG_CRYPTO_HMAC=y
 CONFIG_CRYPTO_SHA512=y
+
+# BakaSU v1.0.0 built-in root support; legacy/non-GKI requires Manual Hook.
+CONFIG_KALLSYMS_ALL=y
+CONFIG_KSU=y
+CONFIG_KSU_MANUAL_HOOK=y
+# Kernel 6.12 requires explicit syscall hooks; LSM auto-hooks are unavailable.
+# CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK is not set
+# CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK is not set
+CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y
