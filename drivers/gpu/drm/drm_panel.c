@@ -25,12 +25,33 @@
 #include <linux/err.h>
 #include <linux/module.h>
 
+#include <drm/drm_notifier.h>
+
 #include <drm/drm_crtc.h>
 #include <drm/drm_panel.h>
 #include <drm/drm_print.h>
 
 static DEFINE_MUTEX(panel_lock);
 static LIST_HEAD(panel_list);
+static BLOCKING_NOTIFIER_HEAD(drm_panel_notifier_chain);
+
+int drm_register_client(struct notifier_block *nb)
+{
+	return blocking_notifier_chain_register(&drm_panel_notifier_chain, nb);
+}
+EXPORT_SYMBOL_GPL(drm_register_client);
+
+int drm_unregister_client(struct notifier_block *nb)
+{
+	return blocking_notifier_chain_unregister(&drm_panel_notifier_chain, nb);
+}
+EXPORT_SYMBOL_GPL(drm_unregister_client);
+
+int drm_notifier_call_chain(unsigned long val, void *v)
+{
+	return blocking_notifier_call_chain(&drm_panel_notifier_chain, val, v);
+}
+EXPORT_SYMBOL_GPL(drm_notifier_call_chain);
 
 /**
  * DOC: drm panel
@@ -141,6 +162,16 @@ int drm_panel_prepare(struct drm_panel *panel)
 exit:
 	mutex_unlock(&panel->follower_lock);
 
+	if (!ret) {
+		int blank = DRM_BLANK_UNBLANK;
+		struct drm_notify_data notify = {
+			.is_primary = true,
+			.data = &blank,
+		};
+
+		drm_notifier_call_chain(DRM_EVENT_BLANK, &notify);
+	}
+
 	return ret;
 }
 EXPORT_SYMBOL(drm_panel_prepare);
@@ -178,6 +209,16 @@ int drm_panel_unprepare(struct drm_panel *panel)
 		return 0;
 	}
 
+	{
+		int blank = DRM_BLANK_POWERDOWN;
+		struct drm_notify_data notify = {
+			.is_primary = true,
+			.data = &blank,
+		};
+
+		drm_notifier_call_chain(DRM_EARLY_EVENT_BLANK, &notify);
+	}
+
 	mutex_lock(&panel->follower_lock);
 
 	list_for_each_entry(follower, &panel->followers, list) {
@@ -197,6 +238,16 @@ int drm_panel_unprepare(struct drm_panel *panel)
 	ret = 0;
 exit:
 	mutex_unlock(&panel->follower_lock);
+
+	{
+		int blank = ret ? DRM_BLANK_UNBLANK : DRM_BLANK_POWERDOWN;
+		struct drm_notify_data notify = {
+			.is_primary = true,
+			.data = &blank,
+		};
+
+		drm_notifier_call_chain(DRM_EVENT_BLANK, &notify);
+	}
 
 	return ret;
 }
