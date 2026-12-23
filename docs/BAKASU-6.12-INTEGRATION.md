@@ -69,3 +69,12 @@ A successful compile is not evidence of root operation or device bootability.
 - The pinned BakaSU v1.0.0 checker also requires `ksu_handle_input_handle_event` in `drivers/input/input.c` unless BakaSU's automatic input-handler hook is explicitly enabled. The main preflight now checks this marker.
 - Main CI path filters now include kernel, fs, input, include, and Qualcomm beryllium DTS source changes so future hook and device-tree commits trigger validation.
 - The current main source does not yet contain the input hook or the other mandatory manual hooks. This is a blocker, not a successful integration.
+
+
+## 2026-12-23 — build integration status correction
+
+- Main CI run [51281459624](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624) compiled the KernelSU/BakaSU object tree with `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y` and `CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y`. The build log includes `drivers/kernelsu/hook/setuid_hook.o` and the core KSU objects. Earlier statements that no BakaSU code was integrated are superseded.
+- The separate source-preflight job checked the pinned source SHA and presence of manual-hook marker strings, but its marker list currently expects `ksu_handle_post_execveat`. The API mapping above identifies `ksu_handle_post_execve_common` for the pinned v1.0.0 post-exec hook. A simple grep marker is not sufficient to prove API correctness.
+- Immediate blocker: inspect the exact pinned v1.0.0 declarations and reconcile `fs/exec.c` pre/post hook call sites, types, and every return path. Update the preflight to validate the exact expected symbol and signature, then rerun the BakaSU checker/build.
+- Build success is compile evidence only. Manager detection, root-shell `su`, SELinux enforcing, app launch, input and reboot still require on-device validation after baseline boot.
+- Do not claim BakaSU support complete until the source-specific checker, build and device runtime gates all pass.
