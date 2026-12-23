@@ -209,3 +209,7 @@ The build log confirms the pinned BakaSU v1.0.0 objects compiled and its manual-
 A subsequent review corrected the NT36672 I2C helper to use the controller's client address (0x62), not 0x01; 0x78 is the register selector. This post-run correction is commit `4a2a9fc26ded416006b068e031040237f813d212` and needs a new CI build. The SE14 DT node remains disabled. No boot image is approved and no physical boot result exists.
 
 Acceptance remains a controlled, recoverable hardware test proving POCO logo -> Android bootanimation -> interactive homescreen, followed by repeated cold boots and pstore/logcat review. CI success is not evidence of any of these stages.
+
+
+### CI check for touchscreen I2C address fix
+Full build [51294792262](https://github.com/synarwars/SynThink-6.12/actions/runs/51294792262) is testing commit `4a2a9fc26ded416006b068e031040237f813d212`. BakaSU preflight passed; the build job was still installing LLVM at the latest check. Do not treat the post-CI driver correction as validated until the build and artifact validator pass. Hardware boot remains untested.
