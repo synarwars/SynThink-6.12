@@ -883,3 +883,19 @@ README untouched.
 - Commit `4a2a9fc26ded416006b068e031040237f813d212` triggered full build [51294792262](https://github.com/synarwars/SynThink-6.12/actions/runs/51294792262).
 - BakaSU source-preflight completed SUCCESS (job `158454712145`). The build job passed checkout and pinned submodule verification; LLVM installation was still in progress at the latest poll. Compile and artifact validation are not yet complete.
 - Do not mark the I2C correction compile-verified until the build job and artifact validator pass.
+
+
+## 2026-12-23 — touchscreen port consolidated onto shared Novatek driver
+
+### Design correction
+- Review of the initial standalone NT36672-family driver found that the kernel already contains the maintained Novatek NT11205 driver with the correct 6-byte contact decoder, parameter block parser, IRQ trigger selection, reset GPIO handling, multitouch slot lifecycle and suspend/resume path.
+- A public upstream patch for NT36672A adds per-chip match data and validates the actual parameter-block chip ID/wake type: NT36672A uses chip ID `0x08` and wake type `0x01`; NT11205 remains `0x05` / `0x05`.
+- Ported that per-chip model to the existing `novatek-nvt-ts.c` in commit `ff72364502cd1ad750fdba9b70a7f1d57b96976c`. The NT11205 behavior retains its original values. Added OF compatibles `novatek,nt11205-ts` and `novatek,nt36672a-ts`.
+- Removed the standalone `novatek-nt36xxx.c`, its custom Kconfig symbol and Makefile object to avoid duplicate drivers, duplicate protocol handling and conflicting ownership. The beryllium fragment and validator now require `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`.
+- This approach is based on the established shared input driver rather than the earlier minimal custom event parser. The patch intentionally does not enable a touchscreen DT node or invent power-rail properties.
+
+### Validation status
+- Full CI build for the consolidated driver is pending. The previous successful run [51294792262](https://github.com/synarwars/SynThink-6.12/actions/runs/51294792262) covered the now-superseded standalone implementation, not this consolidated change.
+- SE14/I2C14 remains disabled until live ROM FDT confirms pin mux, IRQ trigger, reset GPIO polarity, controller address and power supply contract. The upstream NT36672A patch's generic `vcc/iovcc` regulator names are not blindly copied because beryllium downstream records different rails.
+- No physical touch test or boot test is claimed. Firmware parameter block must report NT36672A chip/wake identifiers at probe; touch events, suspend/resume and cold boot still require hardware validation.
+- README remains untouched.
