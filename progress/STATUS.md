@@ -239,3 +239,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - The supplied `fstab.qcom` mounts userdata with `fileencryption=ice` and supports both ext4 and F2FS. The generic ARM64 defconfig did not request fscrypt or block inline crypto.
 - Added built-in `FS_ENCRYPTION`, `FS_ENCRYPTION_INLINE_CRYPT`, `BLK_INLINE_ENCRYPTION`, `BLK_INLINE_ENCRYPTION_FALLBACK`, `SCSI_UFS_CRYPTO`, and required AES-XTS/CTS/HMAC/SHA512 algorithms. With `SCSI_UFS_QCOM=y`, the Qualcomm inline crypto engine is selected by Kconfig.
 - This closes an important potential /data mount failure before Android services/home screen. The new config audit/build must confirm these options survive dependency resolution; runtime fscrypt/ICE still needs hardware validation.
+
+
+### Adreno KGSL / Android graphics ABI blocker
+- Repository audit confirms SynThink-6.12 currently has upstream `drivers/gpu/drm/msm` but no KGSL implementation / `QCOM_KGSL` symbol. The working Chimera 4.9 source contains a downstream `drivers/gpu/msm/` KGSL tree (85 files).
+- User's working ROM reports `ro.hardware.egl=adreno`, `ro.hardware.vulkan=adreno`, and QTI display allocator / display-color HAL services. Google Project Zero documents that Qualcomm proprietary Adreno userspace talks to `/dev/kgsl-3d0` through ioctls and mmap; Android's Qualcomm KGSL Kconfig describes KGSL as required for hardware-accelerated OpenGL/compute/Vulkan.
+- Upstream DRM/MSM is not a drop-in KGSL UAPI. Therefore enabling the Tianma panel and DRM DPU/DSI is necessary but not sufficient to guarantee SurfaceFlinger/bootanimation. This is now a high-risk blocker for the requested logo→bootanimation→homescreen acceptance.
+- Added `docs/ADRENO-ABI-BOOT-RISK.md` with sources and port plan. Next: confirm `/dev/kgsl-3d0` and KGSL logs on the working 4.9 device, then assess porting a compatible SDM845/Adreno 630 KGSL implementation to 6.12 without binding both KGSL and DRM/MSM to the same GPU node.
+- Do not claim bootanimation or homescreen until vendor EGL/HWC and SurfaceFlinger are validated on device.
