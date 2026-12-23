@@ -36,7 +36,7 @@ Status: NOT INTEGRATED; v1.0.0 is pinned and source-specific hook requirements a
 - BakaSU v1.0.0 `kernel/tools/manual_hook_check.mk` requires hook names in `kernel/sys.c`, `fs/read_write.c`, `fs/exec.c`, `fs/open.c`, `fs/stat.c`, and `kernel/reboot.c`; it rejects legacy `ksu_handle_execve`/`ksu_handle_post_execve` names.
 - Matched key hook APIs against the pinned v1.0.0 source:
   - `ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)`
-  - `ksu_handle_post_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags, int *retval)`
+  - `ksu_handle_post_execve_common(int *fd, const char **filename, void *argv, void *envp, int *flags, int *retval)`
   - `ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_ptr)`
   - `ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr)`
   - `ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_ptr)` when the compat stat64 ABI is enabled.
@@ -54,3 +54,12 @@ Status: NOT INTEGRATED; v1.0.0 is pinned and source-specific hook requirements a
 6. Reboot, SELinux enforcing, app launch, input, and normal Android services remain functional.
 
 A successful compile is not evidence of root operation or device bootability.
+
+
+## Main-branch audit — 2026-12-23
+- CI run 51217604775 completed successfully on the isolated work branch: source preflight and experimental kernel build both passed. This is not a BakaSU-enabled build.
+- The same pinned-source preflight is now being tracked on main so future main changes report the exact v1.0.0 pin and the current hook-marker readiness without silently claiming integration.
+- Rechecked the pinned checker: Linux 6.12 requires manual setresuid and sys_read hooks (the automatic LSM paths are rejected at >=6.8); input may use BakaSU's input_handler auto hook if its integration remains enabled. Manual exec hook marker names are execveat and post_execve_common, not the obsolete post_execveat name.
+- Current source audit on main: setresuid, sys_read, execveat/post_execve_common, faccessat, stat/return hooks, and reboot hooks have not been added yet. Keep CONFIG_KSU disabled until the full patch is implemented and the pinned checker passes.
+- The exact reboot syscall entry is available in kernel/reboot.c; the reboot hook must be wired to that syscall, not restart/poweroff helpers.
+- Do not package or flash a boot image until the known-good ROM boot header/ramdisk/DTB/DTBO and first-stage mount behavior are matched.
