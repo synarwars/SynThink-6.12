@@ -32,23 +32,16 @@ jobs:
         id: fetch_nvt
         run: |
           set -euo pipefail
-          git clone --filter=blob:none --no-checkout https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
-          git -C "$RUNNER_TEMP/chimera" sparse-checkout init --cone
-          git -C "$RUNNER_TEMP/chimera" sparse-checkout set drivers/input/touchscreen/nt36xxx
-          # Fetch the advertised branch ref first; some GitHub upload-pack
-          # configurations reject a direct fetch by an unadvertised raw SHA.
-          git -C "$RUNNER_TEMP/chimera" fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main
-          ACTUAL_SHA="$(git -C "$RUNNER_TEMP/chimera" rev-parse refs/remotes/origin/main)"
+          git clone --depth=1 --filter=blob:none --sparse --branch main https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
+          actual_sha="$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)"
           echo "Expected source SHA: $NVT_SOURCE_SHA"
-          echo "Fetched source SHA:  $ACTUAL_SHA"
-          test "$ACTUAL_SHA" = "$NVT_SOURCE_SHA"
-          git -C "$RUNNER_TEMP/chimera" checkout --detach refs/remotes/origin/main
-          test "$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)" = "$NVT_SOURCE_SHA"
-          test -f "$RUNNER_TEMP/chimera/drivers/input/touchscreen/nt36xxx/nt36xxx.c"
+          echo "Fetched source SHA:  $actual_sha"
+          test "$actual_sha" = "$NVT_SOURCE_SHA"
+          git -C "$RUNNER_TEMP/chimera" sparse-checkout set drivers/input/touchscreen/nt36xxx
+          test -s "$RUNNER_TEMP/chimera/drivers/input/touchscreen/nt36xxx/nt36xxx.c"
           mkdir -p "$RUNNER_TEMP/nt36xxx"
           cp -a "$RUNNER_TEMP/chimera/drivers/input/touchscreen/nt36xxx/." "$RUNNER_TEMP/nt36xxx/"
-          printf 'Source repository: xMikkkaa/chimera_kernel_beryllium\nSource branch: main\nSource commit: ' > nt36xxx-source.txt
-          git -C "$RUNNER_TEMP/chimera" rev-parse HEAD >> nt36xxx-source.txt
+          printf 'Source repository: xMikkkaa/chimera_kernel_beryllium\nSource branch: main\nSource commit: %s\n' "$actual_sha" > nt36xxx-source.txt
       - name: Prepare Linux 6.12 ARM64 headers
         run: |
           set -euo pipefail
