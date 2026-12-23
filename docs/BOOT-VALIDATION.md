@@ -269,3 +269,12 @@ The supplied POCO F1 evidence archive was inspected and its SHA-256 manifest was
 - Run [51309871031](https://github.com/synarwars/SynThink-6.12/actions/runs/51309871031) produced Image/Image.gz but its validator rejected `qcom,board-id` due a parser regex escaping error. The compiled DTBs were downloaded and decoded independently; both actually contain the expected board ID and MSM ID.
 - Numeric-cell parsing is now corrected in commit `7785ecc5281438558120052939502f6d5d27e9c9`. Fresh validation run [51310588131](https://github.com/synarwars/SynThink-6.12/actions/runs/51310588131) must complete before the DTB validator is marked green.
 - KGSL external compile/link probe [51309870799](https://github.com/synarwars/SynThink-6.12/actions/runs/51309870799) passed. This does not yet prove runtime KGSL UAPI, vendor EGL, SurfaceFlinger, bootanimation or homescreen.
+
+
+## 2026-12-23 — appended-FDT kernel payload generation
+
+- The known-good ROM kernel payload layout is a gzip stream followed immediately by a single selected FDT; the original boot image's kernel field contains five contiguous FDTs after the gzip member.
+- Added `scripts/append-beryllium-dtb.py`. It checks the compressed kernel expands exactly to `Image`, validates FDT magic/total size, board ID `<69 0>`, MSM ID `<321 0x20001>`, expected panel/root compatibles, then appends exactly one DTB without padding.
+- Local prototype tested against run-62 kernel outputs: Tianma payload 15,609,465 bytes (SHA-256 `087a9d36ab6b6ac660357d61f80917c84b25d174bb2bd25384adf8d7936621e7`); EBBG payload 15,609,441 bytes (SHA-256 `9915207bc4f7733be65be0a48d998a285bb790093abd49cd3f2822fea267d474`).
+- Commit `46506243e5971bce71dc6fa7ba9ea17b08588f17` integrates both variants into CI and makes Tianma the primary `Image.gz-dtb` because prior captured live display evidence identifies NT36672A as the active panel. EBBG remains a separate variant because both DTBs share board ID 69.
+- New full CI [51312022597](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022597) must pass before these outputs are considered validated. The outputs are still not a complete boot.img; no original ramdisk/header/cmdline repack or AVB acceptance has been established.
