@@ -1214,3 +1214,23 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Rerun [NT36xxx CI 51323479853](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479853) is in progress; checkout has not yet completed at the time of this update. FocalTech workflow [51323479782](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479782) is queued/pending; no compile result yet.
 - Touch drivers remain disabled and unintegrated pending successful compile, code review of API adaptations, and real I2C/IRQ/reset/firmware testing. No claim of touch functionality or homescreen boot is made.
 - README remains untouched. No experimental boot artifact is approved for flashing.
+
+
+## 2026-12-23 — touchscreen CI results and fast-probe redesign
+
+### Latest completed source compatibility results
+- NT36xxx/NVT probe [51323479853](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479853) completed successfully against Chimera source pin `ac5535a4959e7dd0047d8e9568e028db0fd3b07b`: source fetch verified, Linux 6.12 headers prepared, 7 driver object files produced, zero compiler errors. Artifact: [17663770608](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479853/artifacts/17663770608). This was a full external module build and took about 54 minutes; it is compile evidence only, not a hardware probe.
+- FocalTech/FT8719 probe [51323479782](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479782) compiled its C translation units but failed at MODPOST on three unresolved vendor externals: `dsi_get_display_name`, `upgrade_func_ft8719`, and `upgrade_func_ft5452`. Artifact: [17663355443](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479782/artifacts/17663355443). These must be mapped to real implementations/exports or deliberately removed with behavior-safe alternatives; do not fake stub implementations.
+- Neither driver is enabled in the production beryllium config or claimed functional on hardware.
+
+### CI speed change committed to main
+- NT36xxx workflow update: `aac2084edf89afc7ff5f17700a5e3c07c98c9ef7`.
+- FocalTech workflow update: `eb25d1b66b2622aa87a4372838ab57290189bb42`.
+- Both compatibility jobs now run `prepare modules_prepare` rather than redundantly building the entire `Image modules` kernel, then compile/link only the composite driver object. This removes the expensive duplicate kernel Image/modules build from the compatibility-only jobs; it deliberately does not claim MODPOST/export resolution. The main beryllium build remains the full Image/DTB validation gate.
+- Next verify both updated workflows actually reach their object targets. If the external-object target syntax is rejected, fix from the observed log rather than reverting to a 55-minute duplicate build.
+- FocalTech MODPOST externals remain a separate unresolved integration item; this faster object probe must not hide or mark those symbols resolved.
+
+### Boot acceptance remains blocked on physical testing
+- No CI result proves POCO logo -> Android bootanimation -> interactive homescreen. Preserve the exact known-good ROM boot header/ramdisk/cmdline and keep experimental artifacts not for flashing until device evidence exists.
+- Open: resolve FocalTech vendor externals, runtime touch controller identity/IRQ/reset/rails/firmware, GPU single-driver ownership, BakaSU runtime, full peripheral verification, boot-stage test, and post-boot stutter/thermal measurements.
+- README remains untouched.
