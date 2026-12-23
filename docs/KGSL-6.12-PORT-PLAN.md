@@ -104,3 +104,17 @@ The first 6.12 probe failure is now traced to an API that exists in newer upstre
 - Before enabling KGSL at runtime, still verify the beryllium secure firmware actually advertises the SCM call. KGSL's call path must honor the availability check and fail safely when the call is unavailable.
 - Related upstream discussion explains that the GPU command processor needs the SMMU aperture programmed to reach context-bank registers; absent secure-world support requires a separate, GPU-specific fallback, not a generic success return. Do not apply an Adreno DRM fallback to KGSL without auditing KGSL's A630 register mapping and DT aperture resources.
 - Source references: current upstream SCM implementation at https://github.com/torvalds/linux/blob/master/drivers/firmware/qcom/qcom_scm.c and upstream discussion https://kernelthread.org/t/20261118-adreno-scm-fallback-v1-0-e99cdbf3121d%40oss.qualcomm.com.
+
+
+## 2026-12-23 — SCM GPU aperture API backport applied
+
+The Linux 6.12 tree now has the real Qualcomm SCM GPU SMMU aperture API required by the pinned KGSL candidate:
+
+- Added internal SCM command ID `QCOM_SCM_MP_CP_SMMU_APERTURE_ID = 0x1b`.
+- Added `qcom_scm_set_gpu_smmu_aperture_is_available()`, which queries secure-world call availability.
+- Added `qcom_scm_set_gpu_smmu_aperture()`, which issues the MP service call using the upstream four-argument descriptor.
+- Exported both functions and declared them in the public SCM header.
+
+The implementation follows the current upstream Linux SCM implementation (https://github.com/torvalds/linux/blob/master/drivers/firmware/qcom/qcom_scm.c), not a dummy prototype or success stub. This should resolve the two missing-symbol compile errors from KGSL probe run 51227445946, but the new probe must confirm that. Runtime use still depends on the beryllium secure firmware advertising the SCM command; do not assume availability or enable KGSL production until this and the rest of the GPU stack are validated.
+
+Commits: `5b9ad2c9456e926f0b48978418c72103b3ce913e`, `1c8709419f5dc5caffb596f8a31822fbfb506eb1`, `d8f2b0c9d23d8cd383c76609442ef791ab367ff0`.
