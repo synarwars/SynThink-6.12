@@ -1085,3 +1085,12 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Verified the immutable source pin directly against the upstream Chimera `main` branch API: `ac5535a4959e7dd0047d8e9568e028db0fd3b07c` is the current signed branch commit. Corrected the workflow to fetch `refs/heads/main` into an explicit remote-tracking ref, assert the exact SHA, and checkout that fetched ref.
 - Expanded probe path filters to rerun when relevant Linux 6.12 kernel, input, include, or ARM64 sources change. Compile is skipped if source fetch fails, and the summary reports the fetch step outcome rather than treating an absent log as zero compile errors.
 - Fix committed as `c010ede11134d0988340e1512f2b5559074bf639`. Awaiting fresh CI before claiming NT36xxx compile status. No touch driver has been enabled in the production config.
+
+
+## 2026-12-23 — FTS/NT36xxx Linux 6.12 port probes restarted
+
+- Fixed the FocalTech FT8719 probe with the same explicit immutable-source fetch pattern as NT36xxx: fetch Chimera `main` into `refs/remotes/origin/main`, assert the pinned commit, then checkout the verified ref. The probe now skips compile if source fetch fails and reports fetch outcome; relevant kernel/input/include/ARM64 changes trigger revalidation.
+- FocalTech workflow fix commit: `9c2b87271ad9a5dab864ca7053cbe8de84373000`.
+- NT36xxx corrected probe [51318411704](https://github.com/synarwars/SynThink-6.12/actions/runs/51318411704) is currently fetching the pinned source; compilation has not yet started.
+- FocalTech earlier run [51318411580](https://github.com/synarwars/SynThink-6.12/actions/runs/51318411580) was triggered before the latest fetch/report correction and is still in progress. The corrected workflow will trigger again from the new commit.
+- Both touch drivers remain disabled/unintegrated until their real Linux 6.12 compile results and device-specific IRQ/reset/regulator/firmware review pass. No claim of working touch or homescreen is made.
