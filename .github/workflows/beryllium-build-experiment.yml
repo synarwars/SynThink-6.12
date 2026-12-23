@@ -9,19 +9,37 @@ on:
       - 'scripts/validate-beryllium-artifacts.py'
 permissions:
   contents: read
+
+# Keep only the newest build for this branch; stale pushes should not occupy a runner.
+concurrency:
+  group: beryllium-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install LLVM
+      - name: Install LLVM and ccache
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 lld-18 llvm-18 bc bison flex libssl-dev libelf-dev
+          sudo apt-get install -y clang-18 lld-18 llvm-18 ccache bc bison flex libssl-dev libelf-dev
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-beryllium-clang18-${{ hashFiles('arch/arm64/configs/synthink_beryllium*.fragment') }}
+          restore-keys: |
+            ${{ runner.os }}-beryllium-clang18-
       - name: Resolve configuration and build
         run: |
           set -euo pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          export CCACHE_COMPILERCHECK=content
+          export CCACHE_MAXSIZE=3G
+          mkdir -p "$CCACHE_DIR"
+          ccache --zero-stats
           make O=out ARCH=arm64 LLVM=1 defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
           make O=out ARCH=arm64 LLVM=1 olddefconfig
@@ -34,9 +52,12 @@ jobs:
           if missing:
               raise SystemExit(1)
           PY
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 Image Image.gz dtbs
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image Image.gz dtbs
           test -s out/arch/arm64/boot/Image
           python3 scripts/validate-beryllium-artifacts.py
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
