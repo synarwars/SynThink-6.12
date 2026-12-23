@@ -617,3 +617,13 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - The workflow change is committed on `main` as `aa98e0eae21bd98f511eddebadcf748ea319ad8e`; it triggers a fresh CI run. Verify the run and inspect cache statistics before considering the optimization proven.
 - Still pending: resolve DRM/KGSL single-owner architecture; port and compile-test minimal NVT NT36xxx; finish boot-critical vendor ABI and memory/display/UFS audits; assemble a ROM-matched test boot image only after validating ramdisk/header/cmdline/DTB; perform physical boot tests.
 - Boot status is unchanged: no hardware evidence for POCO logo -> Android bootanimation -> interactive homescreen. CI success cannot establish this. No current artifact is approved for flashing. README untouched.
+
+
+## 2026-12-23 — KGSL probe #21 and cache baseline
+
+- Rechecked main HEAD: `dbe907d88d7a3ccb703f8179b7623ab9422e1786`; branch remains `main`.
+- KGSL compatibility probe [51265072249](https://github.com/synarwars/SynThink-6.12/actions/runs/51265072249) completed SUCCESS. Checkout, dependency install, ccache restore, pinned KGSL fetch, SynThink header preparation, full kernel `Image modules`, non-empty `Module.symvers`, external KGSL MODPOST, final `msm_kgsl.o`/`.ko` checks, cache stats and artifact upload all passed. Probe artifact: [17636924224](https://github.com/synarwars/SynThink-6.12/actions/runs/51265072249/artifacts/17636924224).
+- ccache report: 9,914 cacheable calls; 119 hits (1.20%), 9,795 misses (98.80%), cache size 1.1/5.0 GiB. This is a low-hit baseline, not evidence of a useful warm-cache speedup. Full kernel build stage ran from 06:23:22Z to 07:19:15Z (about 56 minutes); this probe is still long. Need inspect restore-key behavior and compare the next same-key run before claiming acceleration.
+- No source/runtime conclusion changes: KGSL still is not production-bound; the DRM/KGSL single-owner conflict remains unresolved. The successful external module link does not prove /dev/kgsl, EGL/Vulkan, SurfaceFlinger or bootanimation.
+- Still pending: production beryllium config and vendor ABI/boot-critical service audit; safe GPU ownership; minimal NT36xxx port with live-FDT validation; ROM-matched boot image/ramdisk/DTB packaging; actual cold-boot evidence through POCO logo, bootanimation and interactive homescreen. No flashable artifact approved.
+- README untouched; no unvalidated GPU DT binding, touchscreen enablement or overclock introduced.
