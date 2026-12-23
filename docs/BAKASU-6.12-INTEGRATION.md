@@ -78,3 +78,10 @@ A successful compile is not evidence of root operation or device bootability.
 - Immediate blocker: inspect the exact pinned v1.0.0 declarations and reconcile `fs/exec.c` pre/post hook call sites, types, and every return path. Update the preflight to validate the exact expected symbol and signature, then rerun the BakaSU checker/build.
 - Build success is compile evidence only. Manager detection, root-shell `su`, SELinux enforcing, app launch, input and reboot still require on-device validation after baseline boot.
 - Do not claim BakaSU support complete until the source-specific checker, build and device runtime gates all pass.
+
+## 2026-12-23 — pinned v1.0.0 post-exec API reconciliation
+
+- Re-read the exact immutable v1.0.0 source at `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`, specifically `kernel/feature/sucompat.c` and `kernel/tools/manual_hook_check.mk`.
+- Correction: the pinned v1.0.0 source DOES expose `ksu_handle_post_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags, int *retval)`, which delegates internally to `ksu_handle_post_execve_common`. The existing SynThink `fs/exec.c` declaration and call to `ksu_handle_post_execveat` therefore match the pinned public manual-hook wrapper. The earlier concern that the kernel must call `ksu_handle_post_execve_common` directly was incorrect.
+- The pinned checker requires the `ksu_handle_execveat` marker and rejects obsolete whole-word `ksu_handle_execve` / `ksu_handle_post_execve` names; it does not independently assert the post-hook marker. SynThink's own preflight currently checks `ksu_handle_post_execveat`, and the source call is present at the shared `out_ret` label before `putname(filename)`, covering the function's normal return paths after the early IS_ERR guard.
+- BakaSU source preflight and compilation passed in run [51281459624](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624). This closes the previously raised name-mismatch concern for the pinned wrapper, but runtime support remains unverified until device boot, Manager detection and `su` tests pass.
