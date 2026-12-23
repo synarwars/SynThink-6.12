@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/boot-chain-reference-audit.yml'
       - 'tools/bootchain/**'
+      - 'tests/test_boot_v1_repack.py'
 permissions:
   contents: read
 jobs:
@@ -13,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Regression-test header-v1 repacker with synthetic fixture
+        run: python3 tests/test_boot_v1_repack.py
       - name: Download public SynThink-5.4 boot references
         run: |
           set -euo pipefail
