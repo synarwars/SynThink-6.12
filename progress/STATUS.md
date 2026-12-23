@@ -357,3 +357,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Commits: `5b9ad2c9456e926f0b48978418c72103b3ce913e` (command ID), `1c8709419f5dc5caffb596f8a31822fbfb506eb1` (implementation), `d8f2b0c9d23d8cd383c76609442ef791ab367ff0` (public declarations).
 - Runtime safety gate remains: the ROM secure firmware must advertise this SCM call. If unavailable, KGSL must not proceed as though the aperture was configured. No A630 GPU runtime, KGSL UAPI, or userspace graphics validation has been performed yet.
 - These changes do not enable KGSL in the production configuration and do not change the GPU DT binding.
+
+
+### Validation update after latest checks
+- Beryllium DTB check run `51228194268` completed SUCCESS for the ramoops DTS correction at commit `9f7283121fb358eb323a03ab920a0e3d211a582b`.
+- Beryllium experimental build run `51228194272` was still running at the latest poll; a newer build run `51228428163` was queued after SCM API backport commits. Await the newer run for the current main source.
+- KGSL compatibility probe runs `51228364564` and `51228428126` were in progress after the SCM API backport. The latter uses the latest SCM header/API commit `d8f2b0c9d23d8cd383c76609442ef791ab367ff0`; its compile result is the decisive next check.
+- The DTB check passing verifies compilation only; it does not establish hardware memory-map correctness or boot success.
