@@ -1136,3 +1136,11 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Firmware source review found three matching Novatek Intel HEX firmware files in the Chimera source (`novatek_nt36672_e10.fw.ihex`, `...hw01.fw.ihex`, `...hw02.fw.ihex`). Convert/checksum/size validation and Android firmware-loader placement remain to be implemented; do not enable the legacy firmware updater until verified.
 - No vendor touchscreen driver has been integrated or enabled yet. No physical POCO F1 boot, bootanimation, homescreen, or touch runtime pass is recorded.
 - README unchanged.
+
+
+## 2026-12-23 — touchscreen probe setup blocker isolated
+
+- The first corrected NT36xxx/FT8719 source fetch succeeded and verified Chimera main at the pinned commit. The following header-preparation step failed before driver compilation because `drivers/kernelsu/Kconfig` was absent: these standalone probe workflows checked out the kernel repository without initializing its `KernelSU` submodule.
+- This was a CI harness dependency issue, not a touchscreen source/API compiler result. No compile pass or compile failure is claimed for either driver from those attempts.
+- Fixed both workflows to checkout submodules (`submodules: true`) before Kconfig preparation. Latest retry runs are NT36xxx [51319159057](https://github.com/synarwars/SynThink-6.12/actions/runs/51319159057) and FocalTech [51319167677](https://github.com/synarwars/SynThink-6.12/actions/runs/51319167677); source fetch, header preparation and compile outcomes are pending.
+- Do not enable either driver based on these CI setup retries. A successful Linux 6.12 compile is the next gate, followed by controlled hardware validation of I2C probe, IRQ, reset, regulators, suspend/resume and touch reporting.
