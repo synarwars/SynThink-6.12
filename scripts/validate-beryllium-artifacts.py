@@ -290,6 +290,32 @@ required_boot_config = (
     "CONFIG_USB_GADGET=y",
     "CONFIG_USB_CONFIGFS=y",
     "CONFIG_USB_CONFIGFS_F_FS=y",
+    # Android first-stage mounts and encrypted /data dependencies. These must
+    # be built in because the supplied legacy ramdisk has no kernel modules.
+    "CONFIG_BLK_DEV_INITRD=y",
+    "CONFIG_DEVTMPFS=y",
+    "CONFIG_DEVTMPFS_MOUNT=y",
+    "CONFIG_EXT4_FS=y",
+    "CONFIG_EXT4_FS_SECURITY=y",
+    "CONFIG_F2FS_FS=y",
+    "CONFIG_F2FS_FS_SECURITY=y",
+    "CONFIG_FS_ENCRYPTION=y",
+    "CONFIG_FS_ENCRYPTION_INLINE_CRYPT=y",
+    "CONFIG_BLK_INLINE_ENCRYPTION=y",
+    "CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK=y",
+    "CONFIG_SCSI_UFS_CRYPTO=y",
+    "CONFIG_CRYPTO_AES=y",
+    "CONFIG_CRYPTO_XTS=y",
+    "CONFIG_CRYPTO_CTS=y",
+    "CONFIG_CRYPTO_HMAC=y",
+    "CONFIG_CRYPTO_SHA512=y",
+    "CONFIG_ANDROID_BINDER_IPC=y",
+    "CONFIG_ANDROID_BINDERFS=y",
+    "CONFIG_PSTORE=y",
+    "CONFIG_PSTORE_CONSOLE=y",
+    "CONFIG_PSTORE_PMSG=y",
+    "CONFIG_PSTORE_RAM=y",
+    "CONFIG_SECURITY_SELINUX=y",
 )
 missing_boot = [item for item in required_boot_config if item not in resolved]
 if missing_boot:
