@@ -15,6 +15,63 @@ concurrency:
   group: beryllium-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  bakasu-source-preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch immutable BakaSU v1.0.0 source
+        env:
+          BAKASU_SHA: 5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac
+        run: |
+          set -euo pipefail
+          git clone --no-checkout https://github.com/Baka-SU/BakaSU.git "$RUNNER_TEMP/BakaSU"
+          git -C "$RUNNER_TEMP/BakaSU" fetch --depth=1 origin "$BAKASU_SHA"
+          git -C "$RUNNER_TEMP/BakaSU" checkout --detach "$BAKASU_SHA"
+          test "$(git -C "$RUNNER_TEMP/BakaSU" rev-parse HEAD)" = "$BAKASU_SHA"
+          test -s "$RUNNER_TEMP/BakaSU/kernel/tools/manual_hook_check.mk"
+          test -s "$RUNNER_TEMP/BakaSU/kernel/Kconfig"
+          test -s "$RUNNER_TEMP/BakaSU/kernel/Makefile"
+      - name: Report pinned source and kernel hook readiness
+        env:
+          BAKASU_SHA: 5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac
+        run: |
+          set -euo pipefail
+          report=out-bakasu-preflight/BAKASU-PREFLIGHT.txt
+          mkdir -p "$(dirname "$report")"
+          {
+            echo "BakaSU source pin: $BAKASU_SHA"
+            echo "Source checkout: VERIFIED"
+            echo "Manual-hook checker: PRESENT"
+            echo "Kconfig and Makefile: PRESENT"
+            echo
+            echo "This job is a source/hook readiness audit only."
+            echo "It does not enable CONFIG_KSU, compile BakaSU, or prove root support."
+          } > "$report"
+          for spec in \
+            'kernel/sys.c:ksu_handle_setresuid' \
+            'fs/read_write.c:ksu_handle_sys_read' \
+            'fs/exec.c:ksu_handle_execveat' \
+            'fs/exec.c:ksu_handle_post_execve_common' \
+            'fs/open.c:ksu_handle_faccessat' \
+            'fs/stat.c:ksu_handle_stat' \
+            'fs/stat.c:ksu_handle_newfstat_ret' \
+            'fs/stat.c:ksu_handle_fstat64_ret' \
+            'kernel/reboot.c:ksu_handle_sys_reboot'; do
+            file="${spec%%:*}"; symbol="${spec#*:}"
+            if grep -q "$symbol" "$file"; then state=PRESENT; else state=MISSING; fi
+            printf '%-46s %s\\n' "$spec" "$state" >> "$report"
+          done
+          if grep -q 'MISSING' "$report"; then
+            echo "Manual hooks are incomplete; BakaSU must remain disabled." >> "$report"
+          else
+            echo "All audited manual-hook markers are present; compile-time checker is still required." >> "$report"
+          fi
+          cat "$report"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bakasu-v1.0.0-preflight
+          path: out-bakasu-preflight/BAKASU-PREFLIGHT.txt
+          if-no-files-found: error
   build:
     runs-on: ubuntu-24.04
     steps:
