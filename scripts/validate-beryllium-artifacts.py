@@ -86,6 +86,27 @@ def node_block(source: str, node_name: str) -> str:
                 return source[start:pos + 1]
     raise SystemExit(f"Unbalanced DTS node while validating: {node_name}")
 
+def require_reserved_region(source: str, node_name: str, expected_start: int, expected_size: int):
+    """Validate a fixed beryllium carveout in the compiled DTB."""
+    block = node_block(source, node_name)
+    match = re.search(
+        r"(?m)^\\s*reg\\s*=\\s*<([^>]+)>\\s*;",
+        block,
+    )
+    if not match:
+        raise SystemExit(f"{node_name}: missing reg property")
+    cells = [int(value, 16) for value in re.findall(r"0x[0-9a-fA-F]+", match.group(1))]
+    if len(cells) != 4:
+        raise SystemExit(f"{node_name}: expected one 64-bit address/size tuple, got {cells}")
+    start = (cells[0] << 32) | cells[1]
+    size = (cells[2] << 32) | cells[3]
+    if (start, size) != (expected_start, expected_size):
+        raise SystemExit(
+            f"{node_name}: expected start=0x{expected_start:x} size=0x{expected_size:x}, "
+            f"got start=0x{start:x} size=0x{size:x}"
+        )
+    return start, size
+
 def require_status(source: str, node_name: str, expected: str) -> str:
     block = node_block(source, node_name)
     found = re.search(r'(?m)^\s*status\s*=\s*"([^"]+)"\s*;', block)
@@ -126,6 +147,29 @@ for dtb in dtbs:
         raise SystemExit(
             f"{dtb.name}: panel@0 does not declare expected compatible {expected}"
         )
+    # These fixed carveouts are boot/display/firmware handoff-critical.
+    # Validate the compiled DTB because a syntactically valid DTS can still
+    # reserve the wrong physical RAM range and break bootloader handoff.
+    fixed_regions = (
+        ("gpu@8c415000", 0x8c415000, 0x2000),
+        ("framebuffer@9d400000", 0x9d400000, 0x2400000),
+        ("ramdump_fb_region@af000000", 0xaf000000, 0x1000000),
+        ("ramoops@b0000000", 0xb0000000, 0x400000),
+        ("memory@f6301000", 0xf6301000, 0x200000),
+    )
+    checked_regions = [
+        (name, *require_reserved_region(source, name, start, size))
+        for name, start, size in fixed_regions
+    ]
+    ordered_regions = sorted(checked_regions, key=lambda item: item[1])
+    for previous, current in zip(ordered_regions, ordered_regions[1:]):
+        previous_end = previous[1] + previous[2]
+        if previous_end > current[1]:
+            raise SystemExit(
+                f"Reserved-memory overlap: {previous[0]} ends at 0x{previous_end:x}, "
+                f"{current[0]} starts at 0x{current[1]:x}"
+            )
+
     # SE14 is shared with SPI/UART; keep it disabled until the live pinmux,
     # controller rails, IRQ and reset polarity are verified on the phone.
     require_status(source, "i2c@a98000", "disabled")
