@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: kgsl-compat-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   kgsl-compat-probe:
     runs-on: ubuntu-24.04
