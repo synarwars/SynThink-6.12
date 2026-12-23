@@ -2,6 +2,7 @@
 """Apply narrow Linux 6.12 API updates to temporary Chimera touch-driver copies."""
 from __future__ import annotations
 import argparse
+import re
 from pathlib import Path
 
 def once(text: str, old: str, new: str, label: str) -> str:
@@ -30,9 +31,12 @@ def add_include(text: str, include: str) -> str:
     if anchor in text:
         return text.replace(anchor, anchor + include + "\n", 1)
     anchor = "#include <linux/module.h>\n"
-    if anchor not in text:
-        raise SystemExit(f"cannot insert {include}: include anchor missing")
-    return text.replace(anchor, anchor + include + "\n", 1)
+    if anchor in text:
+        return text.replace(anchor, anchor + include + "\n", 1)
+    anchor = '#include "focaltech_core.h"\n'
+    if anchor in text:
+        return text.replace(anchor, anchor + include + "\n", 1)
+    raise SystemExit(f"cannot insert {include}: include anchor missing")
 
 def add_gpio_compat(text: str) -> str:
     if "beryllium_of_get_named_gpio_flags" in text:
@@ -73,6 +77,25 @@ def patch_nvt(path: Path) -> None:
     text = once(text, 'class_create(THIS_MODULE, "touch")', 'class_create("touch")', "NVT class_create API")
     if "drm_panel_reset_skip_enable" not in text or "struct drm_notify_data *evdata" not in text:
         raise SystemExit("NVT DRM panel notifier / gesture reset integration missing after API port")
+
+    ext_proc = path.parent / "nt36xxx_ext_proc.c"
+    ext_text = ext_proc.read_text()
+    pattern = re.compile(r"static const struct file_operations (\\w+) = \\{(.*?)\\n\\};", re.S)
+    matches = list(pattern.finditer(ext_text))
+    if len(matches) != 6:
+        raise SystemExit(f"NVT ext proc_ops: expected six proc file_operations tables, found {len(matches)}")
+    def to_proc_ops(match):
+        body = match.group(2)
+        body = body.replace(".owner = THIS_MODULE,\\n", "")
+        for old_field, new_field in ((".open =", ".proc_open ="), (".read =", ".proc_read ="),
+                                     (".write =", ".proc_write ="), (".llseek =", ".proc_lseek ="),
+                                     (".release =", ".proc_release =")):
+            body = body.replace(old_field, new_field)
+        return "static const struct proc_ops " + match.group(1) + " = {" + body + "\\n};"
+    ext_text = pattern.sub(to_proc_ops, ext_text)
+    if "struct file_operations" in ext_text:
+        raise SystemExit("NVT ext proc_ops conversion left legacy file_operations")
+    ext_proc.write_text(ext_text)
     path.write_text(text)
 
 def patch_fts(path: Path) -> None:
