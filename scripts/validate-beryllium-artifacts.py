@@ -53,7 +53,7 @@ import re
 import subprocess
 import tempfile
 
-dtc = root / "scripts/dtc/dtc"
+dtc = out / "scripts/dtc/dtc"
 if not dtc.is_file():
     raise SystemExit("Kernel dtc binary missing; run the DTB build before validation")
 
@@ -160,7 +160,7 @@ manifest = out / "BUILD-MANIFEST.txt"
 with manifest.open("w") as stream:
     stream.write("EXPERIMENTAL ONLY — NOT A FLASHABLE OR DEVICE-VALIDATED BOOT IMAGE\n")
     stream.write("Target: Xiaomi POCO F1 (beryllium)\n")
-    stream.write("Checks: resolved config, Image.gz integrity, EBBG/Tianma DTB presence\n")
+    stream.write("Checks: resolved config, Image.gz integrity, boot-critical DTB nodes, panel compatibles\n")
     for path in artifacts:
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         stream.write(f"{digest}  {path}\n")
