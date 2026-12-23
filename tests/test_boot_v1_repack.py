@@ -5,6 +5,8 @@ This test deliberately mocks vbmeta signature verification: it validates the
 container/repack invariants, not AVB cryptography or a real ROM image.
 """
 import gzip
+import contextlib
+import io
 import hashlib
 import importlib.util
 import struct
@@ -66,6 +68,7 @@ class BootV1RepackTest(unittest.TestCase):
             self.assertEqual(candidate[12:576], base[12:576])
             self.assertEqual(candidate[608:4096], base[608:4096])
             self.assertEqual(candidate[4096:4096 + len(payload)], payload)
+        print("PASS: synthetic header-v1 repack invariants; vbmeta verification was mocked")
 
 if __name__ == "__main__":
     unittest.main()
