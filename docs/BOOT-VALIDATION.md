@@ -220,3 +220,7 @@ Full build [51294792262](https://github.com/synarwars/SynThink-6.12/actions/runs
 The standalone experimental NT36xxx driver has been removed. NT36672A support is now being added to the existing shared `novatek-nvt-ts.c` using per-chip parameter validation (NT36672A chip ID 0x08 / wake type 0x01; NT11205 remains 0x05 / 0x05), preserving the existing contact decoder, IRQ type, reset GPIO and suspend/resume implementation. The beryllium fragment and artifact validator now require `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`.
 
 This consolidation is pending a new CI compile. SE14/I2C14 remains disabled until live pinmux, IRQ, reset polarity, address and board power rails are verified. No physical touchscreen or boot result is claimed.
+
+
+### Consolidated Novatek driver build gate
+Run [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127) is testing the shared NT36672A/NT11205 driver extension and new config. BakaSU preflight passed; kernel build was installing LLVM at the latest poll. No touchscreen DT binding or physical boot is included in this compile gate.
