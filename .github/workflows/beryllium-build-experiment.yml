@@ -135,9 +135,15 @@ jobs:
               print('Missing after olddefconfig:', *missing, sep='\\n')
               raise SystemExit(1)
           PY
-          # Generate the SELinux policy header before parallel BakaSU compilation.
-          make O=out ARCH=arm64 LLVM=1 security/selinux/flask.h
+          # Build the SELinux host generator, then invoke it directly. A direct
+          # top-level "security/selinux/flask.h" goal does not descend into
+          # security/selinux/ even though that subdirectory defines the rule.
+          make O=out ARCH=arm64 LLVM=1 scripts
+          test -x out/scripts/selinux/genheaders/genheaders
+          mkdir -p out/security/selinux
+          out/scripts/selinux/genheaders/genheaders out/security/selinux/flask.h out/security/selinux/av_permissions.h
           test -s out/security/selinux/flask.h
+          test -s out/security/selinux/av_permissions.h
           python3 - <<'PY'
           from pathlib import Path
           cfg = set(Path('out/.config').read_text().splitlines())
