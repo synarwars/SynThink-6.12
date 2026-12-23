@@ -65,11 +65,6 @@ jobs:
           set -o pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
           python3 tools/compat/port-legacy-touch-notifier.py --driver fts --source-dir "$RUNNER_TEMP/focaltech"
-          cd "$RUNNER_TEMP/focaltech"
-          cat > Makefile <<'EOF'
-          obj-m += focaltech_core.o focaltech_ex_fun.o focaltech_ex_mode.o focaltech_flash.o focaltech_gesture.o focaltech_esdcheck.o focaltech_i2c.o focaltech_point_report_check.o
-          obj-m += focaltech_flash/
-          EOF
           make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/focaltech" KBUILD_MODPOST_WARN=1 modules V=1 2>&1 | tee "$GITHUB_WORKSPACE/focaltech-compat.log"
       - name: Summarize compatibility blockers
         if: always()
