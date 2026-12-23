@@ -643,17 +643,6 @@ config TOUCHSCREEN_MTOUCH
 	  To compile this driver as a module, choose M here: the
 	  module will be called mtouch.
 
-config TOUCHSCREEN_NT36XXX
-	tristate "Novatek NT36672-family touchscreen support"
-	depends on I2C
-	select INPUT_MT
-	help
-	  Say Y here to build the minimal Novatek NT36672-family I2C
-	  touchscreen driver used by Xiaomi beryllium. The initial port
-	  supports firmware-info probing and ten-slot protocol-B input.
-	  Firmware update, factory diagnostics and wake gestures are not
-	  included yet.
-
 config TOUCHSCREEN_NOVATEK_NVT_TS
 	tristate "Novatek NT11205 touchscreen support"
 	depends on I2C
