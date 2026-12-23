@@ -304,3 +304,10 @@ The supplied POCO F1 evidence archive was inspected and its SHA-256 manifest was
 - BakaSU v1.0.0 source preflight passed in the same main workflow. Runtime Manager, su, SELinux and reboot checks remain open.
 - The CI payload is not a complete boot image. The physical boot gates remain open: bootloader handoff, kernel init, Android bootanimation, touch, and interactive homescreen. Do not flash this artifact as a finished kernel.
 - Next engineering gate: make the header-v1 repack reproducible in CI against the exact ROM base, checking original ramdisk/cmdline/header preservation and the 64 MiB boot partition limit. Keep AVB/vbmeta unchanged and preserve rollback. Then resolve the sole GPU driver owner and continue peripheral validation.
+
+
+## 2026-12-23 — boot-base audit correction and repacker regression
+
+The reference inventory workflow [51313355050](https://github.com/synarwars/SynThink-6.12/actions/runs/51313355050) completed successfully as a workflow, but its report says NO_MATCH: all three public SynThink-5.4 release boot images differ from the captured live-ROM ramdisk SHA. Do not interpret the green workflow status as proof of a compatible boot base, and do not substitute those images.
+
+Added a synthetic header-v1 repacker regression test at tests/test_boot_v1_repack.py and wired it into the boot audit workflow. Run [51315445527](https://github.com/synarwars/SynThink-6.12/actions/runs/51315445527) is the first CI execution. The test mocks vbmeta verification and therefore validates repack/container preservation only, not AVB cryptography, the exact ROM base, or hardware boot. The exact ROM base/vbmeta are not among the current repository Actions artifacts or Releases, so reproducible exact-base repacking in CI remains open.
