@@ -83,3 +83,10 @@ The cancelled preflight job was rerun successfully (job `158433147849`) in run [
 | Camera | No complete beryllium sensor/module matrix verified in this pass | Open; no speculative enablement |
 
 DTS `status = "okay"` only describes the device tree. It does not prove a matching driver is built, firmware is present, probe succeeds, or Android userspace can use the device. Preserve this distinction in all status reports.
+
+
+## 2026-12-23 — expanded compiled-DTB handoff checks
+
+The artifact validator now checks that both compiled beryllium DTBs retain board DTS declarations for WCN3990 Bluetooth, SDM845 sound-card, ADSP/CDSP, modem, IPA, Venus and Adreno 630 ZAP firmware handoff. This is not firmware-presence or runtime evidence. The full build run [51289080200](https://github.com/synarwars/SynThink-6.12/actions/runs/51289080200) is pending at checkout/build; the extension is not marked passed until CI completes.
+
+Do not enable unrelated drivers or claim these peripheral paths functional solely from DTB declarations. ROM vendor firmware and userspace compatibility remain open. Camera sensor mapping, NT36672 port, SE14 live pinmux, GPU ownership and hardware boot remain unresolved.
