@@ -119,6 +119,11 @@ def patch_nvt(path: Path) -> None:
     convert_named_proc_fops(path.parent / "nt36xxx_mp_ctrlram.c",
                             ("nvt_selftest_fops", "nvt_selftest_ops"))
     path.write_text(text)
+    path.rename(path.with_name("nt36xxx_main.c"))
+    (path.parent / "Makefile").write_text(
+        "obj-m += nt36xxx.o\\n"
+        "nt36xxx-y := nt36xxx_main.o nt36xxx_fw_update.o nt36xxx_ext_proc.o nt36xxx_mp_ctrlram.o\\n"
+    )
 
 def patch_fts(path: Path) -> None:
     text = path.read_text()
@@ -142,6 +147,26 @@ def patch_fts(path: Path) -> None:
                                   "static void fts_ts_remove(struct i2c_client *client)",
                                   "FTS I2C remove signature")
     path.write_text(text)
+
+    flash = path.parent / "focaltech_flash.c"
+    flash_text = flash.read_text()
+    flash_text = once(flash_text, "\\tmm_segment_t old_fs;\\n", "", "FTS set_fs declaration")
+    flash_text = once(flash_text,
+        "\\told_fs = get_fs();\\n\\tset_fs(KERNEL_DS);\\n\\tpos = 0;\\n\\tret = vfs_read(filp, *file_buf, file_len, &pos);",
+        "\\tpos = 0;\\n\\tret = kernel_read(filp, *file_buf, file_len, &pos);",
+        "FTS kernel_read migration")
+    flash_text = once(flash_text, "\\tset_fs(old_fs);\\n", "", "FTS set_fs removal")
+    flash_text = once(flash_text,
+        "\\tif (ret < 0)\\n\\t\\tFTS_ERROR(\\"read file fail\\");",
+        "\\tif (ret < 0)\\n\\t\\tFTS_ERROR(\\"read file fail\\");\\n\\telse if (ret != file_len)\\n\\t\\tret = -EIO;",
+        "FTS short-read check")
+    flash.write_text(flash_text)
+    path.rename(path.with_name("focaltech_core_main.c"))
+    (path.parent / "Makefile").write_text(
+        "obj-m += focaltech_ts.o\\n"
+        "focaltech_ts-y := focaltech_core_main.o focaltech_ex_fun.o focaltech_ex_mode.o focaltech_flash.o focaltech_gesture.o focaltech_esdcheck.o focaltech_i2c.o focaltech_point_report_check.o\\n"
+        "obj-m += focaltech_flash/\\n"
+    )
 
 def main() -> None:
     parser = argparse.ArgumentParser()
