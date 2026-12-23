@@ -424,3 +424,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Beryllium build run 51232844671: BakaSU source-preflight SUCCESS; full build still running at this update. Wait for its Kconfig/manual-hook checker and final link result.
 - Earlier failed attempts: config audit run 51232790572 and KGSL probe run 51232790620 stopped at `drivers/Kconfig: can't open file drivers/kernelsu/Kconfig`; do not treat those as source compile failures. Rerun with submodules enabled.
 - No README changes; physical boot gate remains unverified.
+
+
+### Touchscreen port audit (NVT)
+- The only Novatek driver already in this 6.12 tree, `novatek-nvt-ts.c`, is for NT11205 and is not a match for the beryllium NT36xxx/NT36672A path. Do not enable it for this device.
+- The Chimera 4.9 reference contains the correct downstream driver `drivers/input/touchscreen/nt36xxx/`, DT compatible `novatek,NVT-ts`, I2C address 0x62 under SE14 (`i2c@a98000`), reset GPIO 32, IRQ GPIO 31, vddio/LAB/IBB supplies, and firmware variants `novatek_nt36672_e10_hw01.fw` / `hw02.fw`. This is strong source-tree evidence but still needs comparison against the live user's FDT before applying GPIO polarity and rail changes.
+- Current 6.12 `i2c14` controller at 0xa98000 is disabled in upstream DTS. The beryllium common DTS has no touchscreen child node. Enabling it without the exact touch IRQ polarity, regulator mapping and pinctrl would risk breaking boot or touch; therefore it remains disabled until the driver/DT port is complete.
+- Audited downstream driver compatibility gaps: procfs `file_operations` need conversion to `proc_ops`; old `class_create(THIS_MODULE, ...)` API needs 6.12 form; legacy probe/remove and early-suspend paths need modernization; display notifier and optional diagnostic proc interfaces need careful separation from the core touch IRQ/input path. No vendor code was blindly copied or enabled yet.
+- A modern upstream NT36xxx I2C implementation supports NT36672A-class chips but does not include wake gestures; the user's downstream source contains additional gesture/firmware behavior. The final port must preserve required wake behavior and use the correct chip-specific firmware/rails rather than substituting a generic driver blindly.
