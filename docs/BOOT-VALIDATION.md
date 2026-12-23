@@ -68,3 +68,11 @@ An earlier note incorrectly interpreted the live FDT cell bytes as a 16 KiB rese
 - The captured live MP v2.1 FDT reserves 0x400000 (4 MiB) at 0xb0000000. The earlier 16 KiB interpretation was a byte-order decoding error and is superseded.
 - The common DTS was restored to a 4 MiB ramoops range with 256 KiB record, 256 KiB console, 256 KiB ftrace and 2 MiB pmsg buffers. The aggregate buffers remain within the reserved range.
 - Rebuild and inspect the generated Tianma DTB after this correction. The correction is not evidence that other reserved-memory regions or the display/GPU handoff are fully compatible.
+
+
+## 2026-12-23 — CI and boot acceptance update
+
+- Strict KGSL compatibility run [51257470915](https://github.com/synarwars/SynThink-6.12/actions/runs/51257470915) completed successfully, including full kernel `Image modules`, generated `Module.symvers`, external KGSL MODPOST and `.ko` link checks. This is not evidence of a working GPU stack or a device boot.
+- The KGSL probe workflow now uses ccache with a persistent GitHub Actions cache to reduce repeated compilation. The new workflow's first run must complete and report cache statistics before any time-saving claim is made.
+- Boot acceptance remains pending: no verified ROM-matched boot image and no physical evidence that the device reached bootanimation or the interactive homescreen. Do not flash experimental artifacts. Preserve recovery access and capture pstore/serial/logcat for each test.
+- README remains unchanged.
