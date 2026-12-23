@@ -32,4 +32,8 @@ int drm_register_client(struct notifier_block *nb);
 int drm_unregister_client(struct notifier_block *nb);
 int drm_notifier_call_chain(unsigned long val, void *v);
 
+/* Gesture-aware panels may retain the shared reset line across blanking. */
+void drm_panel_reset_skip_enable(bool on);
+bool drm_panel_reset_skip_enabled(void);
+
 #endif /* __DRM_NOTIFIER_H__ */
