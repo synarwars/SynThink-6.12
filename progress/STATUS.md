@@ -155,3 +155,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - No 6.12 boot image/AnyKernel package is approved and no hardware boot has been performed. POCO logo -> bootanimation -> interactive homescreen remains the mandatory acceptance path.
 - Next: inspect the repaired CI run; parse/identify all DTBs in the known-good image and compare against live device tree + upstream 6.12 beryllium DTS; complete device config and vendor ABI review before image assembly.
 - README remains untouched.
+
+
+### Embedded DTB comparison update
+- Independently decompressed the gzip kernel member in the uploaded 4.9 boot image and parsed the trailing FDT area: five valid DTBs were found (not five random magic matches).
+- Candidate index 4 has exact model `Xiaomi Technologies, Inc. Beryllium MP v2.1` and compatible list `qcom,sdm845-mtp, qcom,sdm845, qcom,mtp`, matching the live device tree identity. Candidate 4 SHA-256: `59fe42136f02b9d0fb1048b02053cee3df0dd59147c082769dcbf0b1c1320d5b`.
+- The same DTB includes panel definitions for EBBG FT8716/FT8719 and Tianma NT36672A. This is a panel catalogue, not proof of which panel was active; active DSI selection still needs to be decoded from the live tree.
+- Added `scripts/extract-beryllium-boot-dtbs.py` for reproducible, read-only extraction and hashing of appended FDTs from Android boot v1 images. User image and extracted binary DTBs remain uncommitted.
+- Upstream 6.12 beryllium EBBG DTS declares `ebbg,ft8719`; Tianma DTS declares `tianma,fhd-video` and `novatek,nt36672a`. Common DTS defines reserved-memory entries but currently no matching ramoops node. Do not copy reserved-memory values or panel choice blindly; compare active live-tree references and full region layout first.
+- Corrected the ramoops size in docs to 16 KiB from the actual four-cell DT `reg` value; earlier 4 MiB text was a transcription error.
