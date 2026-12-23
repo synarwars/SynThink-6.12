@@ -23,6 +23,7 @@
 
 #include <drm/drm_device.h>
 #include <drm/drm_mipi_dsi.h>
+#include <drm/drm_notifier.h>
 #include <drm/drm_modes.h>
 #include <drm/drm_panel.h>
 
@@ -103,7 +104,9 @@ static int nt36672a_panel_power_off(struct drm_panel *panel)
 	struct nt36672a_panel *pinfo = to_nt36672a_panel(panel);
 	int ret = 0;
 
-	gpiod_set_value(pinfo->reset_gpio, 1);
+	/* Keep the shared reset line deasserted while NVT gesture wake is armed. */
+	if (!drm_panel_reset_skip_enabled())
+		gpiod_set_value(pinfo->reset_gpio, 1);
 
 	ret = regulator_bulk_disable(ARRAY_SIZE(pinfo->supplies), pinfo->supplies);
 	if (ret)
@@ -159,10 +162,12 @@ static int nt36672a_panel_power_on(struct nt36672a_panel *pinfo)
 	 * AOSP, we needed to bump it upto 200ms otherwise we get white screen sometimes.
 	 * FIXME: Try to reduce this 200ms to a lesser value.
 	 */
-	gpiod_set_value(pinfo->reset_gpio, 1);
-	msleep(200);
-	gpiod_set_value(pinfo->reset_gpio, 0);
-	msleep(200);
+	if (!drm_panel_reset_skip_enabled()) {
+		gpiod_set_value(pinfo->reset_gpio, 1);
+		msleep(200);
+		gpiod_set_value(pinfo->reset_gpio, 0);
+		msleep(200);
+	}
 
 	return 0;
 }
