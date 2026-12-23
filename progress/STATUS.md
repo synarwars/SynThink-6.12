@@ -452,3 +452,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - KGSL remains an isolated composite-object probe only; NVT NT36xxx remains unported and disabled pending correct live-FDT electrical details. No production KGSL/touch binding has been enabled.
 - No boot.img/AnyKernel package is approved. No physical boot test exists: POCO logo handoff, bootanimation, and interactive homescreen all remain unverified. Do not flash current experimental artifacts.
 - README was not modified.
+
+
+### Follow-up correction — generated SELinux header include path
+- Source inspection of the pinned BakaSU v1.0.0 Kbuild confirms it adds source-tree SELinux include paths, while Linux Kbuild generates `flask.h` in the output tree at `out/security/selinux/flask.h`. Therefore pre-generating the header alone is insufficient unless that output directory is also on the compiler include path.
+- Added `KCFLAGS="-I$GITHUB_WORKSPACE/out/security/selinux"` to the full kernel build after the generated-header prebuild step. This makes the generated output header visible to BakaSU translation units without copying generated files into the source tree or modifying upstream BakaSU.
+- Follow-up workflow commit: 9660e89640db7fb67080b6c130fe34af4e1698e9. The prior run 51234707401 may be superseded by branch concurrency; only the newest run's complete result should be used. Await the next full build and inspect the exact compile/link result.
+- README untouched; boot and hardware validation remain unverified.
