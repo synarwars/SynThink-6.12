@@ -54,13 +54,11 @@ import subprocess
 import tempfile
 
 dtc = root / "scripts/dtc/dtc"
-if not dtc.is_file() or not dtc.stat().st_mode:
+if not dtc.is_file():
     raise SystemExit("Kernel dtc binary missing; run the DTB build before validation")
 
 def node_block(source: str, node_name: str) -> str:
-    pattern = re.compile(
-        r"(?m)^\\s*" + re.escape(node_name) + r"\\s*\\{"
-    )
+    pattern = re.compile(r"(?m)^\s*" + re.escape(node_name) + r"\s*\{")
     match = pattern.search(source)
     if not match:
         raise SystemExit(f"Compiled DTB is missing required node: {node_name}")
@@ -73,7 +71,7 @@ def node_block(source: str, node_name: str) -> str:
         if quoted:
             if escaped:
                 escaped = False
-            elif char == "\\\\":
+            elif char == "\\":
                 escaped = True
             elif char == '"':
                 quoted = False
@@ -90,7 +88,7 @@ def node_block(source: str, node_name: str) -> str:
 
 def require_status(source: str, node_name: str, expected: str) -> str:
     block = node_block(source, node_name)
-    found = re.search(r'(?m)^\\s*status\\s*=\\s*"([^"]+)"\\s*;', block)
+    found = re.search(r'(?m)^\s*status\s*=\s*"([^"]+)"\s*;', block)
     if not found or found.group(1) != expected:
         actual = found.group(1) if found else "implicit/missing"
         raise SystemExit(
@@ -149,8 +147,8 @@ required_boot_config = (
 missing_boot = [item for item in required_boot_config if item not in resolved]
 if missing_boot:
     raise SystemExit(
-        "Boot-critical built-in config missing after Kconfig resolution:\\n"
-        + "\\n".join(missing_boot)
+        "Boot-critical built-in config missing after Kconfig resolution:\n"
+        + "\n".join(missing_boot)
     )
 if any(line.startswith("CONFIG_QCOM_KGSL=") for line in resolved):
     raise SystemExit(
