@@ -486,3 +486,16 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - The remaining failure was the workflow's direct top-level goal `security/selinux/flask.h`: although `security/selinux/Makefile` defines the generated header rule, invoking that subdirectory target from the top-level Kbuild did not descend into the security directory.
 - Replaced the invalid direct goal with a deterministic sequence: build host tools via `make ... scripts`, verify `out/scripts/selinux/genheaders/genheaders`, invoke that exact Linux SELinux generator to create both `out/security/selinux/flask.h` and `out/security/selinux/av_permissions.h`, and assert both files are non-empty before parallel kernel/BakaSU compilation.
 - This corrects the CI orchestration; it does not establish a successful kernel build, BakaSU runtime root, or hardware boot. Run #40 failed at the invalid target; run #41 is expected from this commit. README untouched.
+
+
+## 2026-12-23 — Full kernel + BakaSU build passed (CI run #41)
+
+- Main-branch workflow run [51236677830](https://github.com/synarwars/SynThink-6.12/actions/runs/51236677830), commit `d542e7e6f619ec8dbd8ddd5cd00c120de222209e`, completed SUCCESS for both `build` and `bakasu-source-preflight`.
+- The build log confirms the pinned BakaSU v1.0.0 source was checked out at `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; BakaSU objects compiled, including init, policy, hooks, SELinux integration, symbol resolver and supercall objects, and `drivers/kernelsu/built-in.a` was archived successfully.
+- Full kernel link completed: `vmlinux`, `System.map`, `arch/arm64/boot/Image`, and `Image.gz` were generated. Artifact validation passed for config, raw/compressed kernel consistency, and both beryllium panel DTBs.
+- Build outputs: Image SHA256 `d50fc2909b29519b58ac9acffc97cf738f190bf91a9b09c7afff1537604c1095`; Image.gz SHA256 `839305d35aff0c96085fb47735aa1d394e04dd7990c40f79a765b5cdc61b2c63`; Tianma DTB SHA256 `adbd18ddfa7f9a5258f11899b53c176e85af99c31de15fba6984d98ef888f610`; EBBG DTB SHA256 `847ee722e5df2d9b77d061cbacb81e7544cc2ec312cb531473f2c2ea24582fcd`.
+- Experimental artifact: `beryllium-experiment-not-for-flashing`, artifact ID `17623591512`, 31,678,236 bytes. It contains .config, build manifest, Image, Image.gz and both DTBs. Explicitly NOT for flashing; it has no validated ROM-matched boot image/ramdisk packaging.
+- This is the first complete full-link build evidence for BakaSU in this tree. It does NOT prove that BakaSU Manager installs or `su` works at runtime; device verification remains pending.
+- Remaining high-risk blockers: no NVT NT36xxx 6.12 port or verified touch DT node; KGSL remains a compile probe and is not integrated as the production userspace GPU driver; active panel/display/GPU/userspace stack not tested on device; boot image header/ramdisk/cmdline/DTB selection and reserved memory not yet validated against the target ROM; no device boot evidence.
+- Acceptance gate remains actual device sequence: POCO logo handoff -> Android bootanimation -> interactive homescreen, followed by touch, GPU/EGL/Vulkan, storage/decryption, Wi-Fi/mobile data, USB/ADB, charging, thermal and sustained-load checks. No claim of boot success is made.
+- README untouched.
