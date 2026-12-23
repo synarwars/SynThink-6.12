@@ -125,3 +125,29 @@
 - Establish a compatible boot image and test on hardware through POCO logo, bootanimation and interactive homescreen. No successful 6.12 boot is confirmed.
 - BakaSU integration and manager verification remain pending.
 - No flashable image is approved yet.
+
+
+## 2026-12-23 — continuation checkpoint (SynThink-6.12)
+
+### Verified from GitHub
+- Current main HEAD: 0387e13700b303096bc376c9fbcc33bd6a947d9f.
+- Latest beryllium experimental Image + EBBG/Tianma DTB build: run 51199723567 succeeded at source commit 092237dfae8adfa22fb34e57c4410a49072cb1f2. Later commits through current HEAD update inspection/progress records; kernel build inputs are unchanged.
+- Image SHA-256: c3c07c595c8969168ace73101d586576a67077014619674095beaa296b24e8a1.
+- EBBG DTB SHA-256: cb1d936f525e46e5639a87efe9e0d67885347c1d25918608be1d636e7ccf3588.
+- Tianma DTB SHA-256: 4cb86f2687824529280a98c14cc34fd00c5082fc5c33a99768be5bdcbcc02d7c.
+- Build manifest and resolved config are in artifact 17609425859. This is a kernel Image/DTB compile, not a boot image and not a device boot test.
+- Generic ARM64 defconfig CI run 51183580924 passed, but is only an upstream baseline and not the beryllium configuration.
+
+### BakaSU tracking
+- Official BakaSU guide confirms non-GKI Manual Hook integration and lists Manual Hook support through Linux 6.18. Tracepoint Syscall Redirect is not the right mode for this non-GKI target.
+- Source pin inspected: Baka-SU/BakaSU commit ed005f8dd0eef218ec2b8b7f06a22004797a9c09.
+- Integration is not complete: no BakaSU source, KSU config, manual hooks, Manager installation, or on-device root verification has yet been added/performed. Keep BakaSU as a separate integration/build gate after the clean device baseline is established; then compile and test it independently.
+
+### Next required work
+1. Compare known-good 4.9 boot image/ramdisk/DTB/DTBO and live device tree against the 6.12 beryllium EBBG/Tianma output, especially display handoff, reserved memory, storage and physical system/vendor/cust mounts.
+2. Complete a real device config with Qualcomm services enabled and validate required driver/vendor interfaces; diagnostic config is not production.
+3. Produce a correctly packed boot image matching the ROM header/ramdisk/DTB arrangement only after comparison.
+4. Test on POCO F1 and record serial/pstore/logcat evidence for each stage: POCO logo -> bootanimation -> interactive homescreen. No hardware pass is currently recorded.
+5. Integrate pinned BakaSU using Manual Hook in a separate test build; validate CONFIG_KSU and Manager/root after baseline boot.
+
+No experimental artifact is approved for flashing. Do not claim bootanimation or homescreen success until hardware evidence is recorded.
