@@ -144,13 +144,13 @@ def patch_fts(path: Path) -> None:
     # This legacy DSI helper is only for an optional Visionox-specific gate.
     # Neither beryllium panel uses that gate; remove it instead of inventing
     # a fake provider symbol.
-    text, n = re.subn(r"(?m)^extern const char \\*dsi_get_display_name\\(void\\);\\s*\\n", "", text)
+    text, n = re.subn(r"(?m)^extern const char \*dsi_get_display_name\(void\);\s*\n", "", text)
     if n != 1:
         raise SystemExit(f"FTS legacy DSI helper declaration: expected one match, found {n}")
-    text, n = re.subn(r"(?m)^\\s*const char \\*display_name;\\s*\\n", "", text)
+    text, n = re.subn(r"(?m)^\s*const char \*display_name;\s*\n", "", text)
     if n != 1:
         raise SystemExit(f"FTS legacy DSI helper local: expected one match, found {n}")
-    text, n = re.subn(r"(?ms)^\\tif \\(pdata->check_display_name\\) \\{.*?^\\t\\}\\n", "", text)
+    text, n = re.subn(r"(?ms)^\tif \(pdata->check_display_name\) \{.*?^\t\}\n", "", text)
     if n != 1:
         raise SystemExit(f"FTS obsolete Visionox-only DSI gate: expected one match, found {n}")
     text = patch_remove_signature(text, "static int fts_ts_remove(struct i2c_client *client)",
