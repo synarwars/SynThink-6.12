@@ -851,3 +851,29 @@ README untouched.
 - Full build: [51290492811](https://github.com/synarwars/SynThink-6.12/actions/runs/51290492811), source commit `8fcabab53ee404716782585755c31143e04e5c2b`. Checkout and pinned BakaSU submodule verification passed; LLVM/dependency installation was still running at the latest poll. Driver compilation and artifact validator are pending.
 - Config audit: [51290463674](https://github.com/synarwars/SynThink-6.12/actions/runs/51290463674), still installing tools; resolved config audit pending.
 - The source and config are intentionally compiled while the SE14 DT node remains disabled. This is not hardware activation or touch validation.
+
+
+
+## 2026-12-23 — full build and BakaSU verification; touchscreen I2C correction
+
+### CI result (source commit `8fcabab53ee404716782585755c31143e04e5c2b`)
+- Full main-branch build [51290492811](https://github.com/synarwars/SynThink-6.12/actions/runs/51290492811) completed SUCCESS: both `build` and `bakasu-source-preflight` jobs passed.
+- The kernel build compiled the NT36xxx object, the pinned BakaSU v1.0.0 submodule and all kernel objects; `Image`, `Image.gz`, both beryllium panel DTBs and the artifact validator completed successfully.
+- Kernel SHA-256: Image `8dfb3393d3843a152e0f126ea291dc45293ee71a64a326e32b173b826d7125fd`; Image.gz `6cb176d55e39d0c6170cdd558ddf56030e221364a1cd208ac32da1b4e263206d`.
+- Tianma DTB SHA-256: `adbd18ddfa7f9a5258f11899b53c176e85af99c31de15fba6984d98ef888f610`; EBBG DTB SHA-256: `847ee722e5df2d9b77d061cbacb81e7544cc2ec312cb531473f2c2ea24582fcd`.
+- Experimental artifact [17644672240](https://github.com/synarwars/SynThink-6.12/actions/runs/51290492811/artifacts/17644672240), digest `sha256:eea354997b21ecd52c180f5b1d8eea2851a951e998ef35de78e8b36b32be124c`. It is still explicitly **not for flashing**.
+- BakaSU preflight artifact [17644587646](https://github.com/synarwars/SynThink-6.12/actions/runs/51290492811/artifacts/17644587646) verified all nine configured manual-hook markers and the automatic input-hook config. Build log shows BakaSU objects compiled under `drivers/kernelsu`; source includes the Manual Hook call sites in `kernel/sys.c`, `fs/read_write.c`, `fs/exec.c`, `fs/open.c`, `fs/stat.c` and `kernel/reboot.c`. This proves source integration and compilation, not Manager/root runtime behavior.
+- ccache: 4,729 hits / 4,740 cacheable calls (99.77%) on this run.
+
+### Post-CI source review and correction
+- Review found the first NT36xxx I2C helper incorrectly used `0x01` as the I2C slave address. The beryllium controller is on client address `0x62`; `0x78` is the firmware-info register selector, not the slave address.
+- Corrected `drivers/input/touchscreen/novatek-nt36xxx.c` in commit `4a2a9fc26ded416006b068e031040237f813d212` so both I2C messages use `client->addr`. This fix is **after** run 51290492811 and requires a fresh CI compile before it is considered validated.
+- SE14/I2C14 remains disabled. The port is not hardware-tested and still lacks verified trim-ID/firmware identification, power/reset sequencing, suspend/resume and DT2W.
+
+### Still open / boot gate
+- No physical boot evidence: POCO logo -> Android bootanimation -> interactive homescreen remains unverified. Do not flash the experimental artifact.
+- Exact ROM ramdisk/header/cmdline/DTB handoff and a recovery/rollback route must be validated before a controlled test image.
+- GPU DRM/MSM versus KGSL production ownership, camera sensor mapping, vendor firmware/module matrix for Wi-Fi/Bluetooth/audio/modem/media, USB host/OTG, charging and runtime thermal behavior remain open.
+- No stutter/smoothness or sustained thermal measurements exist for 6.12.
+- Next CI must compile the corrected I2C helper; then continue device-tree/hardware evidence gathering without enabling unverified SE14 or changing the production GPU owner.
+- README remains untouched.
