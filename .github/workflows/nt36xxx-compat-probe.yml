@@ -58,9 +58,6 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
           make O=out ARCH=arm64 LLVM=1 olddefconfig
-          scripts/config --file out/.config --enable FB
-          make O=out ARCH=arm64 LLVM=1 olddefconfig
-          grep -q '^CONFIG_FB=y$' out/.config
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
       - name: Compile legacy NT36xxx driver against Linux 6.12
         id: compile_nvt
@@ -100,7 +97,7 @@ jobs:
             f"Object files produced: {len(objects)}",
             *errors[:100],
             "",
-            "Display blank compatibility uses fbdev notifications in this compile probe; runtime notification delivery must be verified on the target ROM.",
+            "Display blank notifications are emitted by the DRM panel core bridge; runtime notification delivery must still be verified on the target ROM.",
             "A successful object/module build does not validate I2C probe, firmware, IRQ, regulators, suspend/resume, gestures or touch on hardware."
           ]
           Path("NT36XXX-COMPAT-REPORT.txt").write_text("\n".join(report) + "\n")
