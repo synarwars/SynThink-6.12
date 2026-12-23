@@ -71,8 +71,9 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
           make O=out ARCH=arm64 LLVM=1 olddefconfig
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image modules
-          test -s out/Module.symvers
+          # Prepare generated headers/host tools only. A full Image+modules build
+          # here duplicated the main CI build and made this probe take ~55 min.
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" prepare modules_prepare
       - name: Compile legacy NT36xxx driver against Linux 6.12
         id: compile_nvt
         if: steps.fetch_nvt.outcome == 'success' && steps.prepare_headers.outcome == 'success'
@@ -80,8 +81,15 @@ jobs:
         run: |
           set -o pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          export CCACHE_COMPILERCHECK=content
+          export CC="ccache clang"
           python3 tools/compat/port-legacy-touch-notifier.py --driver nvt --source-dir "$RUNNER_TEMP/nt36xxx"
-          make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/nt36xxx" CONFIG_TOUCHSCREEN_NT36XXX=m modules V=1 2>&1 | tee nt36xxx-compat.log
+          # Build the composite driver object only. This validates every C
+          # translation unit without repeating a full kernel link just to make
+          # Module.symvers; runtime/export resolution remains a separate gate.
+          make -j"$(nproc)" -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/nt36xxx" CONFIG_TOUCHSCREEN_NT36XXX=m nt36xxx.o V=1 2>&1 | tee nt36xxx-compat.log
       - name: Compiler cache statistics
         if: always()
         run: ccache --show-stats || true
