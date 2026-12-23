@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/focaltech-compat-probe.yml'
+      - 'tools/compat/port-legacy-touch-notifier.py'
       - 'docs/TOUCHSCREEN-PORT.md'
       - 'kernel/**'
       - 'drivers/input/**'
@@ -27,8 +28,6 @@ jobs:
       FTS_SOURCE_SHA: ac5535a4959e7dd0047d8e9568e028db0fd3b07b
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
       - name: Install LLVM and kernel build dependencies
         run: |
           sudo apt-get update
@@ -38,16 +37,16 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth=1 --filter=blob:none --sparse --branch main https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
-          actual_sha="$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)"
-          echo "Expected source SHA: $FTS_SOURCE_SHA"
-          echo "Fetched source SHA:  $actual_sha"
-          test "$actual_sha" = "$FTS_SOURCE_SHA"
+          fetched="$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)"
+          echo "Fetched Chimera main: $fetched"
+          test "$fetched" = "$FTS_SOURCE_SHA"
           git -C "$RUNNER_TEMP/chimera" sparse-checkout set drivers/input/touchscreen/focaltech_touch
           test -s "$RUNNER_TEMP/chimera/drivers/input/touchscreen/focaltech_touch/focaltech_i2c.c"
           mkdir -p "$RUNNER_TEMP/focaltech"
           cp -a "$RUNNER_TEMP/chimera/drivers/input/touchscreen/focaltech_touch/." "$RUNNER_TEMP/focaltech/"
-          printf 'Source repository: xMikkkaa/chimera_kernel_beryllium\nSource branch: main\nSource commit: %s\n' "$actual_sha" > focaltech-source.txt
+          printf 'Source repository: xMikkkaa/chimera_kernel_beryllium\nSource commit: %s\n' "$FTS_SOURCE_SHA" > focaltech-source.txt
       - name: Prepare Linux 6.12 ARM64 headers
+        id: prepare_headers
         run: |
           set -euo pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
@@ -56,74 +55,16 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 olddefconfig
           scripts/config --file out/.config --enable FB
           make O=out ARCH=arm64 LLVM=1 olddefconfig
-          grep -q '^CONFIG_FB=y
+          grep -q '^CONFIG_FB=y$' out/.config
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
       - name: Compile FocalTech core and FT8719 test code
         id: compile_fts
-        if: steps.fetch_fts.outcome == 'success'
+        if: steps.fetch_fts.outcome == 'success' && steps.prepare_headers.outcome == 'success'
         continue-on-error: true
         run: |
           set -o pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
           python3 tools/compat/port-legacy-touch-notifier.py --driver fts --source-dir "$RUNNER_TEMP/focaltech"
-          cd          cd "$RUNNER_TEMP/focaltech"
-          cat > Makefile <<'EOF'
-          obj-m += focaltech_core.o focaltech_ex_fun.o focaltech_ex_mode.o focaltech_flash.o focaltech_gesture.o focaltech_esdcheck.o focaltech_i2c.o focaltech_point_report_check.o
-          obj-m += focaltech_flash/
-          EOF
-          make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/focaltech" KBUILD_MODPOST_WARN=1 modules V=1 2>&1 | tee "$GITHUB_WORKSPACE/focaltech-compat.log"
-      - name: Summarize compatibility blockers
-        if: always()
-        env:
-          FETCH_FTS_OUTCOME: ${{ steps.fetch_fts.outcome }}
-          COMPILE_FTS_OUTCOME: ${{ steps.compile_fts.outcome }}
-          RUNNER_TEMP: ${{ runner.temp }}
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import os, re
-          fetch_state = os.environ["FETCH_FTS_OUTCOME"]
-          compile_state = os.environ["COMPILE_FTS_OUTCOME"]
-          log_path = Path("focaltech-compat.log")
-          log = log_path.read_text(errors="replace") if log_path.exists() else ""
-          errors = [x.strip() for x in log.splitlines() if re.search(r"(error:|fatal error:|No rule to make target|undefined reference)", x, re.I)]
-          objects = list((Path(os.environ["RUNNER_TEMP"]) / "focaltech").glob("*.o"))
-          source_ok = Path("focaltech-source.txt").is_file()
-          report = [
-            "FocalTech FT8719 Linux 6.12 compatibility probe",
-            "Purpose: compile-only port assessment; no driver is integrated or enabled.",
-            f"Source fetch outcome: {fetch_state}; source manifest present: {source_ok}",
-            f"Compile step outcome: {compile_state}",
-            f"Compiler errors/blockers: {len(errors) if log_path.exists() else 'N/A — no compiler log'}",
-            f"Object files produced: {len(objects)}",
-            *errors[:100],
-            "",
-            "A successful object/module build does not validate I2C binding, firmware update, IRQ, reset, regulators, suspend/resume, gestures or touch on hardware."
-          ]
-          Path("FOCALTECH-COMPAT-REPORT.txt").write_text("\n".join(report) + "\n")
-          print("\n".join(report))
-          if fetch_state != "success" or not source_ok or compile_state != "success" or errors or not objects:
-              raise SystemExit("FocalTech compatibility probe failed or did not compile; inspect the uploaded log.")
-          PY
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: focaltech-ft8719-linux-6.12-compatibility
-          path: |
-            focaltech-source.txt
-            focaltech-compat.log
-            FOCALTECH-COMPAT-REPORT.txt
-            ${{ runner.temp }}/focaltech/*.o
-            ${{ runner.temp }}/focaltech/*.ko
-          if-no-files-found: warn
- out/.config
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
-      - name: Compile FocalTech core and FT8719 test code
-        id: compile_fts
-        if: steps.fetch_fts.outcome == 'success'
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          export PATH="/usr/lib/llvm-18/bin:$PATH"
           cd "$RUNNER_TEMP/focaltech"
           cat > Makefile <<'EOF'
           obj-m += focaltech_core.o focaltech_ex_fun.o focaltech_ex_mode.o focaltech_flash.o focaltech_gesture.o focaltech_esdcheck.o focaltech_i2c.o focaltech_point_report_check.o
@@ -134,6 +75,7 @@ jobs:
         if: always()
         env:
           FETCH_FTS_OUTCOME: ${{ steps.fetch_fts.outcome }}
+          PREPARE_OUTCOME: ${{ steps.prepare_headers.outcome }}
           COMPILE_FTS_OUTCOME: ${{ steps.compile_fts.outcome }}
           RUNNER_TEMP: ${{ runner.temp }}
         run: |
@@ -141,6 +83,7 @@ jobs:
           from pathlib import Path
           import os, re
           fetch_state = os.environ["FETCH_FTS_OUTCOME"]
+          prepare_state = os.environ["PREPARE_OUTCOME"]
           compile_state = os.environ["COMPILE_FTS_OUTCOME"]
           log_path = Path("focaltech-compat.log")
           log = log_path.read_text(errors="replace") if log_path.exists() else ""
@@ -150,17 +93,19 @@ jobs:
           report = [
             "FocalTech FT8719 Linux 6.12 compatibility probe",
             "Purpose: compile-only port assessment; no driver is integrated or enabled.",
-            f"Source fetch outcome: {fetch_state}; source manifest present: {source_ok}",
-            f"Compile step outcome: {compile_state}",
-            f"Compiler errors/blockers: {len(errors) if log_path.exists() else 'N/A — no compiler log'}",
+            f"Source fetch: {fetch_state}; source manifest present: {source_ok}",
+            f"Header preparation: {prepare_state}",
+            f"Compile step: {compile_state}",
+            f"Compiler errors/blockers: {len(errors) if log_path.exists() else 'N/A — compile not run'}",
             f"Object files produced: {len(objects)}",
             *errors[:100],
             "",
+            "Display blank compatibility uses fbdev notifications in this compile probe; runtime notification delivery must be verified on the target ROM.",
             "A successful object/module build does not validate I2C binding, firmware update, IRQ, reset, regulators, suspend/resume, gestures or touch on hardware."
           ]
           Path("FOCALTECH-COMPAT-REPORT.txt").write_text("\n".join(report) + "\n")
           print("\n".join(report))
-          if fetch_state != "success" or not source_ok or compile_state != "success" or errors or not objects:
+          if fetch_state != "success" or not source_ok or prepare_state != "success" or compile_state != "success" or errors or not objects:
               raise SystemExit("FocalTech compatibility probe failed or did not compile; inspect the uploaded log.")
           PY
       - uses: actions/upload-artifact@v4
