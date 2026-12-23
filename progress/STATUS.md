@@ -364,3 +364,13 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Beryllium experimental build run `51228194272` was still running at the latest poll; a newer build run `51228428163` was queued after SCM API backport commits. Await the newer run for the current main source.
 - KGSL compatibility probe runs `51228364564` and `51228428126` were in progress after the SCM API backport. The latter uses the latest SCM header/API commit `d8f2b0c9d23d8cd383c76609442ef791ab367ff0`; its compile result is the decisive next check.
 - The DTB check passing verifies compilation only; it does not establish hardware memory-map correctness or boot success.
+
+
+## 2026-12-23 — KGSL probe correction and current gate
+- Beryllium experimental build run [51228428163](https://github.com/synarwars/SynThink-6.12/actions/runs/51228428163) completed SUCCESS for the kernel build and BakaSU source-preflight jobs. This remains an experimental Image/Image.gz/DTB compile result, not a boot test or proof of BakaSU integration.
+- KGSL probe run [51228462195](https://github.com/synarwars/SynThink-6.12/actions/runs/51228462195) compiled the KGSL source files and linked `msm_kgsl.o`, then failed at MODPOST because the isolated probe had only run `modules_prepare` and had no kernel `Module.symvers`. This is a probe harness limitation: Linux Kbuild documents that `modules_prepare` does not create `Module.symvers`, and MODPOST needs that symbol list. It is not a new KGSL source compile error.
+- Corrected `.github/workflows/kgsl-compat-probe.yml` to build the composite object target `msm_kgsl.o` and verify the output, avoiding an invalid MODPOST check in the header-only probe. Workflow commit: `ab26809f0569f985bc3d5f9449a4edcec55ee3b0`. A new probe run will be triggered by the workflow change; its result is pending.
+- For a final module/MODPOST check, build the complete matching kernel first and use its generated `Module.symvers`; do not suppress unresolved symbols or call a MODPOST failure a pass.
+- Still NOT DONE: KGSL in-tree integration; full module MODPOST against real kernel symbols; GPU DT binding and SCM firmware availability; runtime KGSL ioctl/mmap/devfreq; proprietary EGL/Vulkan and SurfaceFlinger validation; complete BakaSU hooks/integration; physical boot to bootanimation and interactive homescreen.
+- Boot gate unchanged: no flashable release is approved and no claim that the device passes the POCO logo. Must validate POCO logo -> bootanimation -> interactive homescreen on hardware with recovery/rollback and boot evidence.
+- No README changes.
