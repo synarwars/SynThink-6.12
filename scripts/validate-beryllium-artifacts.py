@@ -141,6 +141,28 @@ for dtb in dtbs:
         "gmu@506a000",
     ):
         require_status(source, node, "okay")
+
+    # These peripheral nodes are enabled in the beryllium DTS. Their presence
+    # and firmware handoff declarations are part of the compiled-DTB audit;
+    # this does not claim that firmware exists in the ROM vendor partition or
+    # that the corresponding userspace services work.
+    for marker in (
+        'compatible = "qcom,wcn3990-bt"',
+        'compatible = "qcom,db845c-sndcard", "qcom,sdm845-sndcard"',
+        'firmware-name = "qcom/sdm845/beryllium/adsp.mbn"',
+        'firmware-name = "qcom/sdm845/beryllium/cdsp.mbn"',
+        'firmware-name = "qcom/sdm845/beryllium/mba.mbn", "qcom/sdm845/beryllium/modem.mbn"',
+        'firmware-name = "qcom/sdm845/beryllium/ipa_fws.mbn"',
+        'firmware-name = "qcom/sdm845/beryllium/venus.mbn"',
+        'firmware-name = "qcom/sdm845/beryllium/a630_zap.mbn"',
+    ):
+        if marker not in source:
+            raise SystemExit(f"{dtb.name}: compiled DTB missing peripheral handoff marker: {marker}")
+    for node in ("uart@a84000", "usb@a6f8800"):
+        # Node labels/addresses can differ across upstream DTS revisions;
+        # don't guess aliases here. The explicit compatible/firmware markers
+        # above are the stable checks for this board's peripheral handoff.
+        pass
     panel = require_status(source, "panel@0", "okay")
     expected = expected_panels.get(dtb.name)
     if expected and f'"{expected}"' not in panel:
