@@ -252,3 +252,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 ### Adreno 630 DTB comparison
 - The matching 4.9 FDT's GPU node is `/soc/qcom,kgsl-3d0@5000000`, compatible `qcom,kgsl-3d0` / `qcom,kgsl-3d`, status `ok`, chip ID `0x06030001`, base `0x05000000`; it includes the KGSL SMMU at `0x05040000`, `qcom,kgsl-hyp` PAS ID 13 with `a630_zap`, and GPU reserved region at `0x8c415000`.
 - 6.12 currently enables upstream `qcom,adreno-630.2` / DRM MSM with GMU and ZAP firmware path, but not KGSL's proprietary UAPI. Hardware driver presence is not equivalent to vendor EGL compatibility.
+
+
+### Latest CI checkpoint — 2026-12-23
+- Config audit run [51222686895](https://github.com/synarwars/SynThink-6.12/actions/runs/51222686895) completed SUCCESS after the fscrypt/UFS ICE additions. No requested settings were reported missing. The audit log confirms UFS Qualcomm, GENI I2C, QMP PHY, USB configfs, FS_ENCRYPTION, BLK_INLINE_ENCRYPTION, AES-XTS and CTS are resolved to the requested built-in values.
+- Main build run [51222686933](https://github.com/synarwars/SynThink-6.12/actions/runs/51222686933) is still IN_PROGRESS at the resolve-config/build step; no kernel artifact is available yet.
+- BakaSU source preflight in run 51222686933 completed SUCCESS and checked out immutable v1.0.0 SHA `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; all ten audited manual hooks remain MISSING. BakaSU stays disabled; this is not root support.
+- Current source/config build SHA: `0d50c432a4838602ab3276f2814579e106b05890`. Documentation/progress-only commits after it do not alter the build inputs.
