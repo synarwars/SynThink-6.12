@@ -54,3 +54,15 @@ README was not modified. This file records CI evidence and remaining work only.
 - FTS FT8719 and Novatek NT36xxx production integration: BLOCKED.
 - Wi-Fi/Bluetooth/audio/modem/video/camera/USB/charging runtime: NOT VERIFIED.
 - Bootanimation and homescreen: NOT VERIFIED; no hardware test evidence.
+
+
+## Follow-up — whole-device boot readiness review (2026-12-23)
+
+- Main-branch full CI run 51363175708 (run #79) completed SUCCESS at commit 0dde922ad442cdb591eb547f83e5bd78b309b62c. Both `build` and `bakasu-source-preflight` jobs passed. This confirms repeatable compilation/preflight only; it does not change the hardware-boot status.
+- Reviewed the active build workflow and both beryllium config fragments. The build starts from generic `arch/arm64/configs/defconfig` and merges device fragments; this repository currently has no dedicated beryllium defconfig. The main fragment explicitly calls itself preliminary/not a complete Android device config, and the services fragment explicitly says it is not a bootable configuration. Therefore the current resolved config is a compile-test baseline, not a proven ROM-compatible baseline. Do not silently substitute another defconfig or enable guessed settings.
+- Reviewed device tree handoffs beyond display: UFS host/PHY, USB DWC3/PHY, WLAN/IPA, Bluetooth WCN3990, audio/LPASS/WCD9340, modem, ADSP/CDSP, Venus, GPU/ZAP, battery/charger, thermal LMH and reserved-memory declarations are present in the beryllium DTS. Presence of nodes/firmware-name strings does not prove driver binding, firmware availability, or userspace service readiness.
+- Existing artifact validator already checks core first-stage dependencies (UFS, ext4/f2fs, fscrypt/inline crypto, SELinux, binder, USB gadget, thermal/LMH, CPUFreq, display and board DTB handoffs). However it does not yet provide a complete ROM-baseline comparison or runtime proof for Wi-Fi, audio, camera, charging, modem, suspend/resume, touch and root.
+- Camera and sensor path are not established by the current evidence. Avoid enabling generic camera/media options or adding unverified DT nodes as a boot fix; map actual beryllium device tree, ROM modules and firmware dependencies first.
+- Current production blockers remain: no dedicated verified beryllium baseline defconfig; service overlay remains experimental; GPU DRM/KGSL runtime ownership/UAPI not verified; vendor FT8719 and NT36xxx drivers not integrated; BakaSU root is compile/preflight-only; no physical boot log proving POCO logo -> Android bootanimation -> interactive homescreen.
+- Safety decision: keep generated images labelled experimental/not-for-flashing. Do not claim a boot fix from CI-only evidence. Next code work should establish a ROM-compatible baseline and expand fail-closed config/DTB gates across storage, security, power/thermal, USB, network, audio, camera and sensors before any release packaging.
+- README unchanged.
