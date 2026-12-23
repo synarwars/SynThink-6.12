@@ -32,3 +32,25 @@ Checked HEAD: 420580184d702535a4a195f46df02af7436eab3e
 6. Only after stable homescreen boot, measure scroll/frame pacing, thermal and CPU/GPU behavior before applying performance tuning.
 
 README was not modified. This file records CI evidence and remaining work only.
+
+
+## Follow-up verification — full CI run #78
+
+- Full build run 51362020087 completed SUCCESS on branch main, commit 1473edd32b1c9d3f4f6bb0ddb58c74b7e9ec8d2a. Both jobs passed: `build` and `bakasu-source-preflight`.
+- Build artifact: https://github.com/synarwars/SynThink-6.12/actions/runs/51362020087/artifacts/17675725453 (78,? MB; explicitly labelled `beryllium-experiment-not-for-flashing`).
+- Kernel build produced Image (40,862,208 bytes), Image.gz (15,501,435 bytes), Tianma appended payload (15,606,143 bytes), EBBG appended payload (15,606,119 bytes), and both panel DTBs. The validator passed gzip/raw byte consistency, appended DTB composition, resolved config and compiled-DTB checks.
+- BakaSU preflight artifact 17674163247 confirms immutable v1.0.0 source pin, hook checker presence, nine manual-hook marker checks and automatic input-hook config. The build job also compiled the BakaSU objects. This remains compile/preflight evidence, not device proof of su, Manager handshake, policy behavior or boot-time root.
+- The build's touchscreen guard still explicitly reports both vendor touch ports as BLOCKED/not integrated. Successful build must not be described as working touch.
+- The service overlay `synthink_beryllium_services.fragment` itself is explicitly labelled experimental and not a bootable configuration. It is currently merged by the experimental workflow to exercise compilation and DTB gates; do not reclassify this output as release-ready.
+- The validator checks that the panel node is enabled in each compiled DTB and validates GPU/GMU, DSI, UFS and firmware handoff markers. It does not verify actual panel power sequencing, firmware availability in the installed ROM, Android userspace service startup or the bootanimation/homescreen path.
+- There is still no physical-device evidence for POCO logo -> bootanimation -> interactive homescreen. This is the primary release blocker. Keep all artifacts not-for-flashing until hardware boot is confirmed.
+
+## Updated status
+
+- CI compilation and artifact integrity: PASS for run #78.
+- BakaSU source + compile-time integration: PASS for run #78; runtime root: NOT VERIFIED.
+- GPU/DRM compile and DTB structural gate: PASS; KGSL/DRM runtime compatibility: NOT VERIFIED.
+- Tianma and EBBG DTB variants: both generated and structurally validated; physical panel startup: NOT VERIFIED.
+- FTS FT8719 and Novatek NT36xxx production integration: BLOCKED.
+- Wi-Fi/Bluetooth/audio/modem/video/camera/USB/charging runtime: NOT VERIFIED.
+- Bootanimation and homescreen: NOT VERIFIED; no hardware test evidence.
