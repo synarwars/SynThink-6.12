@@ -76,3 +76,10 @@ An earlier note incorrectly interpreted the live FDT cell bytes as a 16 KiB rese
 - The KGSL probe workflow now uses ccache with a persistent GitHub Actions cache to reduce repeated compilation. The new workflow's first run must complete and report cache statistics before any time-saving claim is made.
 - Boot acceptance remains pending: no verified ROM-matched boot image and no physical evidence that the device reached bootanimation or the interactive homescreen. Do not flash experimental artifacts. Preserve recovery access and capture pstore/serial/logcat for each test.
 - README remains unchanged.
+
+
+## 2026-12-23 — latest compile and cache evidence
+
+- KGSL compatibility probe [51265072249](https://github.com/synarwars/SynThink-6.12/actions/runs/51265072249) passed full kernel `Image modules`, generated `Module.symvers`, external KGSL MODPOST and final module checks. This is compile/link evidence only.
+- Its ccache statistics were 119 hits / 9,914 cacheable calls (1.20%), with 9,795 misses. The kernel build stage took about 56 minutes. Treat this as a low-hit baseline; repeat-build acceleration is not yet demonstrated.
+- Boot gates are unchanged and not passed: no ROM-matched boot image is approved and no hardware evidence confirms bootanimation or interactive homescreen. Keep experimental artifacts off-device until the boot chain and rollback route are validated.
