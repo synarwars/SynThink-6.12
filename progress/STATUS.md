@@ -374,3 +374,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Still NOT DONE: KGSL in-tree integration; full module MODPOST against real kernel symbols; GPU DT binding and SCM firmware availability; runtime KGSL ioctl/mmap/devfreq; proprietary EGL/Vulkan and SurfaceFlinger validation; complete BakaSU hooks/integration; physical boot to bootanimation and interactive homescreen.
 - Boot gate unchanged: no flashable release is approved and no claim that the device passes the POCO logo. Must validate POCO logo -> bootanimation -> interactive homescreen on hardware with recovery/rollback and boot evidence.
 - No README changes.
+
+
+## 2026-12-23 — beryllium panel-variant config gap fixed
+- Audited both device-tree variants against their actual DRM panel drivers. Tianma DTB selects `tianma,fhd-video` / `novatek,nt36672a`; EBBG DTB selects `ebbg,ft8719`.
+- The EBBG FT8719 driver and its Kconfig/Makefile entries already exist in the Linux 6.12 tree, but the shared beryllium config fragment enabled only `CONFIG_DRM_PANEL_NOVATEK_NT36672A=y`. Therefore an EBBG build could produce a DTB whose panel compatible had no built-in matching driver.
+- Fixed `arch/arm64/configs/synthink_beryllium.fragment` to also set `CONFIG_DRM_PANEL_EBBG_FT8719=y` (commit `213d6792c0e0f0d27c779977a28d8d5ecbdd27ed`). This keeps both panel variants build-capable; it does not select the user's active panel automatically and does not prove either panel initializes on hardware.
+- The beryllium build workflow is expected to validate the added positive config symbol and rebuild Image/Image.gz plus both DTBs. Await CI result before treating the config fix as build-verified.
+- KGSL compatibility probe run 51229865190 was still compiling/linking the composite object at the last check; no final conclusion yet. The previous MODPOST failure was caused by missing `Module.symvers` in the modules_prepare-only probe.
+- Still NOT VERIFIED: physical boot stages (POCO logo -> bootanimation -> interactive homescreen), display handoff/panel bring-up, touchscreen, KGSL runtime and proprietary EGL/Vulkan, BakaSU Manual Hook integration, and peripheral/stability testing. No flashable release approved. README untouched.
