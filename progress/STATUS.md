@@ -106,3 +106,30 @@ Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md
 Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4da26b76705eb70fd`.
 
 - Actions run 51209714353 wall time: 23m 29s (00:35:29Z–00:58:58Z); conclusion success. This is one measurement, not proof of a warm-cache speedup.
+
+
+## 2026-12-23 — continuation review and isolated BakaSU work branch
+
+### Repository state checked
+- Verified `main` HEAD is `d46f70ce703b1c81abb7a5f449a9c3c74707c4c9`; this supersedes the stale HEAD notes above.
+- Created isolated branch `work/bakasu-v1.0.0-integration` from that exact main HEAD. BakaSU work will be staged here rather than mixing unverified syscall hooks into the mainline boot experiment.
+- Re-read the beryllium config fragments and confirmed they explicitly label themselves preliminary/experimental, not a complete bootable device configuration. They enable a small set of generic/QCOM/DRM services only; this is not sufficient evidence of a production SDM845 vendor-compatible config.
+- Re-read the BakaSU v1.0.0 integration plan and current source paths. The required hook sites are not yet patched.
+
+### Newly recorded blockers (do not bypass)
+- `fs/stat.c` has multiple native and compat syscall layouts. The compat stat64 pointer type and exact BakaSU v1.0.0 expectation must be reconciled before adding any cast or hook. No speculative pointer cast is acceptable.
+- The existing CI workflow builds an experimental kernel Image/Image.gz and EBBG/Tianma DTBs only. It does not package a boot.img/AnyKernel ZIP and cannot prove the ROM's boot header, ramdisk, cmdline, DTBO, reserved-memory map, or vendor ABI are compatible.
+- No boot-stage evidence from physical POCO F1 is available in this run. Logo, bootanimation, and homescreen gates remain unverified.
+
+### Work performed in this continuation
+- Opened the isolated BakaSU integration branch at `work/bakasu-v1.0.0-integration`.
+- Confirmed the exact selected BakaSU pin remains v1.0.0 / `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`.
+- No unsafe syscall hook patch or boot packaging change was committed: the compat stat ABI and device boot-chain inputs are still unresolved. This is an explicit hold point, not a claim of completion.
+
+### Next implementation gates
+1. Inspect pinned BakaSU v1.0.0 checker and declarations alongside every target syscall implementation, including native/compat stat paths; implement only after pointer/ABI matching is exact.
+2. Add BakaSU source via immutable SHA on the isolated branch, run its own manual-hook checker, resolve Kconfig, then compile the BakaSU-enabled Image.
+3. Build a real device config by comparing the known-good ROM's boot image, ramdisk/fstab/cmdline, DTB/DTBO and vendor interface. Do not guess missing files.
+4. Only after those checks, create a matched boot package and request a device test with pstore/logcat/serial evidence for logo, bootanimation, homescreen and stability.
+
+No README changes.
