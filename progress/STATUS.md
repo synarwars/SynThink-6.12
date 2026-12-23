@@ -459,3 +459,14 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Added `KCFLAGS="-I$GITHUB_WORKSPACE/out/security/selinux"` to the full kernel build after the generated-header prebuild step. This makes the generated output header visible to BakaSU translation units without copying generated files into the source tree or modifying upstream BakaSU.
 - Follow-up workflow commit: 9660e89640db7fb67080b6c130fe34af4e1698e9. The prior run 51234707401 may be superseded by branch concurrency; only the newest run's complete result should be used. Await the next full build and inspect the exact compile/link result.
 - README untouched; boot and hardware validation remain unverified.
+
+
+## 2026-12-23 — SELinux configuration corrected for Android/BakaSU
+
+- Latest full build run [51234798083](https://github.com/synarwars/SynThink-6.12/actions/runs/51234798083) failed before kernel compilation: Kbuild reported `No rule to make target 'security/selinux/flask.h'`. Inspection confirmed the previous generated-header step was invalid because `CONFIG_SECURITY_SELINUX` was not enabled, so the SELinux subdirectory Makefile (which defines the flask.h generator rule) was never descended into.
+- Enabled `CONFIG_SECURITY=y`, `CONFIG_SECURITY_NETWORK=y`, `CONFIG_SECURITY_SELINUX=y`, and `CONFIG_SECURITY_SELINUX_BOOTPARAM=y` in the beryllium base fragment. This aligns the kernel security configuration with the Android ROM's SELinux policy model and allows Kbuild to expose the actual generated-header rule. This is a meaningful config change and must be validated against the merged .config and full build.
+- Retained the explicit generated-header prebuild and output include path in the CI workflow. The next CI run must confirm that `out/security/selinux/flask.h` is generated and BakaSU objects compile/link.
+- Config commit: 8769946b020afe2fc7bbf1fdbc3a71a8020ba8c7; workflow commit: cb02874dad43045e270ebf447ac556a3de99dece.
+- BakaSU manual-hook preflight passed in the previous run, but full build and root functionality are not yet verified. KGSL is still only an object probe; NVT NT36xxx is not ported/enabled.
+- No boot image or flashable package is approved. POCO logo -> bootanimation -> interactive homescreen is not yet verified on hardware. Keep all current build artifacts marked experimental/not for flashing.
+- README untouched.
