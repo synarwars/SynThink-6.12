@@ -1018,3 +1018,10 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - The same run compared all three public SynThink-5.4 release boot images against the captured live-ROM reference. Each had header v1, 4096-byte page and matching cmdline, but a different ramdisk SHA-256; result remains `NO_MATCH`. None is a safe substitute base.
 - Audit artifact: [17654568275](https://github.com/synarwars/SynThink-6.12/actions/runs/51316718741/artifacts/17654568275).
 - No changes were made to README. The next CI engineering focus remains driver/config compatibility and deterministic boot-chain validation; no experimental artifact is approved for flashing. Hardware boot stages (POCO logo, bootanimation, interactive homescreen) remain unverified.
+
+
+## 2026-12-23 — first-stage Android dependency gate
+
+- Commit [510c4e8b36c27991edd65872092d0a8a5c991090](https://github.com/synarwars/SynThink-6.12/commit/510c4e8b36c27991edd65872092d0a8a5c991090) strengthens `scripts/validate-beryllium-artifacts.py`: resolved Kconfig must retain built-in initramfs/devtmpfs, ext4+F2FS security, fscrypt/UFS inline crypto, AES/XTS/CTS/HMAC/SHA512, Binder/BinderFS, SELinux and pstore. This specifically guards first-stage storage, encrypted userdata and early crash diagnostics instead of treating a successful Image build as sufficient.
+- Build workflow run [51317834413](https://github.com/synarwars/SynThink-6.12/actions/runs/51317834413) was triggered automatically by the push and is currently queued. Its result is pending; do not count these new gates as passed until the run completes.
+- This change does not enable unverified touch/GPU drivers or change DTS hardware ownership. GPU KGSL-vs-DRM, vendor NT36xxx/FTS porting, peripheral runtime validation and all physical boot stages remain open. README untouched.
