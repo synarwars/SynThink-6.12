@@ -16,6 +16,7 @@ on:
       - '.gitmodules'
       - 'KernelSU'
       - 'include/**'
+      - 'drivers/gpu/drm/**'
       - 'arch/arm64/boot/dts/qcom/**'
 permissions:
   contents: read
