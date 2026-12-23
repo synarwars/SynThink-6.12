@@ -168,3 +168,30 @@ No README changes.
 4. Only after the device config/boot-chain inputs are matched, build a test boot package and verify physical POCO F1 boot stages through homescreen.
 
 No README changes.
+
+
+## 2026-12-23 — continuation: exact BakaSU call-site review
+
+### Work completed
+- Re-checked the isolated branch head before editing: `73f249bf6fde0b09bfe1cac7aeca9c64b1cb9aa2`. Mainline remains separate; no README edit was made.
+- Compared the pinned BakaSU v1.0.0 runtime implementation and manual-hook checker with SynThink Linux 6.12 source call sites.
+- Confirmed `__sys_setresuid()` is the correct shared setresuid hook location; the syscall wrapper only delegates to it.
+- Confirmed the native read syscall delegates to `ksys_read()`; the BakaSU handler expects addresses of mutable local buffer/count arguments. Compat read handling must be preserved.
+- Confirmed stat.c contains conditional native and compat syscall paths. BakaSU's fstat64 return handler is itself guarded by `__ARCH_WANT_STAT64 || __ARCH_WANT_COMPAT_STAT64`; do not add unconditional calls or guessed pointer casts. Return-hook placement must follow successful copyout semantics.
+- Confirmed reboot syscall argument is a local `void __user *arg`; BakaSU's handler expects its address (`void __user **`).
+- Confirmed BakaSU's manual input hook belongs at the public `input_event()` entry point unless auto input hook is enabled. Avoid hooking the lower-level helper used by internal repeat/release paths; no FTS/NVT panel code needs to change.
+- Updated `docs/BAKASU-6.12-INTEGRATION.md` in commit `6893ac530d2260eaac9e7a355c6e01bc8b65c980` with these source findings.
+
+### Still not done / release blockers
+- BakaSU v1.0.0 source is still not wired into Kbuild; no `CONFIG_KSU` build has run.
+- Hook declarations/include path and complete stat native/compat return-path semantics are not yet fully resolved. No hook code was inserted in this pass; no checker/build pass is claimed.
+- The existing CI still produces experimental Image/Image.gz and DTBs only. There is no matched boot.img/AnyKernel package or validated boot chain.
+- No physical POCO F1 boot evidence exists for any stage. POCO logo, bootanimation, interactive homescreen, and stability are all unverified. Do not flash the experimental artifacts as a release.
+
+### Next implementation sequence
+1. Resolve BakaSU header inclusion/declarations and map every stat return hook to the exact native/compat syscall copyout path.
+2. Add BakaSU by immutable SHA `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac` with deterministic CI wiring; do not use the floating `setup.sh` pull path.
+3. Apply hooks on this isolated branch, run BakaSU's own manual-hook checker, resolve the config, then compile and archive a BakaSU-enabled test Image.
+4. Keep device boot work gated on the exact known-good ROM boot header, ramdisk/fstab/cmdline, DTB/DTBO, reserved-memory and vendor ABI. Only hardware evidence can close logo → bootanimation → homescreen gates.
+
+No README changes. Mainline is not modified by this isolated BakaSU work.
