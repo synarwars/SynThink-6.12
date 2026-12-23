@@ -242,3 +242,11 @@ Run [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/512958
 - New validator checks for board/MSM IDs and panel power/reset/DSI wiring are being exercised by [build run 51303993471](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993471). Await completion before recording a pass.
 - GPU ownership, SE14 touch activation, exact ROM boot-image repacking, firmware/userspace matrix and physical boot remain open. No POCO logo -> bootanimation -> homescreen success has been recorded.
 - Preserve recovery and the original ROM boot image. Do not flash the experimental artifact.
+
+
+## 2026-12-23 — EBBG board-compatible validator correction
+
+- Full build run [51303993471](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993471) completed kernel compilation and emitted Image/Image.gz, but the new validator rejected the EBBG DTB because it required the Tianma root compatible for both panel variants.
+- The source DTS correctly uses `xiaomi,beryllium` for Tianma and `xiaomi,beryllium-ebbg` for EBBG. Updated `scripts/validate-beryllium-artifacts.py` to validate the expected root compatible per DTB, without weakening board-ID/MSM-ID, panel-power, DSI or reserved-memory checks (commit `1319f2ee52de34504439f06b23f17c0e91df1104`).
+- KGSL compile/link probe [51303993655](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993655) passed external-module MODPOST and .ko link. Runtime GPU ownership and userspace compatibility remain unresolved.
+- The next main build must pass the corrected compiled-DTB validator before these checks are marked green. No boot.img or flashable ZIP is approved; physical POCO logo -> bootanimation -> homescreen evidence remains outstanding.
