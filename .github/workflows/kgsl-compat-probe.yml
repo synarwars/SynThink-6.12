@@ -1,0 +1,72 @@
+name: KGSL Linux 6.12 compatibility probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/KGSL-6.12-PORT-PLAN.md'
+      - '.github/workflows/kgsl-compat-probe.yml'
+      - 'arch/arm64/configs/synthink_beryllium*.fragment'
+      - 'drivers/gpu/**'
+      - 'include/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  kgsl-compat-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      KGSL_SHA: 9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install LLVM and kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 bc bison flex libssl-dev libelf-dev
+
+      - name: Fetch pinned Qualcomm KGSL candidate
+        run: |
+          set -euo pipefail
+          git clone --no-checkout https://github.com/qualcomm-linux/kgsl.git "$RUNNER_TEMP/kgsl"
+          git -C "$RUNNER_TEMP/kgsl" fetch --depth=1 origin "$KGSL_SHA"
+          git -C "$RUNNER_TEMP/kgsl" checkout --detach "$KGSL_SHA"
+          test "$(git -C "$RUNNER_TEMP/kgsl" rev-parse HEAD)" = "$KGSL_SHA"
+          grep -q 'ADRENO_TARGET(a630' "$RUNNER_TEMP/kgsl/adreno.h"
+          grep -q 'config QCOM_KGSL_UPSTREAM' "$RUNNER_TEMP/kgsl/Kconfig"
+          echo "Pinned KGSL source and A630 target verified: $KGSL_SHA"
+
+      - name: Prepare SynThink 6.12 headers
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          make O=out ARCH=arm64 LLVM=1 defconfig
+          scripts/kconfig/merge_config.sh -m -O out out/.config \
+            arch/arm64/configs/synthink_beryllium.fragment \
+            arch/arm64/configs/synthink_beryllium_services.fragment
+          make O=out ARCH=arm64 LLVM=1 olddefconfig
+          grep -q '^CONFIG_ARCH_QCOM=y$' out/.config
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
+
+      - name: Compile isolated KGSL module against Linux 6.12
+        run: |
+          set -o pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 \
+            M="$RUNNER_TEMP/kgsl" \
+            TOP="$GITHUB_WORKSPACE" \
+            KERNEL_SRC="$GITHUB_WORKSPACE" \
+            KGSL_PATH="$RUNNER_TEMP/kgsl" \
+            CONFIG_QCOM_KGSL=m modules V=1 2>&1 | tee kgsl-compat-probe.log
+
+      - name: Upload compatibility probe log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kgsl-linux-6.12-compat-probe
+          path: kgsl-compat-probe.log
+          if-no-files-found: warn
