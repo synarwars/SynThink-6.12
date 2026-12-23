@@ -1025,3 +1025,11 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Commit [510c4e8b36c27991edd65872092d0a8a5c991090](https://github.com/synarwars/SynThink-6.12/commit/510c4e8b36c27991edd65872092d0a8a5c991090) strengthens `scripts/validate-beryllium-artifacts.py`: resolved Kconfig must retain built-in initramfs/devtmpfs, ext4+F2FS security, fscrypt/UFS inline crypto, AES/XTS/CTS/HMAC/SHA512, Binder/BinderFS, SELinux and pstore. This specifically guards first-stage storage, encrypted userdata and early crash diagnostics instead of treating a successful Image build as sufficient.
 - Build workflow run [51317834413](https://github.com/synarwars/SynThink-6.12/actions/runs/51317834413) was triggered automatically by the push and is currently queued. Its result is pending; do not count these new gates as passed until the run completes.
 - This change does not enable unverified touch/GPU drivers or change DTS hardware ownership. GPU KGSL-vs-DRM, vendor NT36xxx/FTS porting, peripheral runtime validation and all physical boot stages remain open. README untouched.
+
+
+## 2026-12-23 — NT36xxx Linux 6.12 compatibility probe started
+
+- Added CI workflow `.github/workflows/nt36xxx-compat-probe.yml` to fetch the beryllium vendor NT36xxx driver at pinned source commit `ac5535a4959e7dd0047d8e9568e028db0fd3b07c`, prepare Linux 6.12 ARM64 headers and attempt an external-module compile.
+- Workflow run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) is queued for the pinned-source attempt. Earlier unpinned trial [51317824306](https://github.com/synarwars/SynThink-6.12/actions/runs/51317824306) was superseded by the pinned workflow and must not be treated as the authoritative result.
+- The driver is not copied into the active kernel tree, not enabled in Kconfig, and not selected for the device. This is deliberate: the legacy source enables firmware update, proc/MP test and wake gesture paths and includes old kernel APIs; compile and code review must identify/resolve 6.12 incompatibilities before integration.
+- Still open: port fixes, exact NT36xxx firmware matching, I2C/IRQ/reset/regulator validation, suspend/resume and multitouch on hardware; FocalTech FT8719 variant remains a separate pending port. No boot-stage claim changes.
