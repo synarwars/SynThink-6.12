@@ -7,6 +7,11 @@ on:
       - 'arch/arm64/configs/synthink_beryllium*.fragment'
       - '.github/workflows/beryllium-build-experiment.yml'
       - 'scripts/validate-beryllium-artifacts.py'
+      - 'kernel/**'
+      - 'fs/**'
+      - 'drivers/input/input.c'
+      - 'include/**'
+      - 'arch/arm64/boot/dts/qcom/**'
 permissions:
   contents: read
 
@@ -56,7 +61,8 @@ jobs:
             'fs/stat.c:ksu_handle_stat' \
             'fs/stat.c:ksu_handle_newfstat_ret' \
             'fs/stat.c:ksu_handle_fstat64_ret' \
-            'kernel/reboot.c:ksu_handle_sys_reboot'; do
+            'kernel/reboot.c:ksu_handle_sys_reboot' \\
+            'drivers/input/input.c:ksu_handle_input_handle_event'; do
             file="${spec%%:*}"; symbol="${spec#*:}"
             if grep -q "$symbol" "$file"; then state=PRESENT; else state=MISSING; fi
             printf '%-46s %s\n' "$spec" "$state" >> "$report"
