@@ -52,7 +52,7 @@ jobs:
           grep -q '^CONFIG_ARCH_QCOM=y$' out/.config
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
 
-      - name: Compile isolated KGSL module against Linux 6.12
+      - name: Compile and link KGSL composite object against Linux 6.12
         run: |
           set -o pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
@@ -61,7 +61,14 @@ jobs:
             TOP="$GITHUB_WORKSPACE" \
             KERNEL_SRC="$GITHUB_WORKSPACE" \
             KGSL_PATH="$RUNNER_TEMP/kgsl" \
-            CONFIG_QCOM_KGSL=m modules V=1 2>&1 | tee kgsl-compat-probe.log
+            CONFIG_QCOM_KGSL=m msm_kgsl.o V=1 2>&1 | tee kgsl-compat-probe.log
+
+      - name: Verify composite object was produced
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/kgsl/msm_kgsl.o"
+          file "$RUNNER_TEMP/kgsl/msm_kgsl.o" | tee -a kgsl-compat-probe.log
+          echo "Compile/link probe passed. MODPOST and final .ko validation are intentionally deferred until a full kernel Module.symvers exists." | tee -a kgsl-compat-probe.log
 
       - name: Upload compatibility probe log
         if: always()
