@@ -127,3 +127,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Commit `ccd460d8ee8ac1308d16100cbe262b9ff2ca7cb9` contains the CI trigger and input-hook audit update; a new main CI run is triggered by this commit.
 - Still open: actual BakaSU source import/Kbuild wiring; all manual hook implementations and checker pass; KSU-enabled build; Manager/root-shell verification; production config and vendor ABI; matched boot image/ramdisk/DTB/DTBO; hardware validation through POCO logo, bootanimation and homescreen. Do not flash current experimental artifact.
 - No README changes.
+
+
+## 2026-12-23 — boot evidence tooling
+- Added `scripts/collect-beryllium-boot-evidence.sh` (commit `b6f4533fb92666c6f117944c01341ec1c835b6f4`). It collects boot-stage properties, logcat, dmesg where permitted, kernel cmdline, uptime and pstore from an adb-connected device; it does not flash or reboot.
+- Documented recovery-side pstore collection for failures before Android adb starts, and explicit acceptance criteria beyond the POCO logo: bootanimation, stable display/touch and interactive homescreen.
+- CI path filters now include all `scripts/**` changes, so updates to validation/evidence tooling trigger the beryllium workflow.
+- Hardware boot remains untested; this tooling cannot itself prove a successful boot.
