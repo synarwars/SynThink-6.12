@@ -3,7 +3,7 @@
 Last checked: 2026-12-23 (UTC)
 Repository: https://github.com/synarwars/SynThink-6.12
 Current branch: main
-Current HEAD before this continuation update: 48d75afbf8f1bed05277b8fa4766e949bab28e71
+Current HEAD at latest progress sync: 1aef3f0b21a2af33499d5706e42c11dd631c8e08
 Target: POCO F1 (beryllium), Android ROM using the user's known-good Linux 4.9.337-Chimera boot environment.
 
 ## Done and verified
@@ -190,3 +190,9 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Audited Linux 6.12 `drivers/gpu/drm/panel/Kconfig`: `DRM_PANEL_NOVATEK_NT36672A` exists and requires GPIOLIB, OF, DRM_MIPI_DSI and BACKLIGHT_CLASS_DEVICE.
 - Added `CONFIG_GPIOLIB=y`, `CONFIG_BACKLIGHT_CLASS_DEVICE=y`, and `CONFIG_DRM_PANEL_NOVATEK_NT36672A=y` to the beryllium fragment. The service overlay already requests MSM DSI, DPU and the SDM845 10 nm DSI PHY.
 - This is based on the active Tianma NT36672A node in the matching 4.9 MP v2.1 FDT. CI must confirm Kconfig retains these options and builds the panel driver; hardware display and bootanimation remain unverified.
+
+
+### Current branch checkpoint
+- Latest recorded main HEAD: `1aef3f0b21a2af33499d5706e42c11dd631c8e08`.
+- Main build experiment is being rerun after the ramoops/reserved-memory and Tianma panel config changes. Check the newest Actions run for both resolved-config retention and DTB compile before treating these changes as build-verified.
+- No flashable package, no device boot pass, and no homescreen evidence yet. Keep the hardware acceptance gate unchanged.
