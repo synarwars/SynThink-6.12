@@ -38,3 +38,10 @@ These vendor drivers are not yet ported into SynThink-6.12. Do not confuse the m
 - The pasted output also lists a `uinput-goodix` device around event enumeration, but the excerpt does not unambiguously map every device name to its `/dev/input/eventN` node. Do not infer the NVT event number from the truncated excerpt.
 - A grep of dmesg for `novatek|nvt|focaltech|fts|touchscreen` returned no lines. That absence is inconclusive; the input device listing is positive evidence that an NVT-named input device exists on the running ROM.
 - Implementation order: port and validate NT36xxx first against this observed runtime device; retain the FocalTech FT8719 path as a separate hardware-variant requirement because the matching FDT also contains `focaltech@38`. Do not bind both drivers to one physical controller or change the working 4.9 drivers.
+
+
+## 2026-12-23 — Linux 6.12 compatibility work initiated
+
+A dedicated CI probe now fetches the original beryllium NT36xxx implementation from the Chimera source at immutable commit `ac5535a4959e7dd0047d8e9568e028db0fd3b07c`, prepares the SynThink Linux 6.12 ARM64 headers and attempts a compile-only external-module build. The run is tracked at [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780).
+
+This does not yet integrate the driver. The legacy source includes firmware-update, proc/MP diagnostics and gesture code plus older kernel interfaces; those paths must be audited and ported rather than blindly enabled. The workflow collects compiler blockers as an artifact even if the legacy compile fails. Next steps are to fix compile errors, minimize or modernize unsafe legacy interfaces, then add a separate FT8719 port probe. Neither driver is hardware-validated, and touch must not be claimed functional.
