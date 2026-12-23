@@ -45,3 +45,10 @@ These vendor drivers are not yet ported into SynThink-6.12. Do not confuse the m
 A dedicated CI probe now fetches the original beryllium NT36xxx implementation from the Chimera source at immutable commit `ac5535a4959e7dd0047d8e9568e028db0fd3b07c`, prepares the SynThink Linux 6.12 ARM64 headers and attempts a compile-only external-module build. The run is tracked at [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780).
 
 This does not yet integrate the driver. The legacy source includes firmware-update, proc/MP diagnostics and gesture code plus older kernel interfaces; those paths must be audited and ported rather than blindly enabled. The workflow collects compiler blockers as an artifact even if the legacy compile fails. Next steps are to fix compile errors, minimize or modernize unsafe legacy interfaces, then add a separate FT8719 port probe. Neither driver is hardware-validated, and touch must not be claimed functional.
+
+
+## 2026-12-23 — incorrect upstream Novatek selection removed
+
+- Removed `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y` from the beryllium fragment. Inspection of `drivers/input/touchscreen/novatek-nvt-ts.c` confirms it is an NT11205 driver for an Acer tablet, not the vendor NT36xxx controller identified on this POCO F1.
+- Added `scripts/check-beryllium-touch-config.py` and a mandatory CI step. It fails if the unrelated NT11205 driver is accidentally selected and emits an explicit report that NT36xxx and FT8719 support are still blocked.
+- This is a correctness fix, not a touchscreen implementation. The next implementation step is porting the exact Chimera NT36xxx and FocalTech vendor drivers and resolving Linux 6.12 API/build errors before enabling either.
