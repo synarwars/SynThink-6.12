@@ -8,19 +8,18 @@ Target: POCO F1 (beryllium), Android ROM with known-good Linux 4.9.337-Chimera b
 ## Current authoritative status — supersedes older notes below
 
 ### Completed in source and CI
-- Linux 6.12.123 source tree and beryllium experimental build workflow are present.
-- Full build run [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127) passed at source commit `2b805789ce7f69506fe290cdad326a917edcbbce`: kernel Image/Image.gz, Tianma + EBBG DTBs, artifact validation and BakaSU preflight all succeeded.
-- BakaSU v1.0.0 is integrated as a pinned submodule at `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; Manual Hook preflight passed and KernelSU objects compiled. Runtime Manager, `su`, SELinux and reboot behavior are not yet tested on device.
-- Shared Novatek driver now has NT11205 and NT36672A match data; duplicate standalone driver was removed. The shared driver compiles. SE14/I2C14 stays disabled pending live pinmux/IRQ/reset/rail evidence; touch operation is not claimed.
-- Compiled-DTB validator checks both panel compatibles, key enabled boot nodes, fixed reserved-memory regions, peripheral firmware handoff markers, LMh nodes, and required built-in config.
-- Latest verified artifact is [17647626258](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127/artifacts/17647626258), named `beryllium-experiment-not-for-flashing`. It is an Image/config/DTB bundle, not a ROM-matched boot.img.
+- Linux 6.12.123 source tree and beryllium experimental build workflow are present on `main`.
+- Full build [51311375253](https://github.com/synarwars/SynThink-6.12/actions/runs/51311375253) passed kernel Image/Image.gz, both Tianma + EBBG DTBs, resolved config checks, compiled-DTB board/display/reserved-memory validation, and BakaSU v1.0.0 preflight.
+- Artifact [17653478139](https://github.com/synarwars/SynThink-6.12/actions/runs/51311375253/artifacts/17653478139) is a validated Image/config/DTB bundle from before appended-DTB generation was added. It is still not a ROM-matched boot.img and not for flashing.
+- BakaSU v1.0.0 is pinned at `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; manual-hook source preflight and KernelSU object compilation pass. Manager detection, `su`, SELinux runtime and reboot remain untested on device.
+- Shared Novatek driver has NT11205 and NT36672A match data; duplicate standalone driver was removed and shared driver compiles. SE14/I2C14 remains disabled pending verified mux/IRQ/reset/rail settings.
+- Qualcomm KGSL candidate passed full Linux 6.12 build, Module.symvers generation, external module compile, MODPOST and .ko link in [51311375306](https://github.com/synarwars/SynThink-6.12/actions/runs/51311375306). This is compile/link only, not a production driver integration or runtime GPU result.
+- Added `scripts/append-beryllium-dtb.py` and wired it into CI in commit `46506243e5971bce71dc6fa7ba9ea17b08588f17`. It generates one-DTB payloads in the observed ROM format: `Image.gz-dtb` (Tianma primary), `Image.gz-dtb-tianma`, and `Image.gz-dtb-ebbg`.
 
-### Latest CI result and correction
-- Full build run [51303993471](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993471) compiled the kernel and produced Image/Image.gz, but the artifact validator failed on the EBBG root compatible. The DTS correctly declares `xiaomi,beryllium-ebbg`; the validator incorrectly required the Tianma root compatible `xiaomi,beryllium` for both panel variants. This was a validator bug, not a compiler failure.
-- KGSL compatibility probe [51303993655](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993655) passed full kernel build, external KGSL MODPOST and .ko link against generated Module.symvers. This is compile/link evidence only; no production KGSL enablement or runtime GPU claim.
-- BakaSU v1.0.0 source preflight passed in run 51303993471.
-- Fixed the validator to check each DTB's own root compatible as well as its panel compatible in commit `1319f2ee52de34504439f06b23f17c0e91df1104`. A fresh full CI run is triggered by this source change; its compiled-DTB assertions remain pending until that run passes.
-- Run 51303993471 uploaded diagnostic artifact [17649683354](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993471/artifacts/17649683354), but it must not be treated as a validated release artifact because the validator failed.
+### Latest CI in progress
+- New full build [51312022597](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022597) is running the appended-DTB assembler and updated artifact validator. Its BakaSU preflight is in progress.
+- New KGSL probe [51312022545](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022545) is running against the same source commit.
+- Do not mark the new appended-DTB CI outputs passed until both runs complete. The preceding baseline full build [51311375253](https://github.com/synarwars/SynThink-6.12/actions/runs/51311375253) and KGSL probe [51311375306](https://github.com/synarwars/SynThink-6.12/actions/runs/51311375306) both passed.
 
 ### Not done / not verified
 - No 6.12 boot image has been packed with the exact working ROM header, ramdisk, cmdline and DTB selection. No flashable ZIP is approved.
@@ -42,7 +41,7 @@ Target: POCO F1 (beryllium), Android ROM with known-good Linux 4.9.337-Chimera b
 README is intentionally untouched. Detailed records continue below as historical checkpoints; newer entries supersede older status statements.
 
 ### BakaSU implementation detail checked
-- The pinned BakaSU Manual Hook build check explicitly looks for hook call sites in kernel/sys.c (setresuid) and fs/exec.c (execveat). Enabling CONFIG_KSU and CONFIG_KSU_MANUAL_HOOK alone is insufficient; these hook points must be added/verified against this exact 6.12 source before the BakaSU build can pass. Do not enable optional auto-hook features without checking their required LSM/config dependencies.
+- The official BakaSU v1.0.0 manual-hook checker now passes on the pinned source in the latest completed full build; KernelSU objects compile. Do not mark root support runtime-complete until Manager detection, `su`, SELinux enforcing, input hooks and reboot behavior are tested on POCO F1.
 
 
 ## 2026-12-23 — artifact validation improvement
