@@ -416,3 +416,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - These changes are committed but NOT YET BUILD-VERIFIED. The next CI run must pass Kconfig resolution, all BakaSU manual/static symbol checks, and full kernel link. If it fails, fix the actual compiler/checker diagnostics before enabling any release.
 - Ramoops correction to 4 MiB was independently validated by successful build run 51232008049 and DTB run 51232008077. No physical boot has been performed; no bootanimation/home-screen claim and no flashable image approval.
 - README untouched.
+
+
+### CI checkout correction for the BakaSU submodule
+- First config/KGSL CI attempt after adding BakaSU wiring failed during Kconfig parsing: the workflows used the default checkout without submodules, so `drivers/kernelsu/Kconfig` was absent in the runner workspace. This is a CI checkout configuration error, not a compiler failure in BakaSU or KGSL.
+- Fixed `.github/workflows/beryllium-config.yml`, `beryllium-dtb.yml`, and `kgsl-compat-probe.yml` to checkout submodules. The main experimental build already checks out submodules and verifies the pinned BakaSU commit and symlink before configuration.
+- Beryllium build run 51232844671: BakaSU source-preflight SUCCESS; full build still running at this update. Wait for its Kconfig/manual-hook checker and final link result.
+- Earlier failed attempts: config audit run 51232790572 and KGSL probe run 51232790620 stopped at `drivers/Kconfig: can't open file drivers/kernelsu/Kconfig`; do not treat those as source compile failures. Rerun with submodules enabled.
+- No README changes; physical boot gate remains unverified.
