@@ -65,3 +65,21 @@ Physical boot acceptance is still open: POCO logo -> bootanimation -> interactiv
 
 ### BakaSU preflight retry result
 The cancelled preflight job was rerun successfully (job `158433147849`) in run [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136). Its report artifact is [17643478420](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136/artifacts/17643478420). This closes the CI preflight cancellation, not runtime root validation.
+
+
+## Peripheral DTS vs config coverage — 2026-12-23
+
+| Path | Beryllium common DTS source state | Kernel/runtime state |
+|---|---|---|
+| UFS host + PHY | Enabled | Explicit built-in config and compiled-DTB assertions passed; device mount still untested |
+| MDSS/DSI + panel | Enabled by common DTS and panel overlay | Explicit built-in config and panel assertions passed; panel handoff untested |
+| GPU/GMU | Enabled | DRM/MSM built-in; KGSL ownership unresolved; no runtime proof |
+| USB controller/PHY | Enabled; peripheral mode | DWC3 gadget built-in config passed; ADB/USB runtime untested |
+| Wi-Fi | Node enabled, regulator supplies described | Driver/firmware/module compatibility with target ROM not proven |
+| Bluetooth | WCN3990 child under UART6 enabled with supplies | Driver/firmware and userspace service compatibility unproven |
+| Audio | WCD9340 codec and sound-card nodes described | Full Q6/LPASS/WCD driver config and firmware matrix not yet audited |
+| Charger/backlight | PMI8998 charger and WLED nodes enabled | Driver/config/runtime behavior not fully validated |
+| ADSP/CDSP/modem/IPA/Venus | Firmware-bearing nodes enabled | Exact firmware availability, secure boot loading and userspace compatibility unproven |
+| Camera | No complete beryllium sensor/module matrix verified in this pass | Open; no speculative enablement |
+
+DTS `status = "okay"` only describes the device tree. It does not prove a matching driver is built, firmware is present, probe succeeds, or Android userspace can use the device. Preserve this distinction in all status reports.
