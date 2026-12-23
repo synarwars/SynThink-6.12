@@ -54,7 +54,7 @@ class BootV1RepackTest(unittest.TestCase):
             ]
             with patch.object(REPACK, "verify_vbmeta", return_value=2), \
                  patch.object(REPACK, "EXPECTED_RAMDISK_SHA256", hashlib.sha256(ramdisk).hexdigest()), \
-                 patch("sys.argv", argv):
+                 patch("sys.argv", argv), contextlib.redirect_stdout(io.StringIO()):
                 REPACK.main()
 
             candidate = output.read_bytes()
