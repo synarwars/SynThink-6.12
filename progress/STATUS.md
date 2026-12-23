@@ -1007,6 +1007,14 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 ## 2026-12-23 — CI fail-closed test expansion
 
 - Run [51315672295](https://github.com/synarwars/SynThink-6.12/actions/runs/51315672295) passed the revised synthetic repacker test. The log now explicitly says vbmeta verification was mocked; it no longer emits a misleading 'AVB signature valid' line. The 5.4 release reference audit again reports NO_MATCH for all three images.
-- Added two negative regression cases: reject a non-Android boot base and reject a file without the AVB0 vbmeta header. They are running in [51316718741](https://github.com/synarwars/SynThink-6.12/actions/runs/51316718741).
+- Added two negative regression cases: reject a non-Android boot base and reject a file without the AVB0 vbmeta header. They passed in [51316718741](https://github.com/synarwars/SynThink-6.12/actions/runs/51316718741): all 3 tests completed successfully. The run's reference audit again found `ramdisk_match=False` for `boot-4.9-gua.img`, `boot-working.img`, and `boot.img`; all three are `NO_MATCH` despite matching header v1/page size/cmdline.
 - Exact live-ROM base and vbmeta were previously inspected locally (see docs/KNOWN-GOOD-4.9.md), and a local candidate was structurally validated; those exact private inputs are not present in current repo releases or CI artifacts, so the CI has not reproduced that exact-base repack. This distinction is retained deliberately.
 - Current build #66 and KGSL #37 remain compile-only evidence. No 6.12 device boot, bootanimation, homescreen, touch, GPU UAPI, or BakaSU runtime pass is recorded.
+
+
+## 2026-12-23 — latest fail-closed audit completed
+
+- [CI run 51316718741](https://github.com/synarwars/SynThink-6.12/actions/runs/51316718741) completed successfully. The repacker regression suite ran 3 tests and passed, including malformed Android boot input and malformed vbmeta rejection.
+- The same run compared all three public SynThink-5.4 release boot images against the captured live-ROM reference. Each had header v1, 4096-byte page and matching cmdline, but a different ramdisk SHA-256; result remains `NO_MATCH`. None is a safe substitute base.
+- Audit artifact: [17654568275](https://github.com/synarwars/SynThink-6.12/actions/runs/51316718741/artifacts/17654568275).
+- No changes were made to README. The next CI engineering focus remains driver/config compatibility and deterministic boot-chain validation; no experimental artifact is approved for flashing. Hardware boot stages (POCO logo, bootanimation, interactive homescreen) remain unverified.
