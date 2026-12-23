@@ -65,3 +65,10 @@ This does not yet integrate the driver. The legacy source includes firmware-upda
 ## 2026-12-23 — probe fetch failure diagnosed and corrected
 
 The first probe run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) failed before header preparation because Git could not fetch the pinned commit as a direct shallow ref (`not our ref`). This was a workflow source-fetch defect, not a compiler/API result. The upstream Chimera `main` branch API confirms that the pin `ac5535a4959e7dd0047d8e9568e028db0fd3b07b` is its current signed branch head. The workflow now fetches the branch into `refs/remotes/origin/main`, verifies the exact SHA, and checks out that fetched ref. A new run is required before reporting compile compatibility.
+
+
+## 2026-12-23 — CI source-fetch failure corrected
+
+- Probe run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) did not compile the driver: the fetch step attempted an unavailable object SHA and exited `not our ref`. The previous empty error count was a reporting defect and is not a successful compile.
+- GitHub's live branch API confirms the Chimera `main` ref at `ac5535a4959e7dd0047d8e9568e028db0fd3b07b`. The workflow now uses the branch ref, verifies the fetched commit against this exact SHA, and the report fails closed if source fetch, header prep, or compilation does not complete and produce object files.
+- Re-run is triggered by the workflow correction. Driver remains unintegrated and disabled until a real compile and hardware validation pass.
