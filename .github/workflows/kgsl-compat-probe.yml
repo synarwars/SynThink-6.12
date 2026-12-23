@@ -29,7 +29,16 @@ jobs:
       - name: Install LLVM and kernel build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 lld-18 llvm-18 bc bison flex libssl-dev libelf-dev
+          sudo apt-get install -y clang-18 lld-18 llvm-18 ccache bc bison flex libssl-dev libelf-dev
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-kgsl-clang18-${{ env.KGSL_SHA }}-${{ hashFiles('arch/arm64/configs/synthink_beryllium*.fragment') }}
+          restore-keys: |
+            ${{ runner.os }}-kgsl-clang18-${{ env.KGSL_SHA }}-
+            ${{ runner.os }}-kgsl-clang18-
 
       - name: Fetch pinned Qualcomm KGSL candidate
         run: |
@@ -46,20 +55,25 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
-          make O=out ARCH=arm64 LLVM=1 defconfig
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          export CCACHE_COMPILERCHECK=content
+          export CCACHE_MAXSIZE=5G
+          mkdir -p "$CCACHE_DIR"
+          make O=out ARCH=arm64 LLVM=1 CC="ccache clang" defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config \
             arch/arm64/configs/synthink_beryllium.fragment \
             arch/arm64/configs/synthink_beryllium_services.fragment
-          make O=out ARCH=arm64 LLVM=1 olddefconfig
+          make O=out ARCH=arm64 LLVM=1 CC="ccache clang" olddefconfig
           grep -q '^CONFIG_ARCH_QCOM=y$' out/.config
           grep -q '^CONFIG_MODULES=y$' out/.config
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" prepare modules_prepare
 
       - name: Build full kernel and generate Module.symvers
         run: |
           set -euo pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 Image modules
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image modules
           test -s out/Module.symvers
           echo "Kernel Module.symvers generated: $(wc -l < out/Module.symvers) exported symbols"
 
@@ -67,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
-          make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 \
+          make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 CC="ccache clang" \
             M="$RUNNER_TEMP/kgsl" \
             TOP="$GITHUB_WORKSPACE" \
             KERNEL_SRC="$GITHUB_WORKSPACE" \
@@ -82,6 +96,10 @@ jobs:
           test -s out/Module.symvers
           file "$RUNNER_TEMP/kgsl/msm_kgsl.o" "$RUNNER_TEMP/kgsl/msm_kgsl.ko" | tee -a kgsl-compat-probe.log
           echo "Full external-module MODPOST and .ko link passed against the generated kernel Module.symvers." | tee -a kgsl-compat-probe.log
+
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
 
       - name: Upload compatibility probe log
         if: always()
