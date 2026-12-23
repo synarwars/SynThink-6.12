@@ -278,3 +278,11 @@ The supplied POCO F1 evidence archive was inspected and its SHA-256 manifest was
 - Local prototype tested against run-62 kernel outputs: Tianma payload 15,609,465 bytes (SHA-256 `087a9d36ab6b6ac660357d61f80917c84b25d174bb2bd25384adf8d7936621e7`); EBBG payload 15,609,441 bytes (SHA-256 `9915207bc4f7733be65be0a48d998a285bb790093abd49cd3f2822fea267d474`).
 - Commit `46506243e5971bce71dc6fa7ba9ea17b08588f17` integrates both variants into CI and makes Tianma the primary `Image.gz-dtb` because prior captured live display evidence identifies NT36672A as the active panel. EBBG remains a separate variant because both DTBs share board ID 69.
 - New full CI [51312022597](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022597) must pass before these outputs are considered validated. The outputs are still not a complete boot.img; no original ramdisk/header/cmdline repack or AVB acceptance has been established.
+
+
+## 2026-12-23 — boot-header-v1 repack candidate
+
+- CI artifact [17654406287](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022597/artifacts/17654406287) passed appended-FDT build validation. Primary Tianma payload SHA-256: `a142e4acb2585b523b50c356bd1a1303324f67d6c76076c51a40d8f468d97d49`; EBBG alternate: `cb23c6fff790bed913cc3fba52e5882982705e79e3939963236e03b24fc3d435`.
+- SynThink-5.4 release boot images were audited in CI run [51312452610](https://github.com/synarwars/SynThink-6.12/actions/runs/51312452610). None has the exact captured live-ROM ramdisk hash, so none is reused.
+- Added `tools/bootchain/repack-boot-v1.py`, which requires the exact captured ramdisk and cmdline, checks the v1 header and 64 MiB partition, verifies the supplied vbmeta's internal hash/RSA4096 signature and signed VERIFICATION_DISABLED flag, then updates only the kernel payload size and boot image ID while preserving the original ramdisk/header/cmdline/load addresses. It does not modify vbmeta.
+- Local repack against the supplied exact boot.img and CI Tianma payload passed structural checks. Candidate SHA-256: `3997d41dbbf042616599b382cec6a1ce2c87102754d16b87465b919c7985ae1c`. This is not proof of hardware boot; physical logo/bootanimation/homescreen remains untested.
