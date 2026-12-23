@@ -12,6 +12,7 @@ on:
       - 'drivers/Kconfig'
       - 'drivers/Makefile'
       - 'drivers/input/input.c'
+      - 'drivers/input/touchscreen/**'
       - '.gitmodules'
       - 'KernelSU'
       - 'include/**'
