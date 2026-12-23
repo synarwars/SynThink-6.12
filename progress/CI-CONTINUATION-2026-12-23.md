@@ -66,3 +66,29 @@ README was not modified. This file records CI evidence and remaining work only.
 - Current production blockers remain: no dedicated verified beryllium baseline defconfig; service overlay remains experimental; GPU DRM/KGSL runtime ownership/UAPI not verified; vendor FT8719 and NT36xxx drivers not integrated; BakaSU root is compile/preflight-only; no physical boot log proving POCO logo -> Android bootanimation -> interactive homescreen.
 - Safety decision: keep generated images labelled experimental/not-for-flashing. Do not claim a boot fix from CI-only evidence. Next code work should establish a ROM-compatible baseline and expand fail-closed config/DTB gates across storage, security, power/thermal, USB, network, audio, camera and sensors before any release packaging.
 - README unchanged.
+
+
+## Whole-system boot-path audit — run #79 and source review
+
+- Run 51363175708 (run #79), commit 0dde922ad442cdb591eb547f83e5bd78b309b62c, completed SUCCESS. Both `build` and `bakasu-source-preflight` passed. Build artifact 17674518912 is still explicitly `beryllium-experiment-not-for-flashing`; the successful CI result is compile/structural evidence only.
+- The audit scope is broader than display. Reviewed the ARM64 baseline config, device fragment, services overlay and beryllium common DTS for boot/storage, CPU/thermal, power/regulators, USB, network, Bluetooth, audio, camera/video and modem/IPA paths.
+
+### Findings outside display
+
+- **Boot/storage/security:** UFS host/platform/QCOM, ext4/F2FS, fscrypt/inline crypto, Binder, SELinux and ramoops/pstore are selected in the device fragment. The build verifies selected config and compile output, but not the actual ROM fstab, encryption key handoff, firmware availability or mount success.
+- **CPU/thermal/power:** CPU frequency framework and energy model are inherited from the generic ARM64 defconfig; TSENS is enabled in the device fragment. QCOM LMH is explicitly built-in in the device fragment. Still missing is a beryllium-specific resolved-config/runtime check for CPUFreq policy and OPP tables, cpuidle, cooling-device registration, thermal trips and charger/battery telemetry. Do not add speculative frequency/voltage overclocks before these are verified.
+- **USB:** DWC3 QCOM wrapper and configfs gadget functions are selected built-in in the device fragment. USB PHY/role-switch/OTG and actual ADB enumeration still require validation against the booted ROM and cable/host behavior.
+- **Wi-Fi/Bluetooth:** Generic defconfig currently leaves CFG80211, MAC80211, ATH10K/SNOC and BT_QCOMSMD as modules. The current workflow builds Image/Image.gz/DTBs, not a complete installable module set. The common DTS enables WLAN and describes WCN3990 Bluetooth supplies, but that alone does not prove firmware, module loading, calibration/NVRAM or radio operation. These remain open; do not mark wireless complete.
+- **Audio:** SDM845 ASoC card is a module in the generic defconfig and the build does not package modules. WCD9340 and sound-card DTS nodes exist, but codec/LPASS/ADSP firmware, module load and playback/capture remain unverified.
+- **Camera/video/modem/IPA:** QCOM CAMSS, Venus and IPA are module-configured in the generic defconfig; no module package/runtime validation is part of the current workflow. Modem/ADSP/CDSP/IPA DTS firmware names are declared but the kernel CI does not confirm that matching firmware files exist in the target ROM or that remote processors boot.
+- **Charging:** PMI8998 charger node is enabled in DTS, but battery/charger driver binding, power-supply registration, charging current and thermal safety are not tested by compile CI.
+- **Touch:** FT8719 and NT36xxx compile probes remain isolated compile-only tests; neither port is production-integrated or proven on device.
+
+### Required work before a bootable release
+
+1. Establish a matching beryllium ROM baseline for module policy and firmware inventory, then build/package every required module (or deliberately select built-in only where dependencies and size permit). Current CI does not produce a complete module installation payload.
+2. Add resolved-config gates for SDM845 CPUFreq/OPP/cpuidle, thermal/cooling, regulator/power-supply, USB PHY/role, WLAN/BT, audio/LPASS, camera/ISP, Venus, IPA and remoteproc dependencies. A symbol being present in generic defconfig is not enough; it must survive `olddefconfig` for this device.
+3. Validate all DTB references and firmware names against the exact ROM firmware inventory; retain separate Tianma and EBBG panel variants and avoid guessed GPIO/rail changes.
+4. Run device tests with pstore/serial/logcat evidence for each milestone: kernel handoff, storage + init, POCO logo, Android bootanimation, then interactive homescreen. Only the last milestone plus working touch and stable services qualifies as boot success.
+
+**Release gate remains closed:** there is no physical device evidence for bootanimation or homescreen, and the current experimental artifact must not be flashed as a release. No README changes.
