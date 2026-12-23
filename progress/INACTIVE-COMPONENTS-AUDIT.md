@@ -90,3 +90,13 @@ DTS `status = "okay"` only describes the device tree. It does not prove a matchi
 The artifact validator now checks that both compiled beryllium DTBs retain board DTS declarations for WCN3990 Bluetooth, SDM845 sound-card, ADSP/CDSP, modem, IPA, Venus and Adreno 630 ZAP firmware handoff. This is not firmware-presence or runtime evidence. The full build run [51289080200](https://github.com/synarwars/SynThink-6.12/actions/runs/51289080200) is pending at checkout/build; the extension is not marked passed until CI completes.
 
 Do not enable unrelated drivers or claim these peripheral paths functional solely from DTB declarations. ROM vendor firmware and userspace compatibility remain open. Camera sensor mapping, NT36672 port, SE14 live pinmux, GPU ownership and hardware boot remain unresolved.
+
+
+
+## 2026-12-23 — refreshed implementation state
+
+- BakaSU v1.0.0 is no longer merely a future plan: the pinned submodule is wired into the kernel tree, `CONFIG_KSU=y` and Manual Hook are selected in the beryllium fragment, all nine manual-hook markers passed preflight, and the full build compiled `drivers/kernelsu` successfully in run [51290492811](https://github.com/synarwars/SynThink-6.12/actions/runs/51290492811). Runtime Manager/root verification remains pending.
+- A minimal NT36672-family driver is present and its first version compiled in the same run. A post-build source review corrected its I2C slave addressing to use the client address 0x62; this correction is awaiting a fresh CI build. SE14 remains disabled and no touch operation is claimed.
+- The compiled-DTB checks and source declarations do not prove firmware presence, driver probe, vendor service compatibility or peripheral operation.
+- Still open: exact boot image/ramdisk/cmdline/DTB handoff; live SE14 mux/IRQ/reset/rails and NT36672 trim/firmware verification; DRM/MSM vs KGSL ownership; camera sensor/module matrix; Wi-Fi/Bluetooth/audio/modem/IPA/Venus firmware + userspace matrix; USB host/OTG; charging; runtime thermal/stutter and cold-boot tests.
+- Hardware release gate remains POCO logo -> Android bootanimation -> interactive homescreen, then repeated cold boots. No current artifact is approved for flashing.
