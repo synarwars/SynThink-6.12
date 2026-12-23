@@ -95,3 +95,19 @@ The first triggered main experimental build was cancelled by a subsequent valida
 ## 2026-12-23 — validator path correction
 
 The first full experimental build on the stricter validator revision successfully linked the kernel and generated Image/Image.gz, but validation stopped because the script looked for the in-tree dtc path. This workflow builds out-of-tree, so the generated tool is at `out/scripts/dtc/dtc`. Corrected the validator accordingly in commit `cf6c7a80a0a2d9681b241a718dcfc634c2f0e22d`. ccache reported 99.79% hits for 4,738 cacheable calls. Awaiting a new CI run to validate the compiled DTB node checks.
+
+
+## 2026-12-23 — strict DTB validator passed in main CI
+
+- Main build run [51281459624](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624) passed at commit `cf6c7a80a0a2d9681b241a718dcfc634c2f0e22d`. The validator now finds the out-of-tree host compiler at `out/scripts/dtc/dtc` and successfully decodes/validates the compiled Tianma and EBBG DTBs.
+- Image, Image.gz and both DTBs were generated and the artifact [17640721743](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624/artifacts/17640721743) was uploaded. Image SHA256: `2d7d1f7b63d52f81802deb7886a7649746ae3fb6df2d9bcc49cb5c6102d99434`.
+- This closes the static compiled-DTB validation failure only. It does not verify bootloader DTB selection, display handoff, Android init, bootanimation or homescreen.
+- The artifact is not a boot.img and is not approved for flashing. The acceptance checklist below remains open until a physical boot attempt provides evidence at each stage.
+- KGSL compile/link probe [51281459643](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459643) passed its external module MODPOST/link checks, but GPU ownership and runtime are still unresolved.
+- BakaSU objects compile in the main build, but its preflight marker for the post-exec hook needs correction against the pinned v1.0.0 API before integration can be called fully validated.
+
+### Hardware acceptance remains open
+- [ ] Verified ROM-matched boot image, ramdisk, command line and Tianma DTB arrangement with a recovery/rollback path.
+- [ ] POCO logo proceeds to Android bootanimation.
+- [ ] Android reaches interactive homescreen; display and touch remain stable.
+- [ ] Repeat cold boots and inspect pstore/logcat for panic, watchdog and probe failures.
