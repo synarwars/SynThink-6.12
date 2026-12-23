@@ -563,3 +563,27 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - KGSL candidate's successful external `.ko` build is recorded, but production integration remains deliberately blocked until driver ownership and KMS component architecture are resolved. No GPU DT or production config changed in this audit.
 - Audit identifies current OPP ceiling as 710 MHz; no 800+ MHz OPP/overclock was added. Voltage, binning, thermal and sustained-load evidence is absent, so raising the table would be unsafe.
 - Remaining: NVT NT36xxx port; actual ROM graphics stack confirmation; KGSL/DRM ownership architecture; ROM-matched boot packaging; physical boot evidence. POCO logo -> bootanimation -> homescreen remains unverified. README untouched.
+
+
+## 2026-12-23 — continuation checkpoint after Adreno ownership audit
+
+### Verified repository state
+- Active branch remains `main`; current HEAD at this checkpoint: `b4248064b1d543cc5791d54eafbd7c29c3bc99a6`.
+- The latest completed strict KGSL compatibility run remains SUCCESS: [51250191909](https://github.com/synarwars/SynThink-6.12/actions/runs/51250191909). It built the full kernel, generated non-empty `Module.symvers`, passed external KGSL MODPOST and linked `msm_kgsl.ko`. This is compile/link evidence only.
+- A subsequent KGSL probe [51257470915](https://github.com/synarwars/SynThink-6.12/actions/runs/51257470915) was observed IN_PROGRESS at checkpoint: checkout, dependency installation, pinned KGSL fetch and kernel header preparation had passed; full kernel build was still running. Do not mark it successful until its final conclusion is checked.
+- The latest ownership audit is committed in `progress/GPU-DRIVER-OWNERSHIP-AUDIT.md`. Both DRM/MSM and the pinned KGSL platform driver match the generic `qcom,adreno` compatible used by the SDM845 GPU node. Production KGSL enablement remains blocked until a single-owner architecture is proven.
+- The minimal Novatek NT36xxx driver remains an audit-only item. The legacy source is not yet ported; I2C14 and the touch node remain disabled pending live-FDT/pinctrl/IRQ/regulator validation. Do not enable the unrelated NT11205 driver as a substitute.
+- The beryllium fragments are still marked preliminary/experimental. BakaSU v1.0.0 compile evidence and its runtime Manager/root test must be tracked separately; do not treat an external source preflight as proof of device root.
+
+### Work still required — ordered by boot risk
+1. Resolve the GPU stack ownership against the ROM's actual KGSL UAPI/vendor EGL/HWC expectations; keep the production DT and config unchanged until there is a safe single owner.
+2. Complete the boot-critical hardware configuration and vendor ABI audit, especially UFS/ICE, Qualcomm interconnect/clock/power, display handoff and memory reservations.
+3. Port a minimal NT36xxx input path for Linux 6.12 (I2C, regulators/reset, IRQ, multitouch, PM) as a separately compiled unit; leave firmware-update and legacy diagnostics out of first bring-up.
+4. Validate the generated Tianma DTB against the working MP v2.1 FDT and assemble a test boot image only with the exact ROM ramdisk/header/cmdline and a recovery path.
+5. Perform physical cold-boot tests and collect pstore/serial/logcat. Acceptance is POCO logo -> bootanimation -> interactive homescreen with stable display/touch; CI cannot establish this.
+
+### Release/flash gate
+- No current CI artifact is approved for flashing.
+- Do not raise the GPU OPP ceiling above the known 710 MHz table without electrical/thermal validation.
+- Do not enable KGSL and DRM on the same platform device, and do not enable the NVT node before live-FDT validation.
+- README was not modified.
