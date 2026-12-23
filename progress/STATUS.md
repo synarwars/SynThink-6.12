@@ -52,3 +52,6 @@ Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md
 - The workflow now builds both `Image` and `Image.gz`; validator checks that `Image.gz` is a valid gzip stream and decompresses byte-for-byte to `Image`.
 - Validator checks every positive setting in both beryllium config fragments against the resolved `.config`, requires EBBG and Tianma DTBs, and records SHA-256 hashes in the manifest.
 - This improves build artifact integrity only. It does not create a boot.img, prove DTB/DTBO compatibility, integrate BakaSU, or establish a real device boot.
+
+- Added `docs/BAKASU-6.12-INTEGRATION.md` with source-specific hook locations, Linux 6.12 constraints (manual setresuid and sys_read hooks), KALLSYMS_ALL first-pass requirement, non-GKI SUSFS caution, and explicit compile/device acceptance gates. BakaSU remains unintegrated until the exact reboot syscall and remaining hook signatures are safely patched and its checker/build pass.
+- Current artifact-validation workflow run: 51205759111 (status checked separately; do not treat queued/in-progress as passed).
