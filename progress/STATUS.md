@@ -87,3 +87,10 @@ Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md
 1. Complete exact v1.0.0 manual-hook API mapping and add BakaSU in an isolated build path.
 2. Make the device config complete without disabling required Qualcomm services; compare vendor ABI and DTB/DTBO/reserved-memory with the working 4.9 setup.
 3. Only then assemble a matching boot image and test on hardware with pstore/serial/logcat evidence at each boot stage.
+
+
+### Documentation sync after review
+- Corrected BakaSU tracking in `docs/BAKASU-6.12-INTEGRATION.md` to the user's selected immutable release pin (v1.0.0, `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`). Commit `9c8501d`.
+- Updated `docs/PORT-STATUS.md` and `docs/BOOT-VALIDATION.md` with the successful CI run, cold-cache statistics, corrected BakaSU pin, and explicit boot gates. Commits `db0582d` and `5c8bcc5`.
+- No README was changed.
+- Latest actual repository HEAD must be rechecked after this progress write; current work still does not claim BakaSU integration or a successful physical boot.
