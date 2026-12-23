@@ -2,46 +2,41 @@
 
 Last checked: 2026-12-23 (UTC)
 Repository: https://github.com/synarwars/SynThink-6.12
-Current branch: main
-Current HEAD before this status correction: 8f33c4ee73f2ac9ae3aefa6054b8685bc0f10a96
-Target: POCO F1 (beryllium), Android ROM using the user's known-good Linux 4.9.337-Chimera boot environment.
+Branch: `main` only
+Target: POCO F1 (beryllium), Android ROM with known-good Linux 4.9.337-Chimera boot environment.
 
-## Done and verified
-- Linux 6.12.123 source tree is present.
-- Upstream ARM64 LLVM baseline build passed (Actions run 51183580924); not a beryllium boot test.
-- Beryllium experimental Image and both panel DTBs compiled successfully (Actions run 51199723567, source commit 092237dfae8adfa22fb34e57c4410a49072cb1f2).
-- Image SHA-256: c3c07c595c8969168ace73101d586576a67077014619674095beaa296b24e8a1.
-- EBBG DTB SHA-256: cb1d936f525e46e5639a87efe9e0d67885347c1d25918608be1d636e7ccf3588.
-- Tianma DTB SHA-256: 4cb86f2687824529280a98c14cc34fd00c5082fc5c33a99768be5bdcbcc02d7c.
-- Build artifact (Image, .config, manifest, EBBG/Tianma DTBs): https://github.com/synarwars/SynThink-6.12/actions/runs/51199723567/artifacts/17609425859
-- User-supplied 4.9 reference boot image/ramdisk facts and physical system/vendor/cust mount behavior are documented in docs/KNOWN-GOOD-4.9.md. The image itself and private device data are not committed.
-- Both panel DTB variants exist in the upstream tree and were built; actual panel operation remains untested.
+## Current authoritative status — supersedes older notes below
 
-## Not done / not verified
-- No valid flashable boot.img or AnyKernel ZIP has been approved.
-- No hardware boot pass: POCO logo -> bootanimation -> interactive homescreen is still untested. Static POCO logo hang is not ruled out.
-- DTBO partition is zero-filled; bootloader handoff selection remains unverified. The matching MP v2.1 FDT candidate, active Tianma display and ramoops/ramdump reservations have been identified and ported into 6.12; compiled-DTB and runtime registration checks remain pending.
-- Device config/vendor ABI, first-stage init, storage, display, touch, GPU, audio, camera, Wi-Fi/modem, USB, charging, thermal and suspend require validation.
-- BakaSU is not yet integrated. No CONFIG_KSU build, Manual Hook patch validation, Manager install or root test has been completed.
-- Stutter/smoothness has not been measured on-device.
+### Completed in source and CI
+- Linux 6.12.123 source tree and beryllium experimental build workflow are present.
+- Full build run [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127) passed at source commit `2b805789ce7f69506fe290cdad326a917edcbbce`: kernel Image/Image.gz, Tianma + EBBG DTBs, artifact validation and BakaSU preflight all succeeded.
+- BakaSU v1.0.0 is integrated as a pinned submodule at `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; Manual Hook preflight passed and KernelSU objects compiled. Runtime Manager, `su`, SELinux and reboot behavior are not yet tested on device.
+- Shared Novatek driver now has NT11205 and NT36672A match data; duplicate standalone driver was removed. The shared driver compiles. SE14/I2C14 stays disabled pending live pinmux/IRQ/reset/rail evidence; touch operation is not claimed.
+- Compiled-DTB validator checks both panel compatibles, key enabled boot nodes, fixed reserved-memory regions, peripheral firmware handoff markers, LMh nodes, and required built-in config.
+- Latest verified artifact is [17647626258](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127/artifacts/17647626258), named `beryllium-experiment-not-for-flashing`. It is an Image/config/DTB bundle, not a ROM-matched boot.img.
 
-## BakaSU plan
-- Use the user's explicitly selected official BakaSU release v1.0.0, exact tag target 5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac. Do not use floating main or the previously considered ed005f8... pin.
-- For this non-GKI kernel, use Manual Hook; do not enable Tracepoint Syscall Redirect as the default hook mode.
-- Integrate in a separate test build after the baseline device config is stable; verify compile, boot, Manager detection and su on device before declaring support.
+### Current CI in progress
+- Added stronger fail-closed checks for beryllium board/MSM IDs and display panel power/reset/DSI handoff in `scripts/validate-beryllium-artifacts.py`.
+- New full build run [51303993471](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993471) and config audit run [51303993655](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993655) were queued from commit `1406cb0ea166e1a227e26bff48eaf77da994c1d0`. Do not mark the new assertions passed until the full build run finishes successfully.
 
-## Immediate next steps
-1. Compare known-good boot image header/ramdisk/fstab/cmdline and live DT/DTBO with the EBBG/Tianma 6.12 outputs.
-2. Complete and validate the real beryllium config with required Qualcomm services; diagnostic config is not production.
-3. Build a correctly matched boot image only after boot chain/DTB/DTBO comparison.
-4. Hardware test with serial/pstore/logcat capture; record each gate separately: POCO logo, bootanimation, homescreen, stable operation.
-5. Add BakaSU Manual Hook in an isolated build and verify Manager/root separately.
+### Not done / not verified
+- No 6.12 boot image has been packed with the exact working ROM header, ramdisk, cmdline and DTB selection. No flashable ZIP is approved.
+- No hardware evidence yet for POCO logo -> Android bootanimation -> interactive homescreen. A green CI run cannot prove this.
+- GPU ownership is unresolved: DRM/MSM and KGSL both match the GPU compatible; production KGSL remains disabled until a single-owner design and Android KGSL UAPI compatibility are proven.
+- Touchscreen DT activation remains gated on live SE14 mux, IRQ trigger, reset polarity, rails and controller firmware/chip identity.
+- Wi-Fi, Bluetooth, audio, modem, IPA, Venus/video, camera sensor/module mapping, USB host/OTG, charger, suspend and runtime thermal behavior need ROM/vendor/device verification.
+- No measured scroll/frame-pacing baseline exists; no OC or performance tweak should be applied before stable boot and thermal/frequency measurements.
+- Preserve current known-good boot/recovery path. Experimental artifacts must not be flashed as a finished kernel.
 
-## Safety / release gate
-Do not flash the current experimental artifact as a finished kernel. Compilation and DTB generation do not prove bootability. A release requires a successful hardware boot to homescreen and recovery/rollback readiness.
+### Immediate engineering order
+1. Complete current CI validation and fix any failing board/display assertions before changing device configuration.
+2. Resolve GPU driver ownership using the target ROM's actual KGSL UAPI and graphics userspace.
+3. Compare exact ROM boot image header, ramdisk/fstab, cmdline, DTB/DTBO and memory map; build a test boot image only after the source backup and rollback route are available.
+4. Verify firmware/module/userspace coverage for each peripheral without enabling speculative drivers.
+5. Perform controlled hardware boot tests with pstore/serial/logcat and record each stage independently.
+6. Only after stable homescreen boot, measure scrolling stutter, CPU/GPU behavior and thermal limits before tuning.
 
-Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md.
-
+README is intentionally untouched. Detailed records continue below as historical checkpoints; newer entries supersede older status statements.
 
 ### BakaSU implementation detail checked
 - The pinned BakaSU Manual Hook build check explicitly looks for hook call sites in kernel/sys.c (setresuid) and fs/exec.c (execveat). Enabling CONFIG_KSU and CONFIG_KSU_MANUAL_HOOK alone is insufficient; these hook points must be added/verified against this exact 6.12 source before the BakaSU build can pass. Do not enable optional auto-hook features without checking their required LSM/config dependencies.
