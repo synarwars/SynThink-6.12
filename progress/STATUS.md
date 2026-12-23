@@ -627,3 +627,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - No source/runtime conclusion changes: KGSL still is not production-bound; the DRM/KGSL single-owner conflict remains unresolved. The successful external module link does not prove /dev/kgsl, EGL/Vulkan, SurfaceFlinger or bootanimation.
 - Still pending: production beryllium config and vendor ABI/boot-critical service audit; safe GPU ownership; minimal NT36xxx port with live-FDT validation; ROM-matched boot image/ramdisk/DTB packaging; actual cold-boot evidence through POCO logo, bootanimation and interactive homescreen. No flashable artifact approved.
 - README untouched; no unvalidated GPU DT binding, touchscreen enablement or overclock introduced.
+
+ 
+## 2026-12-23 — compiled-DTB boot gate added
+
+- Audited the actual beryllium Tianma/EBBG DTS overlay and resolved config. The board overlays enable their respective panel nodes; the common tree enables MDSS/DSI, UFS host/PHY and the Adreno GPU/GMU. The shared SE14 I2C controller remains disabled intentionally because its pinmux, rails, IRQ and reset polarity have not been validated against live FDT.
+- Extended `scripts/validate-beryllium-artifacts.py` to decode both compiled DTBs using the kernel-built `scripts/dtc/dtc` and fail closed unless UFS host/PHY, MDSS, DSI, panel, GPU and GMU nodes are enabled; verify Tianma/EBBG panel compatibles; keep SE14 I2C disabled; and require boot-critical UFS/QMP/GENI/DRM/panel drivers built-in in resolved Kconfig. It also rejects KGSL being enabled alongside the current DRM/MSM ownership.
+- Commits: initial gate `4a89edd428c64b387674dff160a94ea7332f6bc6`; regex/decoder validation correction `e8991b6048666107125c73b27b3c92895f04fe1b`. CI triggered by the initial commit: KGSL probe [51280775027](https://github.com/synarwars/SynThink-6.12/actions/runs/51280775027) started; the main experimental build [51280774966](https://github.com/synarwars/SynThink-6.12/actions/runs/51280774966) was cancelled by the subsequent push and must be rerun against the final validator revision.
+- The new checks are static DTB/config gates, not proof of runtime display or boot. The shared GPU driver ownership issue remains open; the checks intentionally do not claim GPU runtime readiness.
+- Pending: verify final validator CI; resolve GPU DRM/KGSL ownership; validate SE14 live FDT and port NT36xxx; audit full vendor boot ABI/ramdisk/boot header; perform actual cold boot through bootanimation and interactive homescreen. No flashable image approved; README untouched.
