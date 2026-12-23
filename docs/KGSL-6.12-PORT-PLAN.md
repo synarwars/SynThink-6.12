@@ -127,3 +127,12 @@ Actions run [51228462195](https://github.com/synarwars/SynThink-6.12/actions/run
 Corrected `.github/workflows/kgsl-compat-probe.yml` (commit `ab26809f0569f985bc3d5f9449a4edcec55ee3b0`) to target `msm_kgsl.o` directly. This validates source compilation and composite-object linking without pretending that external-module MODPOST is meaningful in a header-only prepared tree. A future full `.ko`/MODPOST test must use a completed kernel build and its matching `Module.symvers`.
 
 Current state: KGSL compile/link object succeeded in the previous run; corrected compile-only probe is queued by the workflow change. Final module linkage, integration into the kernel tree, GPU DT binding, secure firmware capability, runtime KGSL/UAPI, EGL/Vulkan, SurfaceFlinger, bootanimation and homescreen are still NOT VERIFIED.
+
+
+## 2026-12-23 — KGSL composite compile/link probe passed
+
+The corrected compatibility probe [51229865190](https://github.com/synarwars/SynThink-6.12/actions/runs/51229865190) completed SUCCESS. It prepared the Linux 6.12 headers, compiled the pinned Qualcomm KGSL candidate source files, and linked `msm_kgsl.o` as an AArch64 ELF relocatable object. The log reports one non-fatal unused-function warning in `kgsl_pwrctrl.h`; no source compile or composite-link error occurred. Artifact: [17620061010](https://github.com/synarwars/SynThink-6.12/actions/runs/51229865190/artifacts/17620061010).
+
+This is a meaningful source-compatibility milestone after the SCM aperture API backport, but it is not a completed module build: the probe deliberately stops before MODPOST because its `modules_prepare`-only tree has no `Module.symvers`. The Linux 6.12 Kbuild documentation states that `modules_prepare` does not generate this file and MODPOST reads it to resolve kernel exports (https://docs.kernel.org/6.12/kbuild/modules.html).
+
+Next KGSL gate: run a full beryllium kernel build, retain its matching `Module.symvers`, then validate KGSL through a real MODPOST/final module link or move it into the kernel tree for an integrated build. After that, audit KGSL A630 DT resources, secure firmware command availability, and ensure the DRM/MSM driver cannot bind the same GPU node concurrently. No runtime or userspace validation has occurred.
