@@ -115,3 +115,5 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Re-audited the pinned v1.0.0 checker against Linux 6.12 source. The manual setresuid and sys_read hooks are mandatory because automatic LSM hooks are unsupported at >=6.8. The exec hook must use execveat + post_execve_common names. No hook implementation has been merged yet.
 - Still open: complete BakaSU source integration and all required manual hooks; CONFIG_KSU-enabled compile; KSU Manager/root-shell test; production beryllium config; live DT/DTBO/reserved-memory and display-handoff match; boot image/ramdisk compatibility; actual POCO logo -> bootanimation -> interactive homescreen hardware test; peripheral/stability/stutter measurements.
 - No README changes. No flashable package is approved. Do not report boot success without device evidence.
+
+- CI workflow review found and corrected a report-formatting escape in the new preflight step (commit 5a8db725fb72e655971719402e4ee37ce3ce89c1). A fresh main-branch CI run is expected; inspect its report artifact and final conclusion before treating this audit as validated.
