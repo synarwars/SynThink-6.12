@@ -228,3 +228,8 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - `fstab.qcom` uses ext4 `first_stage_mount` for `system`, `cust`→`system_ext`, and `vendor`; kernel command line uses `androidboot.boot_devices=soc/1d84000.ufshc`.
 - This confirms why UFS host + Qualcomm UFS hooks + QMP PHY must be built-in for the first-stage root path. The latest config now requests all three as built-in; verify resolved config and actual Image build.
 - The touchscreen bus at `/soc/i2c@a98000` is QCOM GENI I2C; GENI SE/I2C GENI are now built-in. Missing vendor NT36xxx/FTS drivers remain the input blocker.
+
+
+### USB/ADB evidence path
+- The generic ARM64 defconfig had `CONFIG_USB_CONFIGFS=m`; the supplied ramdisk has no kernel module tree. This risks losing Android's FunctionFS/ADB path and makes early boot diagnostics harder.
+- Added `CONFIG_USB_DWC3_QCOM=y`, `CONFIG_USB_CONFIGFS=y`, and `CONFIG_USB_CONFIGFS_F_FS=y` to keep the QCOM DWC3 peripheral wrapper and FunctionFS built-in for ADB/evidence collection. The config audit/build must verify the resolved values.
