@@ -63,3 +63,9 @@ A successful compile is not evidence of root operation or device bootability.
 - Current source audit on main: setresuid, sys_read, execveat/post_execve_common, faccessat, stat/return hooks, and reboot hooks have not been added yet. Keep CONFIG_KSU disabled until the full patch is implemented and the pinned checker passes.
 - The exact reboot syscall entry is available in kernel/reboot.c; the reboot hook must be wired to that syscall, not restart/poweroff helpers.
 - Do not package or flash a boot image until the known-good ROM boot header/ramdisk/DTB/DTBO and first-stage mount behavior are matched.
+
+
+## Input hook and build-trigger audit — 2026-12-23
+- The pinned BakaSU v1.0.0 checker also requires `ksu_handle_input_handle_event` in `drivers/input/input.c` unless BakaSU's automatic input-handler hook is explicitly enabled. The main preflight now checks this marker.
+- Main CI path filters now include kernel, fs, input, include, and Qualcomm beryllium DTS source changes so future hook and device-tree commits trigger validation.
+- The current main source does not yet contain the input hook or the other mandatory manual hooks. This is a blocker, not a successful integration.
