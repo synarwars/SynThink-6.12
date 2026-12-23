@@ -78,3 +78,17 @@ The current 6.12 tree instead uses the upstream DRM/MSM Adreno binding (`qcom,ad
 - KGSL integration in SynThink-6.12: NOT DONE.
 - 6.12 device-node/UAPI/GL/Vulkan/SurfaceFlinger tests: NOT DONE.
 - Bootanimation and interactive homescreen: NOT VERIFIED.
+
+
+## 2026-12-23 — Linux 6.12 compatibility probe result
+
+The first isolated compile against the pinned Qualcomm candidate ran as Actions workflow [51227445946](https://github.com/synarwars/SynThink-6.12/actions/runs/51227445946). Source pin verification and Linux 6.12 header preparation passed; module compilation stopped in `kgsl_iommu.o` because the candidate calls two SCM functions absent from the standard Linux 6.12 SCM header:
+
+- `qcom_scm_set_gpu_smmu_aperture()`
+- `qcom_scm_set_gpu_smmu_aperture_is_available()`
+
+The candidate's source has a conditional path: the standard SCM aperture API is selected for Linux >= 6.13 or when `CONFIG_QCOM_SCM_ADDON` is not defined; otherwise it calls the Qualcomm add-on API `qcom_scm_kgsl_set_smmu_aperture()`. The present 6.12 tree does not supply the first pair, and the isolated build has not yet supplied/validated the add-on implementation.
+
+This failure identifies a concrete integration dependency. It is not acceptable to add dummy prototypes, return success without programming the secure SMMU aperture, or enable the add-on branch without its actual SCM implementation. The next port step is to inspect and validate the matching SCM add-on source/API, or backport the real upstream SCM aperture support with its availability check. Only then rerun the compile probe.
+
+Current state: Qualcomm KGSL candidate pinned; initial 6.12 compile probe FAILED at SCM interface; KGSL integration remains NOT DONE; GPU hardware and proprietary userspace validation remain NOT DONE; bootanimation and homescreen remain NOT VERIFIED.
