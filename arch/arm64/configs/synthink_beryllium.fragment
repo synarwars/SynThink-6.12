@@ -35,8 +35,8 @@ CONFIG_DRM_PANEL_EBBG_FT8719=y
 CONFIG_GPIOLIB=y
 CONFIG_BACKLIGHT_CLASS_DEVICE=y
 CONFIG_DRM_PANEL_NOVATEK_NT36672A=y
-# Keep the shared Novatek driver built in; NT36672A binding stays gated on live SE14 validation.
-CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y
+# Do not enable upstream novatek-nvt-ts: it targets NT11205, not beryllium NT36xxx.
+# The vendor NT36xxx and FocalTech FT8719 ports are not yet present.
 CONFIG_QCOM_GENI_SE=y
 CONFIG_I2C_QCOM_GENI=y
 CONFIG_I2C_QUP=y
