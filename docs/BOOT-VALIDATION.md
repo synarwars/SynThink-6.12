@@ -329,3 +329,8 @@ Run [51315672295](https://github.com/synarwars/SynThink-6.12/actions/runs/513156
 - Public SynThink-5.4 reference audit artifact [17654568275](https://github.com/synarwars/SynThink-6.12/actions/runs/51316718741/artifacts/17654568275) reports `NO_MATCH` for all three release images because their ramdisk SHA-256 differs from the captured working ROM. Matching cmdline/header fields do not override this mismatch.
 - No hardware test has established POCO logo -> bootanimation -> interactive homescreen. Continue treating all generated kernel/DTB artifacts as experimental and not for flashing.
 - README intentionally untouched; progress is recorded in `progress/STATUS.md` and this validation document.
+
+
+## 2026-12-23 — first-stage config regression gate
+
+The experimental artifact validator now fails closed if Kconfig drops built-in first-stage dependencies: initrd/devtmpfs, ext4 and F2FS security, fscrypt and UFS inline crypto, AES/XTS/CTS/HMAC/SHA512, Binder/BinderFS, SELinux, and pstore. These checks cover kernel-side prerequisites visible from the captured ROM fstab and legacy ramdisk; they do not prove that the installed vendor firmware, key provisioning, encryption metadata, or Android init can mount userdata successfully. The change is in commit [510c4e8](https://github.com/synarwars/SynThink-6.12/commit/510c4e8b36c27991edd65872092d0a8a5c991090). CI [51317834413](https://github.com/synarwars/SynThink-6.12/actions/runs/51317834413) is still running; treat the new assertions as pending until it completes.
