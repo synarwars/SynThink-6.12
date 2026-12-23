@@ -34,7 +34,7 @@ jobs:
       - name: Install LLVM and kernel build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 lld-18 llvm-18 bc bison flex libssl-dev libelf-dev
+          sudo apt-get install -y clang-18 lld-18 llvm-18 ccache bc bison flex libssl-dev libelf-dev
       - name: Fetch pinned beryllium FocalTech source
         id: fetch_fts
         run: |
@@ -48,15 +48,29 @@ jobs:
           mkdir -p "$RUNNER_TEMP/focaltech"
           cp -a "$RUNNER_TEMP/chimera/drivers/input/touchscreen/focaltech_touch/." "$RUNNER_TEMP/focaltech/"
           printf 'Source repository: xMikkkaa/chimera_kernel_beryllium\nSource commit: %s\n' "$FTS_SOURCE_SHA" > focaltech-source.txt
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-beryllium-clang18-${{ hashFiles('arch/arm64/configs/synthink_beryllium*.fragment') }}
+          restore-keys: |
+            ${{ runner.os }}-beryllium-clang18-
       - name: Prepare Linux 6.12 ARM64 headers
         id: prepare_headers
         run: |
           set -euo pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          export CCACHE_COMPILERCHECK=content
+          export CCACHE_MAXSIZE=3G
+          mkdir -p "$CCACHE_DIR"
+          ccache --zero-stats
           make O=out ARCH=arm64 LLVM=1 defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
           make O=out ARCH=arm64 LLVM=1 olddefconfig
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image modules
+          test -s out/Module.symvers
       - name: Compile FocalTech core and FT8719 test code
         id: compile_fts
         if: steps.fetch_fts.outcome == 'success' && steps.prepare_headers.outcome == 'success'
@@ -65,7 +79,10 @@ jobs:
           set -o pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
           python3 tools/compat/port-legacy-touch-notifier.py --driver fts --source-dir "$RUNNER_TEMP/focaltech"
-          make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/focaltech" KBUILD_MODPOST_WARN=1 modules V=1 2>&1 | tee "$GITHUB_WORKSPACE/focaltech-compat.log"
+          make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/focaltech" modules V=1 2>&1 | tee "$GITHUB_WORKSPACE/focaltech-compat.log"
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
       - name: Summarize compatibility blockers
         if: always()
         env:
@@ -113,4 +130,5 @@ jobs:
             FOCALTECH-COMPAT-REPORT.txt
             ${{ runner.temp }}/focaltech/*.o
             ${{ runner.temp }}/focaltech/*.ko
+            out/Module.symvers
           if-no-files-found: warn
