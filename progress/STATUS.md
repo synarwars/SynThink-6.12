@@ -1077,3 +1077,11 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - NT36xxx retry [51318297905](https://github.com/synarwars/SynThink-6.12/actions/runs/51318297905) is running; FocalTech retry [51318307940](https://github.com/synarwars/SynThink-6.12/actions/runs/51318307940) is queued. The earlier FocalTech run [51318208575](https://github.com/synarwars/SynThink-6.12/actions/runs/51318208575) is from the old fetch implementation and must not be treated as authoritative.
 - KGSL probe [51318062914](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062914) has passed the new SCM aperture API/safety source gate and completed kernel header preparation; full kernel build and external KGSL module link are still running.
 - README remains untouched. No touch or GPU driver is promoted into production config based only on these compile probes.
+
+
+## 2026-12-23 — NT36xxx source-fetch correction
+
+- Reviewed NT36xxx probe run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780): it did not reach compilation. The checkout step attempted to fetch the pinned SHA as an unadvertised shallow ref and failed with `not our ref`; the generated zero-error report was therefore not a compile result.
+- Verified the immutable source pin directly against the upstream Chimera `main` branch API: `ac5535a4959e7dd0047d8e9568e028db0fd3b07c` is the current signed branch commit. Corrected the workflow to fetch `refs/heads/main` into an explicit remote-tracking ref, assert the exact SHA, and checkout that fetched ref.
+- Expanded probe path filters to rerun when relevant Linux 6.12 kernel, input, include, or ARM64 sources change. Compile is skipped if source fetch fails, and the summary reports the fetch step outcome rather than treating an absent log as zero compile errors.
+- Fix committed as `c010ede11134d0988340e1512f2b5559074bf639`. Awaiting fresh CI before claiming NT36xxx compile status. No touch driver has been enabled in the production config.
