@@ -107,3 +107,22 @@ Do not enable unrelated drivers or claim these peripheral paths functional solel
 The initial standalone NT36xxx driver experiment has been removed after review showed that the in-tree `novatek-nvt-ts.c` already provides the correct contact packet decoder, parameter parser, reset GPIO, IRQ trigger and suspend/resume framework. The shared driver now uses per-chip data for NT11205 (ID 0x05 / wake 0x05) and NT36672A (ID 0x08 / wake 0x01), with OF matching for both variants. The beryllium build selects `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`; the duplicate driver/Kconfig object was removed.
 
 This is a source integration improvement, not proof of touch operation. SE14/I2C14 remains disabled pending live FDT/electrical verification. The upstream generic regulator names are not assumed to match beryllium rails. A fresh full build and subsequent device tests remain required.
+
+
+## 2026-12-23 — current main CI result (run 60)
+
+- Full build [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127) passed both jobs at commit `2b805789ce7f69506fe290cdad326a917edcbbce`.
+- The shared Novatek driver selection (`CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`) and per-chip NT36672A match data are compile-verified. The old duplicate standalone driver was removed. SE14 remains disabled; no physical touch functionality is claimed.
+- BakaSU v1.0.0 source preflight passed all nine hook markers and automatic input-hook config; its kernel objects compiled. Runtime root/Manager behavior remains unverified.
+- Compiled-DTB and resolved-config validator passed. Both panel DTBs, fixed reserved-memory declarations, peripheral firmware handoff markers, boot-critical built-in config and Image.gz byte-for-byte decompression were validated.
+
+### Remaining inactive/unverified components
+- GPU: DRM/MSM and KGSL have competing match ownership; production KGSL remains disabled until a single-owner design and ROM KGSL UAPI compatibility are proven.
+- Touch: SE14 pinmux, interrupt trigger, reset polarity, rail contract and NT36672A firmware/chip ID require live device evidence before DT activation.
+- Wi-Fi/Bluetooth/audio/modem/IPA/Venus: DT handoff declarations are present, but vendor firmware files, module ABI, remoteproc/probe and Android service compatibility are not verified.
+- Camera: sensor/module/EEPROM/actuator and firmware mapping remains unknown; no speculative camera enablement.
+- USB: current DTS is peripheral mode for ADB diagnostics; host/OTG and role switching need separate verification.
+- Charger/backlight and thermal: source/config checks do not prove charging, backlight handoff or live thermal mitigation.
+- Smoothness: no measured frame pacing, scroll latency, CPU/GPU frequency or sustained thermal data; do not apply OC/tuning before baseline boot.
+
+No physical boot evidence exists. The release gate remains POCO logo -> bootanimation -> interactive homescreen. Artifact from run 60 is NOT FOR FLASHING. README untouched.
