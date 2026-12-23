@@ -763,3 +763,9 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 3. Compare exact boot header/cmdline/ramdisk and active Tianma DTB handoff before creating any test boot image.
 4. Preserve recovery and the known-good boot image; only then arrange a controlled device test with pstore/serial/logcat capture at logo, bootanimation and homescreen.
 - README remains untouched.
+
+
+### BakaSU preflight retry completed
+- The previously cancelled `bakasu-source-preflight` job was rerun and completed SUCCESS (job ID `158433147849`) in run [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136).
+- Preflight report artifact [17643478420](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136/artifacts/17643478420) was uploaded. This verifies the pinned BakaSU v1.0.0 source fetch and preflight/report step at the tested commit; it does not prove Manager detection, root shell, SELinux or runtime hooks on hardware.
+- Both jobs in run 51285191136 are now SUCCESS: `build` and `bakasu-source-preflight`.
