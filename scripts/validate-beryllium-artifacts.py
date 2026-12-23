@@ -170,6 +170,11 @@ for dtb in dtbs:
                 f"{current[0]} starts at 0x{current[1]:x}"
             )
 
+    # SDM845 LMh nodes are required for firmware-mediated CPU thermal/current
+    # mitigation. Their default DT status is available (no explicit status prop).
+    for node in ("lmh@17d70800", "lmh@17d78800"):
+        node_block(source, node)
+
     # SE14 is shared with SPI/UART; keep it disabled until the live pinmux,
     # controller rails, IRQ and reset polarity are verified on the phone.
     require_status(source, "i2c@a98000", "disabled")
@@ -187,6 +192,18 @@ required_boot_config = (
     "CONFIG_DRM_MSM_DSI=y",
     "CONFIG_DRM_PANEL_NOVATEK_NT36672A=y",
     "CONFIG_DRM_PANEL_EBBG_FT8719=y",
+    "CONFIG_THERMAL=y",
+    "CONFIG_THERMAL_OF=y",
+    "CONFIG_CPU_THERMAL=y",
+    "CONFIG_QCOM_TSENS=y",
+    "CONFIG_NVMEM_QCOM_QFPROM=y",
+    "CONFIG_QCOM_LMH=y",
+    "CONFIG_ARM_QCOM_CPUFREQ_HW=y",
+    "CONFIG_USB_DWC3=y",
+    "CONFIG_USB_DWC3_QCOM=y",
+    "CONFIG_USB_GADGET=y",
+    "CONFIG_USB_CONFIGFS=y",
+    "CONFIG_USB_CONFIGFS_F_FS=y",
 )
 missing_boot = [item for item in required_boot_config if item not in resolved]
 if missing_boot:
