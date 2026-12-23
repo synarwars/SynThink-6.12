@@ -124,7 +124,7 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
           make O=out ARCH=arm64 LLVM=1 olddefconfig
-          # BakaSU includes SELinux policy headers directly; generate flask.h before parallel driver compilation.
+          # SELinux is enabled in the beryllium config; generate its policy headers before parallel BakaSU compilation.
           make O=out ARCH=arm64 LLVM=1 security/selinux/flask.h
           test -s out/security/selinux/flask.h
           python3 - <<'PY'
