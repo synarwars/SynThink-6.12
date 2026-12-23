@@ -1033,3 +1033,12 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Workflow run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) is queued for the pinned-source attempt. Earlier unpinned trial [51317824306](https://github.com/synarwars/SynThink-6.12/actions/runs/51317824306) was superseded by the pinned workflow and must not be treated as the authoritative result.
 - The driver is not copied into the active kernel tree, not enabled in Kconfig, and not selected for the device. This is deliberate: the legacy source enables firmware update, proc/MP test and wake gesture paths and includes old kernel APIs; compile and code review must identify/resolve 6.12 incompatibilities before integration.
 - Still open: port fixes, exact NT36xxx firmware matching, I2C/IRQ/reset/regulator validation, suspend/resume and multitouch on hardware; FocalTech FT8719 variant remains a separate pending port. No boot-stage claim changes.
+
+
+## 2026-12-23 — KGSL secure-aperture gate and current CI state
+
+- Commit `cac791368680d61d17883a855cb0353771115699` adds a pre-build CI audit to the pinned Qualcomm KGSL compatibility workflow. It checks the Linux 6.12 SCM command ID, API declarations/exports, and KGSL's secure-firmware availability gate plus fallback path.
+- KGSL probe run [51317955671](https://github.com/synarwars/SynThink-6.12/actions/runs/51317955671) is currently running. The secure-aperture source audit is an additional gate; full kernel build, Module.symvers, KGSL MODPOST and .ko link are still pending for this run.
+- NT36xxx vendor-driver compatibility run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) is also running; its pinned-source fetch is in progress, then Linux 6.12 header preparation and compile attempt follow. No touch driver has been integrated or enabled as a result yet.
+- Main experimental build run [51317834413](https://github.com/synarwars/SynThink-6.12/actions/runs/51317834413) was cancelled by a subsequent push during dependency installation, before configuration/build. It is not a build result; rerun after the focused compatibility probes settle to avoid repeated cancellation.
+- README untouched. No change to production GPU ownership or touchscreen DTS/driver selection has been made. Bootanimation and homescreen remain unverified on hardware.
