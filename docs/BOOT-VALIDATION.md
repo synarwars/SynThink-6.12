@@ -316,3 +316,8 @@ Added a synthetic header-v1 repacker regression test at tests/test_boot_v1_repac
 ## 2026-12-23 — repacker regression CI result
 
 Run [51315445527](https://github.com/synarwars/SynThink-6.12/actions/runs/51315445527) passed the synthetic header-v1 regression in 0.248 s. The test checks 64 MiB output size, unchanged cmdline and non-kernel header bytes, preserved ramdisk, and updated kernel payload size/boot ID. Its vbmeta verifier is mocked; this does not validate AVB cryptography or a real ROM-base repack. The same run again reports NO_MATCH for the three public SynThink-5.4 boot images. Exact-base CI repacking and physical boot remain open.
+
+
+## 2026-12-23 — CI fail-closed regression expansion
+
+Run [51315672295](https://github.com/synarwars/SynThink-6.12/actions/runs/51315672295) passed the synthetic repacker invariants. The test output explicitly identifies vbmeta verification as mocked, avoiding any implication of real AVB signature verification. Added negative cases for malformed Android boot base and malformed vbmeta input; CI run [51316718741](https://github.com/synarwars/SynThink-6.12/actions/runs/51316718741) is validating them. The 5.4 public release boot images remain NO_MATCH for the captured live-ROM ramdisk. The exact user-supplied base/vbmeta and local structurally validated candidate are documented in KNOWN-GOOD-4.9, but the private inputs are not present in current repo releases or Actions artifacts, so exact-base repacking is not reproduced in CI. No physical 6.12 boot validation is available.
