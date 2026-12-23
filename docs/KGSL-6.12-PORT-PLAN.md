@@ -74,7 +74,7 @@ The current 6.12 tree instead uses the upstream DRM/MSM Adreno binding (`qcom,ad
 
 - Known-good 4.9 KGSL runtime baseline: captured and recorded.
 - Qualcomm-maintained A630-capable candidate: source-reviewed and pinned.
-- Linux 6.12 compatibility build: NOT RUN.
+- Linux 6.12 source compile/link probe: initial attempt reached KGSL composite link; the previous probe's MODPOST stage was invalid because the isolated header-prepared tree had no kernel `Module.symvers`.
 - KGSL integration in SynThink-6.12: NOT DONE.
 - 6.12 device-node/UAPI/GL/Vulkan/SurfaceFlinger tests: NOT DONE.
 - Bootanimation and interactive homescreen: NOT VERIFIED.
@@ -118,3 +118,12 @@ The Linux 6.12 tree now has the real Qualcomm SCM GPU SMMU aperture API required
 The implementation follows the current upstream Linux SCM implementation (https://github.com/torvalds/linux/blob/master/drivers/firmware/qcom/qcom_scm.c), not a dummy prototype or success stub. This should resolve the two missing-symbol compile errors from KGSL probe run 51227445946, but the new probe must confirm that. Runtime use still depends on the beryllium secure firmware advertising the SCM command; do not assume availability or enable KGSL production until this and the rest of the GPU stack are validated.
 
 Commits: `5b9ad2c9456e926f0b48978418c72103b3ce913e`, `1c8709419f5dc5caffb596f8a31822fbfb506eb1`, `d8f2b0c9d23d8cd383c76609442ef791ab367ff0`.
+
+
+## 2026-12-23 — isolated KGSL probe correction
+
+Actions run [51228462195](https://github.com/synarwars/SynThink-6.12/actions/runs/51228462195) compiled the pinned KGSL source files and linked the composite `msm_kgsl.o` successfully. It then failed only at MODPOST because the probe used `modules_prepare` without a full kernel build and therefore had no kernel `Module.symvers`; the unresolved-symbol list includes ordinary kernel exports and is not evidence of KGSL-specific missing APIs. Linux Kbuild documentation explicitly states that `modules_prepare` does not generate `Module.symvers`, and MODPOST reads that file to resolve exported kernel symbols.
+
+Corrected `.github/workflows/kgsl-compat-probe.yml` (commit `ab26809f0569f985bc3d5f9449a4edcec55ee3b0`) to target `msm_kgsl.o` directly. This validates source compilation and composite-object linking without pretending that external-module MODPOST is meaningful in a header-only prepared tree. A future full `.ko`/MODPOST test must use a completed kernel build and its matching `Module.symvers`.
+
+Current state: KGSL compile/link object succeeded in the previous run; corrected compile-only probe is queued by the workflow change. Final module linkage, integration into the kernel tree, GPU DT binding, secure firmware capability, runtime KGSL/UAPI, EGL/Vulkan, SurfaceFlinger, bootanimation and homescreen are still NOT VERIFIED.
