@@ -72,3 +72,20 @@ A successful compile is not evidence of root operation or device bootability.
 - Need to inspect the exact v1.0.0 declarations and implementation for `ksu_handle_sys_read`, `ksu_handle_newfstat_ret`, `ksu_handle_fstat64_ret`, `ksu_handle_sys_reboot`, and `ksu_handle_input_handle_event` and compare each with the exact 6.12 function signatures/return paths.
 - In particular, the arm64 compat stat ABI must be identified before selecting the fstat64 hook site. The checker’s textual requirement is not permission to add a mismatched pointer cast.
 - No source integration or kernel hook code is claimed complete by this audit.
+
+
+## 2026-12-23 — Linux 6.12 call-site cross-check
+
+The following call-site shapes were checked in the current SynThink `main` source against the pinned BakaSU v1.0.0 implementation/checker. This is an audit record, not a claim that hooks have been applied:
+
+- `kernel/sys.c`: `__sys_setresuid(uid_t, uid_t, uid_t)` is the shared helper and the syscall wrapper delegates to it. Keep the manual setresuid hook in the helper, not only in `SYSCALL_DEFINE3(setresuid)`.
+- `fs/read_write.c`: native `SYSCALL_DEFINE3(read, unsigned int fd, char __user *buf, size_t count)` currently delegates straight to `ksys_read(fd, buf, count)`. The BakaSU handler takes addresses of mutable local `buf` and `count`; patching must preserve the syscall's return behavior and separately account for compat dispatch.
+- `fs/stat.c`: native `newfstatat` is conditional; legacy `stat64`, `fstat64`, and `fstatat64` are present under architecture guards, while compat `newfstatat` is separately defined. Pinned BakaSU implements `ksu_handle_fstat64_ret` only under `__ARCH_WANT_STAT64 || __ARCH_WANT_COMPAT_STAT64`. The actual hook must be placed only in the matching ABI path(s); no cast or unconditional call is approved. The return handlers must only be invoked after successful copyout / at the exact return semantics expected by BakaSU.
+- `kernel/reboot.c`: the 6.12 syscall signature is `SYSCALL_DEFINE4(reboot, int magic1, int magic2, unsigned int cmd, void __user *arg)`; the BakaSU handler takes `void __user **arg`, so pass the address of the local argument pointer, not the pointer value.
+- `drivers/input/input.c`: BakaSU's checker requires the handler in this file unless its auto input handler is selected. The public manual integration location is `input_event()`; do not put this in `input_handle_event()` indiscriminately, because that helper is also used by internal repeat/release paths. FTS/NVT panel drivers remain out of scope.
+- The exact pinned runtime implementation confirms the handler definitions for sys_read, newfstat return, fstat64 return, and input event. The fstat64 implementation itself is compiled only for the matching stat64 ABI macros.
+
+### Remaining blockers before source patch
+- The target source still needs the precise include/declaration route for all BakaSU hook functions and the complete stat return-path analysis, including compat ABI selection.
+- The v1.0.0 manual checker must be run against the integrated source tree after hook insertion; merely satisfying grep markers is not sufficient.
+- No BakaSU source has been wired into Kbuild and no hook code has been committed as part of this audit.
