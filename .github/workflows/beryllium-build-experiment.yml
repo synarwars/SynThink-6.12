@@ -61,7 +61,7 @@ jobs:
             'fs/stat.c:ksu_handle_stat' \
             'fs/stat.c:ksu_handle_newfstat_ret' \
             'fs/stat.c:ksu_handle_fstat64_ret' \
-            'kernel/reboot.c:ksu_handle_sys_reboot' \\
+            'kernel/reboot.c:ksu_handle_sys_reboot' \
             'drivers/input/input.c:ksu_handle_input_handle_event'; do
             file="${spec%%:*}"; symbol="${spec#*:}"
             if grep -q "$symbol" "$file"; then state=PRESENT; else state=MISSING; fi
