@@ -31,19 +31,16 @@ jobs:
         id: fetch_fts
         run: |
           set -euo pipefail
-          git clone --filter=blob:none --no-checkout https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
-          git -C "$RUNNER_TEMP/chimera" sparse-checkout init --cone
+          git clone --depth=1 --filter=blob:none --sparse --branch main https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
+          actual_sha="$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)"
+          echo "Expected source SHA: $FTS_SOURCE_SHA"
+          echo "Fetched source SHA:  $actual_sha"
+          test "$actual_sha" = "$FTS_SOURCE_SHA"
           git -C "$RUNNER_TEMP/chimera" sparse-checkout set drivers/input/touchscreen/focaltech_touch
-          git -C "$RUNNER_TEMP/chimera" fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main
-          fetched="$(git -C "$RUNNER_TEMP/chimera" rev-parse refs/remotes/origin/main)"
-          echo "Fetched Chimera main: $fetched"
-          test "$fetched" = "$FTS_SOURCE_SHA"
-          git -C "$RUNNER_TEMP/chimera" checkout --detach refs/remotes/origin/main
-          test "$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)" = "$FTS_SOURCE_SHA"
           test -s "$RUNNER_TEMP/chimera/drivers/input/touchscreen/focaltech_touch/focaltech_i2c.c"
           mkdir -p "$RUNNER_TEMP/focaltech"
           cp -a "$RUNNER_TEMP/chimera/drivers/input/touchscreen/focaltech_touch/." "$RUNNER_TEMP/focaltech/"
-          printf 'Source repository: xMikkkaa/chimera_kernel_beryllium\nSource commit: %s\n' "$FTS_SOURCE_SHA" > focaltech-source.txt
+          printf 'Source repository: xMikkkaa/chimera_kernel_beryllium\nSource branch: main\nSource commit: %s\n' "$actual_sha" > focaltech-source.txt
       - name: Prepare Linux 6.12 ARM64 headers
         run: |
           set -euo pipefail
