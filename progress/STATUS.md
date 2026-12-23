@@ -99,5 +99,8 @@ Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md
 ### BakaSU v1.0.0 API mapping — source review
 - Mapped pinned v1.0.0 Manual Hook function prototypes for execve pre/post, sys_read, newfstat return, fstat64 return, faccessat/stat (non-SUSFS), and sys_reboot.
 - Confirmed reboot handler API is `ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg)` in pinned `kernel/supercall/supercall.c`.
-- Updated `docs/BAKASU-6.12-INTEGRATION.md` (commit `fff ded49`) with these exact APIs and call-site constraints.
+- Updated `docs/BAKASU-6.12-INTEGRATION.md` (commit `fff ded490e3b4735c35cae78cef229b5acf0aca5`) with these exact APIs and call-site constraints.
 - Still no kernel hook code has been inserted. Next step is to implement each call site with proper conditional guards and compile the BakaSU-enabled branch; do not claim BakaSU support yet.
+
+
+Current main HEAD after the documentation updates: `290a60b643e40f6ba560f5c4a79d509876dfd449`.
