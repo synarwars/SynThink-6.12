@@ -250,3 +250,22 @@ Run [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/512958
 - The source DTS correctly uses `xiaomi,beryllium` for Tianma and `xiaomi,beryllium-ebbg` for EBBG. Updated `scripts/validate-beryllium-artifacts.py` to validate the expected root compatible per DTB, without weakening board-ID/MSM-ID, panel-power, DSI or reserved-memory checks (commit `1319f2ee52de34504439f06b23f17c0e91df1104`).
 - KGSL compile/link probe [51303993655](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993655) passed external-module MODPOST and .ko link. Runtime GPU ownership and userspace compatibility remain unresolved.
 - The next main build must pass the corrected compiled-DTB validator before these checks are marked green. No boot.img or flashable ZIP is approved; physical POCO logo -> bootanimation -> homescreen evidence remains outstanding.
+
+
+## 2026-12-23 — exact boot image and appended DTB inspection
+
+The supplied POCO F1 evidence archive was inspected and its SHA-256 manifest was recomputed successfully.
+
+- `boot.img`: 64 MiB, Android boot header v1, page size 4096, kernel address `0x8000`, ramdisk address `0x01000000`, kernel payload size `0x00f8a7c9`, ramdisk size `0x0014c8f4`. The kernel payload is a gzip stream followed by five contiguous FDT blobs; this is the ROM's observed appended-DTB format.
+- Matching FDT is appended candidate index 4 (fifth entry), model `Xiaomi Technologies, Inc. Beryllium MP v2.1`, board ID `69/0x45`, MSM ID `321/0x141` + `0x20001`. This matches the common 6.12 beryllium board/MSM ID cells.
+- `dtbo.img` is 8 MiB and all bytes are zero. Do not assume overlay content or append DTBOs based on its filename.
+- `vbmeta.img` is 128 KiB and begins with AVB0. Device context reports `verifiedbootstate=green` and `vbmeta_device_state=locked`. Treat custom boot-image acceptance as an AVB/bootloader gate; do not modify vbmeta as a shortcut.
+- The original v1 ramdisk is gzip-compressed cpio (3,030,432 bytes after decompression, 19 entries). Its fstab first-stage mounts `system`, `cust` as `system_ext`, and `vendor` from the physical by-name partitions as ext4; the kernel cmdline identifies the UFS boot device.
+- Required repack format: preserve the exact v1 header fields, original ramdisk, cmdline and load addresses; replace only the kernel payload with a verified gzip kernel plus the correct single panel DTB; update all size/hash fields correctly; enforce the 64 MiB boot partition bound. The original five-DTB appended table must not be copied blindly because the 6.12 Tianma and EBBG outputs share board ID 69.
+- Prior captured live display evidence identifies Tianma NT36672A as the active panel, so Tianma is the primary candidate; EBBG remains a separate variant. Do not concatenate both same-ID panel DTBs and assume deterministic selection.
+
+## 2026-12-23 — CI parser correction
+
+- Run [51309871031](https://github.com/synarwars/SynThink-6.12/actions/runs/51309871031) produced Image/Image.gz but its validator rejected `qcom,board-id` due a parser regex escaping error. The compiled DTBs were downloaded and decoded independently; both actually contain the expected board ID and MSM ID.
+- Numeric-cell parsing is now corrected in commit `7785ecc5281438558120052939502f6d5d27e9c9`. Fresh validation run [51310588131](https://github.com/synarwars/SynThink-6.12/actions/runs/51310588131) must complete before the DTB validator is marked green.
+- KGSL external compile/link probe [51309870799](https://github.com/synarwars/SynThink-6.12/actions/runs/51309870799) passed. This does not yet prove runtime KGSL UAPI, vendor EGL, SurfaceFlinger, bootanimation or homescreen.
