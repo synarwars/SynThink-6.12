@@ -213,7 +213,7 @@ for dtb in dtbs:
         "remote-endpoint",
     ):
         require_text(panel, "panel@0", panel_property)
-    require_text(source, "dsi@ae94000", "data-lanes = <0x0 0x1 0x2 0x3>")
+    require_u32_cells(source, "data-lanes", (0x0, 0x1, 0x2, 0x3))
     require_status(source, "dsi@ae94000", "okay")
     require_status(source, "display-subsystem@ae00000", "okay")
     # These fixed carveouts are boot/display/firmware handoff-critical.
