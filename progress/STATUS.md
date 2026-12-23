@@ -718,3 +718,15 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 3. Port the minimal NT36672 driver against Linux 6.12 only after confirming live SE14 electrical/pinmux facts.
 4. Collect serial/pstore/logcat evidence during a controlled test. Record each stage separately: POCO logo, bootanimation, interactive homescreen, then repeated cold boots.
 5. Keep updating this directory; README remains untouched.
+
+
+## 2026-12-23 — inactive-component audit and SDM845 LMh activation
+
+- Source/config audit found `CONFIG_QCOM_LMH` was inherited as a module (`m`) from generic arm64 defconfig. SDM845's Qualcomm Kconfig states LMh must be configured from the kernel on this SoC.
+- Updated `arch/arm64/configs/synthink_beryllium.fragment` to request `CONFIG_QCOM_LMH=y` (commit `26466ca812866c5397033de4bf8b3a8096512df5`).
+- Expanded `scripts/validate-beryllium-artifacts.py` to require built-in thermal/TSENS/QFPROM/CPUFreq-HW and USB gadget symbols and verify both SDM845 LMh nodes are present in compiled DTBs (commit `7c558da5d4836bd56473571420e64940131dc8b9`).
+- Added `progress/INACTIVE-COMPONENTS-AUDIT.md` (commit `f08906adaf19b283577a027bb3d2edee6827f3dd`) with the source-level enabled/inactive inventory and rationale for keeping risky paths disabled.
+- **CI for the final script/config revision is pending.** An earlier build attempt was cancelled by push concurrency before checkout/build; do not treat that attempt as a validation result.
+- The existing NT11205 Novatek driver is not the beryllium NT36672 touchscreen driver. It remains unsuitable as a substitute. SE14 remains disabled pending live pinmux/rails/IRQ/reset confirmation.
+- KGSL production is still intentionally not enabled: the external probe is compile/link evidence only, and DRM/MSM vs KGSL ownership remains unresolved.
+- Hardware boot remains unverified: POCO logo -> bootanimation -> interactive homescreen still needs a controlled device test. No experimental artifact is approved for flashing.
