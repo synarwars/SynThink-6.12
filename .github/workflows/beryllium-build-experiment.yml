@@ -53,8 +53,8 @@ jobs:
             echo "Manual-hook checker: PRESENT"
             echo "Kconfig and Makefile: PRESENT"
             echo
-            echo "This job is a source/hook readiness audit only."
-            echo "It does not enable CONFIG_KSU, compile BakaSU, or prove root support."
+            echo "This job audits the pinned source and manual-hook markers."
+            echo "The separate build job enables and compiles BakaSU; this preflight alone does not prove root works on hardware."
           } > "$report"
           for spec in \
             'kernel/sys.c:ksu_handle_setresuid' \
