@@ -136,3 +136,8 @@ The corrected compatibility probe [51229865190](https://github.com/synarwars/Syn
 This is a meaningful source-compatibility milestone after the SCM aperture API backport, but it is not a completed module build: the probe deliberately stops before MODPOST because its `modules_prepare`-only tree has no `Module.symvers`. The Linux 6.12 Kbuild documentation states that `modules_prepare` does not generate this file and MODPOST reads it to resolve kernel exports (https://docs.kernel.org/6.12/kbuild/modules.html).
 
 Next KGSL gate: run a full beryllium kernel build, retain its matching `Module.symvers`, then validate KGSL through a real MODPOST/final module link or move it into the kernel tree for an integrated build. After that, audit KGSL A630 DT resources, secure firmware command availability, and ensure the DRM/MSM driver cannot bind the same GPU node concurrently. No runtime or userspace validation has occurred.
+
+
+## 2026-12-23 — Full external-module validation gate
+
+The isolated CI probe previously stopped after producing the composite `msm_kgsl.o`; it did not prove external module MODPOST or final `.ko` linkage. Workflow commit `a3b1c18c15bf89db2a039791216ce8038dd16600` now builds the full Linux 6.12 kernel to produce `Module.symvers`, then runs the KGSL external-module `modules` target and checks the final `msm_kgsl.ko`. Awaiting CI result. This remains a compile validation only: it does not enable KGSL in the production defconfig/DT or validate the Adreno userspace stack on hardware.
