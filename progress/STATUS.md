@@ -272,3 +272,29 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Earlier empty dmesg grep remains inconclusive; absence of matching log lines does not negate the bound driver and live sysfs interface.
 - This is now the concrete 4.9 runtime ABI/behavior reference for the 6.12 Adreno/KGSL port. It strengthens the graphics compatibility blocker: 6.12 must provide compatible KGSL char-device/ioctl/mmap and expected sysfs/devfreq behavior for the proprietary Adreno userspace. DRM/MSM presence alone is not equivalent.
 - Still not established: actual GL/Vulkan rendering test, frequency transition test, thermal throttling behavior, firmware/GMU health, and equivalent runtime behavior on SynThink 6.12.
+
+## 2026-12-23 — GPU and touchscreen runtime evidence; next port targets
+
+### Confirmed on the user's working Linux 4.9 ROM
+- KGSL: `/dev/kgsl-3d0` exists (major 234, minor 0); `/sys/class/kgsl/kgsl-3d0` is populated; `kgsl-3d` is bound to `5000000.qcom,kgsl-3d0`.
+- GPU model is `Adreno630v2`; available frequencies are 844/710/596/520/414/342/257/144 MHz; current frequency at capture was 257 MHz; devfreq governor is `msm-adreno-tz`. Raw gpubusy sample `50020 1000597`; units not independently confirmed.
+- User's input listing contains `NVTCapacitiveTouchScreen`, with MT coordinate maxima 1080x2246 and 10 slots. This prioritizes NT36xxx as the first touch driver to validate. The excerpt does not establish the exact event node mapping; no inference is made from the adjacent `uinput-goodix` line.
+
+### Source review and documentation changes
+- Reviewed Qualcomm-maintained `qualcomm-linux/kgsl` branch `gfx-kernel.le.0.0`, observed immutable branch head `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`. It declares an A630 target and includes A6xx/GMU/KGSL components plus `QCOM_KGSL_UPSTREAM`, but Kbuild expects Qualcomm platform config/dependencies. This is a candidate for an isolated Linux 6.12 compatibility probe, not a drop-in integration.
+- Added `docs/KGSL-6.12-PORT-PLAN.md` with the runtime ABI baseline, pinned candidate, DT binding constraints, work order and explicit acceptance gates.
+- Updated `docs/ADRENO-ABI-BOOT-RISK.md` with runtime evidence and candidate review.
+- Updated `docs/TOUCHSCREEN-PORT.md`: live NVT-named input device is now positive evidence; port NT36xxx first, retain FT8719 as separate variant, and do not infer an event node from truncated output.
+- No driver code has yet been ported or enabled. KGSL 6.12 compatibility build has NOT RUN; NVT/FTS 6.12 port remains NOT DONE.
+
+### CI result — previous main build
+- Main workflow run [51222686933](https://github.com/synarwars/SynThink-6.12/actions/runs/51222686933) is now confirmed COMPLETED SUCCESS. Both `build` and `bakasu-source-preflight` jobs succeeded. The build job compiled Image/Image.gz and DTBs and ran the artifact validator; this remains an experimental build, not a boot.img or hardware boot result.
+- BakaSU preflight only verified pinned source checkout/report generation; all ten manual hooks were previously reported missing. BakaSU is still not integrated and root support is NOT verified.
+
+### Remaining boot blockers / release gate
+- No KGSL driver integration or Linux 6.12 compatibility build; no vendor EGL/Vulkan/SurfaceFlinger validation.
+- No NT36xxx or FocalTech FT8719 vendor driver port in 6.12; touch is not verified.
+- No production boot image/AnyKernel package and no physical boot test. POCO logo -> bootanimation -> interactive homescreen remains NOT VERIFIED.
+- No stutter, GPU thermal, suspend/resume, camera, audio, modem/Wi-Fi, USB/charging or long-run stability measurements on 6.12.
+- Do not flash the current experimental Image/DTB artifact as a finished kernel. Do not claim homescreen until actual device evidence confirms it.
+- README was not modified.
