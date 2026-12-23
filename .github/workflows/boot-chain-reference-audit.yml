@@ -1,0 +1,36 @@
+name: Beryllium boot-base reference audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/boot-chain-reference-audit.yml'
+      - 'tools/bootchain/**'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download public SynThink-5.4 boot references
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/boot-references"
+          base="https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302"
+          for name in boot-4.9-gua.img boot-working.img boot.img; do
+            curl --fail --location --retry 3 --silent --show-error "$base/$name" \
+              -o "$RUNNER_TEMP/boot-references/$name"
+          done
+      - name: Compare header, ramdisk and cmdline to captured live ROM
+        run: |
+          set -euo pipefail
+          python3 tools/bootchain/audit-reference-boot.py \
+            --images "$RUNNER_TEMP/boot-references" \
+            --output out-boot-base-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beryllium-boot-base-reference-audit
+          path: out-boot-base-audit/
+          if-no-files-found: warn
