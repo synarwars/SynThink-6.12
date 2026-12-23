@@ -816,3 +816,10 @@ No physical boot evidence is available. The acceptance target remains POCO logo 
 - No overclock or speculative service/driver enablement before a bootable baseline.
 
 README untouched. Hardware acceptance remains POCO logo -> Android bootanimation -> interactive homescreen, then repeated cold boot and pstore/logcat review.
+
+
+### CI checkpoint — BakaSU preflight passed; kernel build still running
+- In run [51289080200](https://github.com/synarwars/SynThink-6.12/actions/runs/51289080200), job `bakasu-source-preflight` completed SUCCESS, including immutable source fetch, hook marker report and artifact upload.
+- The separate `build` job passed checkout and pinned BakaSU submodule verification. At the latest poll it was still installing LLVM/build dependencies; configuration, compile and the expanded DTB validator had not yet run.
+- KGSL probe [51289080099](https://github.com/synarwars/SynThink-6.12/actions/runs/51289080099) had passed checkout and dependency installation and was restoring its compiler cache; KGSL build/link stages remained pending.
+- This checkpoint is not a kernel build pass and not boot evidence.
