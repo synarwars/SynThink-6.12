@@ -140,6 +140,8 @@ jobs:
               print('Missing after olddefconfig:', *missing, sep='\\n')
               raise SystemExit(1)
           PY
+          # Audit boot-critical Android storage, crypto, security, binder and thermal config.
+          python3 scripts/check-beryllium-boot-config.py --config out/.config --output out/BOOT-CONFIG-AUDIT.txt
           # Build the SELinux host generator, then invoke it directly. A direct
           # top-level "security/selinux/flask.h" goal does not descend into
           # security/selinux/ even though that subdirectory defines the rule.
@@ -177,6 +179,7 @@ jobs:
             out/.config
             out/BUILD-MANIFEST.txt
             out/TOUCHSCREEN-PORT-GATE.txt
+            out/BOOT-CONFIG-AUDIT.txt
             out/BOOT-READINESS-CONFIG.txt
             out/arch/arm64/boot/Image
             out/arch/arm64/boot/Image.gz
