@@ -3,7 +3,7 @@
 Last checked: 2026-12-23 (UTC)
 Repository: https://github.com/synarwars/SynThink-6.12
 Current branch: main
-Current HEAD after progress update: d414688c0e8ddbae16f06fe57ef5747aadef1804
+Current HEAD before this continuation update: 48d75afbf8f1bed05277b8fa4766e949bab28e71
 Target: POCO F1 (beryllium), Android ROM using the user's known-good Linux 4.9.337-Chimera boot environment.
 
 ## Done and verified
@@ -26,7 +26,7 @@ Target: POCO F1 (beryllium), Android ROM using the user's known-good Linux 4.9.3
 - Stutter/smoothness has not been measured on-device.
 
 ## BakaSU plan
-- Use official Baka-SU/BakaSU source pinned at inspected commit ed005f8dd0eef218ec2b8b7f06a22004797a9c09 unless a newer tested pin is deliberately selected.
+- Use the user's explicitly selected official BakaSU release v1.0.0, exact tag target 5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac. Do not use floating main or the previously considered ed005f8... pin.
 - For this non-GKI kernel, use Manual Hook; do not enable Tracepoint Syscall Redirect as the default hook mode.
 - Integrate in a separate test build after the baseline device config is stable; verify compile, boot, Manager detection and su on device before declaring support.
 
@@ -64,3 +64,26 @@ Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md
 - Kept config resolution, Image/Image.gz/DTB build and artifact validator intact; optimization is intended to reduce repeat-build time, not remove checks.
 - First run after this change is a cold cache and will still compile most objects; speedup should be more visible on subsequent builds. Cache hit rate and elapsed time must be measured from Actions logs before claiming a quantified improvement.
 - Existing run 51205759111 was already in progress before this workflow change; the new settings apply to future runs, not retroactively to that run.
+
+
+## 2026-12-23 — continuation: CI and BakaSU v1.0.0
+
+### Completed and verified
+- CI speed workflow commit `8a71674527586539771305ac109d1eef2d40bd49` completed successfully: [Actions run 51209714353](https://github.com/synarwars/SynThink-6.12/actions/runs/51209714353).
+- Artifact uploaded: [17611743439](https://github.com/synarwars/SynThink-6.12/actions/runs/51209714353/artifacts/17611743439). It remains explicitly experimental/not for flashing.
+- ccache stats from that first cached run: 24 hits / 4628 calls (0.52%), 4604 misses; cache saved ~0.5 GiB. This is effectively a cold-cache baseline. Need a subsequent unchanged/near-identical build to measure repeat-build benefit.
+- Previous artifact-validation run 51205759111 also completed successfully. Both CI successes prove compilation and artifact validation only, not hardware boot.
+- Verified GitHub tag `v1.0.0` resolves to exact commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; this replaces the earlier incorrect candidate pin. See `docs/BAKASU-6.12-INTEGRATION.md`.
+- Inspected BakaSU v1.0.0 manual-hook checker. It requires the hook call markers in the kernel syscall/source paths and rejects legacy execve hook names. Confirmed SynThink 6.12 has `SYSCALL_DEFINE4(reboot, ...)` in `kernel/reboot.c`.
+
+### Still not done / not verified
+- BakaSU source is not yet integrated into the kernel tree; no CONFIG_KSU build, no manual hook patch, no Manager or root-shell test.
+- Exact v1.0.0 hook prototypes and the full execve post-hook semantics still need source-level matching before patching. Do not mix hook code from floating main into the pinned release.
+- The current beryllium config fragments are still preliminary/experimental, not a complete production device config.
+- No matched boot.img/AnyKernel package has been created. The known-good 4.9 boot reference does not by itself prove 6.12 ramdisk/DTB/DTBO compatibility.
+- No physical boot test is recorded: POCO logo -> bootanimation -> interactive homescreen remains unverified. Do not flash the current artifacts.
+
+### Next work order
+1. Complete exact v1.0.0 manual-hook API mapping and add BakaSU in an isolated build path.
+2. Make the device config complete without disabling required Qualcomm services; compare vendor ABI and DTB/DTBO/reserved-memory with the working 4.9 setup.
+3. Only then assemble a matching boot image and test on hardware with pstore/serial/logcat evidence at each boot stage.
