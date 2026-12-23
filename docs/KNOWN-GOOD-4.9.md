@@ -55,3 +55,10 @@
 
 - Parsed the candidate-4 display graph: `/soc/qcom,dsi-display@21` is marked with the boolean `qcom,dsi-display-active`; its label is `dsi_tianma_fhd_nt36672a_video_display`. Its `qcom,dsi-panel` phandle resolves to `/soc/qcom,mdss_dsi_tianma_fhd_nt36672a_video`, whose panel model is `TIANMA FHD NT36672A VIDEO PANEL` and type is `dsi_video_mode`. This is the active primary DSI panel indicated by the selected matching FDT candidate.
 - The same FDT also contains EBBG FT8716 and FT8719 panel definitions, but no `qcom,dsi-display-active` marker was found on those display nodes in this active-display check. Keep EBBG as an alternate hardware variant; for this user's running ROM, Tianma NT36672A is the evidence-backed panel target.
+
+
+## Reserved-memory values decoded from matching MP v2.1 FDT
+- `ramdump_fb_region@af000000`: `reg = <0 0xaf000000 0 0x1000000>` (16 MiB), `compatible = "removed-dma-pool"`, `no-map` present.
+- `ramoops@b0000000`: `reg = <0 0xb0000000 0 0x400000>` (4 MiB). Properties: `record-size=0x40000`, `console-size=0x40000`, `ftrace-size=0x40000`, `pmsg-size=0x200000`, `ecc-size=0`. No `no-map` or `reusable` flag is present on this node.
+- The framebuffer region ends at `0xb0000000`, exactly where ramoops begins; the two reservations are adjacent and non-overlapping.
+- The earlier 16 KiB interpretation was incorrect: `od -tx4` displayed the big-endian size cell byte-swapped on the little-endian host. The actual FDT bytes decode to 4 MiB.
