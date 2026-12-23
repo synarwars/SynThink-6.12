@@ -519,3 +519,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - This deliberately tests more than the previous object-only probe: unresolved exported symbols, MODPOST issues, and final module link errors can now surface. It does not integrate KGSL into the production kernel config or DTS, and does not prove GPU runtime compatibility.
 - CI result for this new stricter gate is pending at the time of this update. If it fails, use the exact MODPOST/compiler diagnostic to resolve the next dependency; do not paper over missing symbols.
 - NVT minimal-core port, production KGSL binding/UAPI, ROM-matched boot image and device boot remain incomplete. Boot acceptance still requires POCO logo -> Android bootanimation -> interactive homescreen with device evidence. README untouched.
+
+
+## CI workflow repair and rerun (2026-12-23)
+
+- The first attempt to strengthen the KGSL gate generated malformed YAML in the verification block; GitHub created workflow runs with no executable jobs (runs 51240441638, 51240460905 and 51240467493). This was a workflow-file generation error, not a kernel or KGSL compiler failure.
+- Replaced the complete workflow file in commit `e0c4b74c3874fe7a7493f47314c86c8b37d3e003` rather than applying another partial text replacement. The current file now has distinct steps for full kernel build, Module.symvers verification, external KGSL `modules`/MODPOST, and final `.ko` existence checks.
+- A valid CI result is still pending. Until that run completes, the prior successful result only proves `msm_kgsl.o` composite compilation/link; it does not prove a loadable module.
