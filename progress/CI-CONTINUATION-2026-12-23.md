@@ -92,3 +92,17 @@ README was not modified. This file records CI evidence and remaining work only.
 4. Run device tests with pstore/serial/logcat evidence for each milestone: kernel handoff, storage + init, POCO logo, Android bootanimation, then interactive homescreen. Only the last milestone plus working touch and stable services qualifies as boot success.
 
 **Release gate remains closed:** there is no physical device evidence for bootanimation or homescreen, and the current experimental artifact must not be flashed as a release. No README changes.
+
+
+## Follow-up — run #79 and expanded non-display boot checks
+
+- Run #79 (Actions ID 51363175708) completed SUCCESS on `main`; both `build` and `bakasu-source-preflight` passed.
+- Inspected run #79 artifact 17674518912 directly. It contains Image (40,862,208 bytes), Image.gz (15,501,583 bytes), Tianma/EBBG appended images and both DTBs. The manifest continues to mark the output EXPERIMENTAL / NOT FLASHABLE.
+- Touchscreen guard still reports vendor FTS FT8719 and Novatek NT36xxx as not integrated. Do not treat the separate compile-only compatibility probes as active touch support.
+- Expanded `scripts/validate-beryllium-artifacts.py` to fail if resolved config drops SDM845 boot-time clock, regulator, pinctrl, interconnect, mailbox, reserved-memory, RPMh, SMEM, LLCC, OCMEM, command-db, thermal or CPU-frequency providers. Added a distinct `BOOT-READINESS-CONFIG.txt` report with first-stage storage/encryption, Android security/IPC, platform power/memory/thermal, and USB checks.
+- Updated the Actions artifact path to retain the new report. These are resolved-config checks only; they do not prove firmware availability, device driver probe, peripheral operation, Android userspace startup or a successful boot to homescreen.
+- The next push-triggered CI run must execute the expanded validator before its result is accepted. Run #79 predates this validator change and therefore does not validate the new gates.
+- Non-display work remains open: verify actual Wi-Fi/Bluetooth, audio, modem/IPA, Venus/video, camera, USB/OTG, charging, suspend/resume and thermal behavior against the target ROM/device. Preserve the current conservative hardware settings until live-device evidence is available.
+- No physical boot evidence yet for POCO logo -> Android bootanimation -> interactive homescreen. No artifact is approved for flashing.
+
+README was not modified.
