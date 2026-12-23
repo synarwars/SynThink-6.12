@@ -307,3 +307,18 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Recent documentation commits: KGSL plan `474b30b590f7c6cc84f836527f489b8af6a15a52`; Adreno baseline/candidate `0490aab36eeabd0eee6c5f9300cae317bb658c9a`; NVT input evidence `818f84a62dd43556b37774bc1bb0446f54eedfc1`; status sync `9bd1d2a02dedcd2a7fa013cb46a5b0080c84fd41`; probe workflow `08d0d65e7b391d90792dd42cba4f2bcbb1477a06`.
 - No kernel driver code was imported, no production GPU/touch config was changed, and no boot image was packaged in this step. This avoids introducing an uncompiled KGSL or touch driver into the only active branch.
 - README was not modified.
+
+
+## 2026-12-23 — KGSL Linux 6.12 probe result (run 51227445946)
+
+- Workflow [51227445946](https://github.com/synarwars/SynThink-6.12/actions/runs/51227445946) completed with FAILURE in the isolated external-module compile. Source checkout/pin verification and SynThink 6.12 header preparation both passed; failure occurred only in `kgsl_iommu.o`.
+- Exact compiler errors: undeclared `qcom_scm_set_gpu_smmu_aperture()` and `qcom_scm_set_gpu_smmu_aperture_is_available()` at `kgsl_iommu.c:1449,1454`. The probe artifact is [17618078687](https://github.com/synarwars/SynThink-6.12/actions/runs/51227445946/artifacts/17618078687).
+- Source inspection shows Qualcomm KGSL selects these APIs under `(LINUX_VERSION_CODE >= 6.13) || !defined(CONFIG_QCOM_SCM_ADDON)`; the alternate branch calls `qcom_scm_kgsl_set_smmu_aperture()` and assumes the Qualcomm SCM add-on interface. Linux 6.12 does not expose the newer GPU aperture APIs in its standard SCM header, so this candidate's current 6.12 build path is not self-contained.
+- This is an SCM API/dependency mismatch, not evidence that the Adreno 630 GPU or KGSL UAPI is fundamentally incompatible. Do not fix by inventing declarations, silently stubbing the SCM call, or defining the add-on macro without providing and validating its implementation.
+- Next action: inspect the candidate's intended SCM add-on header/implementation and Qualcomm platform dependency set; choose either a minimal, correctly implemented SCM backport compatible with the 6.12 tree or a verified supported downstream SCM add-on. Then rerun the isolated probe. Keep KGSL disabled in the production kernel until this passes.
+- No production kernel source, GPU binding, or config was changed by this failed probe. The probe remains an isolated experiment.
+- README was not modified.
+
+### Current boot gate remains unchanged
+- No boot.img/AnyKernel release package is approved and no physical SynThink 6.12 boot has been demonstrated.
+- Required evidence remains: POCO logo handoff, bootanimation, interactive homescreen, display/touch stability, then repeated cold boots with pstore/logcat review. Do not flash this probe or label the kernel bootable.
