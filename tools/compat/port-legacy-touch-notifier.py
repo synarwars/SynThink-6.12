@@ -1,28 +1,101 @@
 #!/usr/bin/env python3
-"""Adapt the legacy NVT notifier payload type to the Linux 6.12 DRM panel bridge."""
+"""Apply narrow Linux 6.12 API updates to temporary Chimera touch-driver copies."""
 from __future__ import annotations
 import argparse
 from pathlib import Path
 
-def patch_nvt(path: Path) -> None:
-    text = path.read_text()
-    old = "struct fb_event *evdata = data;"
+def once(text: str, old: str, new: str, label: str) -> str:
     count = text.count(old)
     if count != 1:
-        raise SystemExit(f"NVT notifier payload: expected one fb_event cast, found {count}")
-    text = text.replace(old, "struct drm_notify_data *evdata = data;")
-    if "#include <drm/drm_notifier.h>" not in text:
-        raise SystemExit("NVT source is missing the DRM panel notifier header")
-    if "drm_panel_reset_skip_enable" not in text:
-        raise SystemExit("NVT source lost gesture-aware panel reset coordination")
+        raise SystemExit(f"{label}: expected one match, found {count}")
+    return text.replace(old, new, 1)
+
+GPIO_COMPAT = r"""
+/* Legacy DT GPIO flag API compatibility: these drivers do not consume flags. */
+static inline int beryllium_of_get_named_gpio_flags(const struct device_node *np,
+                                                     const char *name, int index,
+                                                     u32 *flags)
+{
+	if (flags)
+		*flags = 0;
+	return of_get_named_gpio(np, name, index);
+}
+#define of_get_named_gpio_flags beryllium_of_get_named_gpio_flags
+"""
+
+def add_include(text: str, include: str) -> str:
+    if include in text:
+        return text
+    anchor = "#include <linux/of_gpio.h>\n"
+    if anchor in text:
+        return text.replace(anchor, anchor + include + "\n", 1)
+    anchor = "#include <linux/module.h>\n"
+    if anchor not in text:
+        raise SystemExit(f"cannot insert {include}: include anchor missing")
+    return text.replace(anchor, anchor + include + "\n", 1)
+
+def add_gpio_compat(text: str) -> str:
+    if "beryllium_of_get_named_gpio_flags" in text:
+        return text
+    anchor = "#include <linux/of_gpio.h>\n"
+    if anchor not in text:
+        raise SystemExit("GPIO compatibility shim requires linux/of_gpio.h")
+    return text.replace(anchor, anchor + GPIO_COMPAT + "\n", 1)
+
+def patch_proc_ops(text: str, label: str, old: str, new: str) -> str:
+    return once(text, old, new, label)
+
+def patch_remove_signature(text: str, start: str, end: str, new_start: str, label: str) -> str:
+    begin = text.find(start)
+    finish = text.find(end, begin + len(start))
+    if begin < 0 or finish < 0:
+        raise SystemExit(f"{label}: function block not found")
+    block = text[begin:finish]
+    block = once(block, start, new_start, f"{label} signature")
+    block = once(block, "\treturn 0;\n", "", f"{label} return")
+    return text[:begin] + block + text[finish:]
+
+def patch_nvt(path: Path) -> None:
+    text = path.read_text()
+    text = once(text, "struct fb_event *evdata = data;", "struct drm_notify_data *evdata = data;", "NVT notifier payload")
+    text = add_include(text, "#include <linux/pinctrl/consumer.h>")
+    text = add_gpio_compat(text)
+    text = patch_proc_ops(text, "NVT proc_ops",
+        "static const struct file_operations nvt_flash_fops = {\n\t.owner = THIS_MODULE,\n\t.open = nvt_flash_open,\n\t.release = nvt_flash_close,\n\t.read = nvt_flash_read,\n};",
+        "static const struct proc_ops nvt_flash_fops = {\n\t.proc_open = nvt_flash_open,\n\t.proc_release = nvt_flash_close,\n\t.proc_read = nvt_flash_read,\n};")
+    text = once(text,
+        "static int32_t nvt_ts_probe(struct i2c_client *client, const struct i2c_device_id *id)",
+        "static int32_t nvt_ts_probe(struct i2c_client *client)", "NVT I2C probe signature")
+    text = patch_remove_signature(text, "static int32_t nvt_ts_remove(struct i2c_client *client)",
+                                  "/* Novatek touchscreen driver suspend function.",
+                                  "static void nvt_ts_remove(struct i2c_client *client)",
+                                  "NVT I2C remove signature")
+    text = once(text, 'class_create(THIS_MODULE, "touch")', 'class_create("touch")', "NVT class_create API")
+    if "drm_panel_reset_skip_enable" not in text or "struct drm_notify_data *evdata" not in text:
+        raise SystemExit("NVT DRM panel notifier / gesture reset integration missing after API port")
     path.write_text(text)
 
 def patch_fts(path: Path) -> None:
     text = path.read_text()
-    if "#include <drm/drm_notifier.h>" not in text:
-        raise SystemExit("FocalTech source is missing the DRM panel notifier header")
-    if "struct drm_notify_data *evdata" not in text:
-        raise SystemExit("FocalTech notifier payload does not match the DRM panel notifier ABI")
+    if "#include <drm/drm_notifier.h>" not in text or "struct drm_notify_data *evdata" not in text:
+        raise SystemExit("FocalTech source is missing the DRM panel notifier ABI")
+    text = add_include(text, "#include <linux/pinctrl/consumer.h>")
+    text = add_include(text, "#include <linux/of_gpio.h>")
+    text = add_gpio_compat(text)
+    text = patch_proc_ops(text, "FTS lockdown proc_ops",
+        "static const struct file_operations fts_lockdown_info_ops = {\n\t.read = fts_lockdown_info_read,\n};",
+        "static const struct proc_ops fts_lockdown_info_ops = {\n\t.proc_read = fts_lockdown_info_read,\n};")
+    text = patch_proc_ops(text, "FTS firmware proc_ops",
+        "static const struct file_operations fts_fw_version_ops = {\n\t.read = fts_fw_version_read,\n};",
+        "static const struct proc_ops fts_fw_version_ops = {\n\t.proc_read = fts_fw_version_read,\n};")
+    text = once(text,
+        "static int fts_ts_probe(struct i2c_client *client, const struct i2c_device_id *id)",
+        "static int fts_ts_probe(struct i2c_client *client)", "FTS I2C probe signature")
+    text = patch_remove_signature(text, "static int fts_ts_remove(struct i2c_client *client)",
+                                  "/* Name: fts_ts_suspend",
+                                  "static void fts_ts_remove(struct i2c_client *client)",
+                                  "FTS I2C remove signature")
+    path.write_text(text)
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -35,7 +108,7 @@ def main() -> None:
     else:
         source = args.source_dir / "focaltech_core.c"
         patch_fts(source)
-    print(f"PASS: {args.driver} notifier uses the Linux 6.12 DRM panel notifier ABI: {source}")
+    print(f"PASS: {args.driver} Linux 6.12 notifier, GPIO, pinctrl, procfs and I2C API updates: {source}")
 
 if __name__ == "__main__":
     main()
