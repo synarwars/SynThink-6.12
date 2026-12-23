@@ -21,6 +21,7 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
+#include <linux/atomic.h>
 #include <linux/backlight.h>
 #include <linux/err.h>
 #include <linux/module.h>
@@ -34,6 +35,7 @@
 static DEFINE_MUTEX(panel_lock);
 static LIST_HEAD(panel_list);
 static BLOCKING_NOTIFIER_HEAD(drm_panel_notifier_chain);
+static atomic_t drm_panel_reset_skip = ATOMIC_INIT(0);
 
 int drm_register_client(struct notifier_block *nb)
 {
@@ -52,6 +54,18 @@ int drm_notifier_call_chain(unsigned long val, void *v)
 	return blocking_notifier_call_chain(&drm_panel_notifier_chain, val, v);
 }
 EXPORT_SYMBOL_GPL(drm_notifier_call_chain);
+
+void drm_panel_reset_skip_enable(bool on)
+{
+	atomic_set(&drm_panel_reset_skip, on);
+}
+EXPORT_SYMBOL_GPL(drm_panel_reset_skip_enable);
+
+bool drm_panel_reset_skip_enabled(void)
+{
+	return atomic_read(&drm_panel_reset_skip) != 0;
+}
+EXPORT_SYMBOL_GPL(drm_panel_reset_skip_enabled);
 
 /**
  * DOC: drm panel
