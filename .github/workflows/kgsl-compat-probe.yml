@@ -23,6 +23,8 @@ jobs:
       KGSL_SHA: 9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Install LLVM and kernel build dependencies
         run: |
