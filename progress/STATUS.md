@@ -845,3 +845,9 @@ README untouched. Hardware acceptance remains POCO logo -> Android bootanimation
 - Acceptance before any DT enablement: driver compile, exact SE14 pinctrl + interrupt + reset + rail verification, verified chip/firmware identity, successful probe, ten-slot event validation, suspend/resume and wake testing, and cold-boot to Android homescreen.
 
 README untouched.
+
+
+### NT36672 CI run opened
+- Full build: [51290492811](https://github.com/synarwars/SynThink-6.12/actions/runs/51290492811), source commit `8fcabab53ee404716782585755c31143e04e5c2b`. Checkout and pinned BakaSU submodule verification passed; LLVM/dependency installation was still running at the latest poll. Driver compilation and artifact validator are pending.
+- Config audit: [51290463674](https://github.com/synarwars/SynThink-6.12/actions/runs/51290463674), still installing tools; resolved config audit pending.
+- The source and config are intentionally compiled while the SE14 DT node remains disabled. This is not hardware activation or touch validation.
