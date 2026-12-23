@@ -197,3 +197,15 @@ The change is being tested in build run [51289080200](https://github.com/synarwa
 The experimental beryllium build now compiles the minimal NT36672-family I2C input driver and fails validation if `CONFIG_TOUCHSCREEN_NT36XXX=y` is dropped by Kconfig. The SE14/I2C14 DT node is deliberately still required to be `disabled`; compiling the driver does not enable hardware probing and cannot by itself affect the current boot path. The driver source is not a flashable or device-validated touchscreen implementation yet.
 
 Before enabling the node, verify the live ROM FDT pinmux, I2C controller ownership, IRQ wiring/trigger, reset polarity and power rails; verify NT36672 trim ID and firmware variant; then test input events, suspend/resume, wake gesture and repeated cold boots. The boot acceptance target remains POCO logo -> bootanimation -> interactive homescreen.
+
+
+
+## 2026-12-23 — latest beryllium build and post-build touchscreen correction
+
+Main-branch Actions run [51290492811](https://github.com/synarwars/SynThink-6.12/actions/runs/51290492811) completed SUCCESS at source commit `8fcabab53ee404716782585755c31143e04e5c2b`. Both kernel build and BakaSU preflight jobs passed. The build produced Image, Image.gz, Tianma/EBBG DTBs and passed the current artifact validator; artifact [17644672240](https://github.com/synarwars/SynThink-6.12/actions/runs/51290492811/artifacts/17644672240) remains labelled not-for-flashing.
+
+The build log confirms the pinned BakaSU v1.0.0 objects compiled and its manual-hook marker preflight passed. Manager detection, root shell, SELinux behavior and device-side hooks remain untested.
+
+A subsequent review corrected the NT36672 I2C helper to use the controller's client address (0x62), not 0x01; 0x78 is the register selector. This post-run correction is commit `4a2a9fc26ded416006b068e031040237f813d212` and needs a new CI build. The SE14 DT node remains disabled. No boot image is approved and no physical boot result exists.
+
+Acceptance remains a controlled, recoverable hardware test proving POCO logo -> Android bootanimation -> interactive homescreen, followed by repeated cold boots and pstore/logcat review. CI success is not evidence of any of these stages.
