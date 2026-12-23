@@ -11,7 +11,7 @@ Target: POCO F1, existing AOSP ROM. Success means POCO logo -> bootanimation -> 
 - [ ] Establish complete device configuration with required Qualcomm services and vendor compatibility.
 - [x] Inspect the supplied working-ROM boot header v1, ramdisk, command line, appended DTB table and DTBO image; see the 2026-12-23 evidence section below. (This is inspection only, not a 6.12 repack.)
 - [x] Verify first-stage mounts for physical system, vendor and cust from the supplied `fstab.qcom`; all three are physical ext4 partitions, not a presumed super partition.
-- [ ] Build `Image.gz-dtb` in the observed gzip-plus-appended-FDT format, with separate panel variants and the matching board/MSM ID.
+- [x] Build `Image.gz-dtb` in the observed gzip-plus-appended-FDT format, with separate Tianma and EBBG panel variants and the matching board/MSM ID; CI artifact 17654406287.
 - [ ] Confirm bootloader handoff and kernel initialization on hardware.
 - [ ] Confirm init reaches bootanimation.
 - [ ] Confirm interactive homescreen and stable display/touch.
@@ -28,7 +28,7 @@ The upstream common beryllium DTS contains board identification and reserved-mem
 
 ## Status
 
-No flashable image is approved. See PORT-STATUS.md for current progress. Keep these records in docs, not README.
+A structurally validated 64 MiB boot-header-v1 candidate was locally repacked from the exact supplied ROM boot image; it is not device-validated and is not approved as a finished release. See the 2026-12-23 repack section and `progress/STATUS.md`. Keep these records out of README.
 
 
 ## 2026-12-23 — continuation update
@@ -286,3 +286,11 @@ The supplied POCO F1 evidence archive was inspected and its SHA-256 manifest was
 - SynThink-5.4 release boot images were audited in CI run [51312452610](https://github.com/synarwars/SynThink-6.12/actions/runs/51312452610). None has the exact captured live-ROM ramdisk hash, so none is reused.
 - Added `tools/bootchain/repack-boot-v1.py`, which requires the exact captured ramdisk and cmdline, checks the v1 header and 64 MiB partition, verifies the supplied vbmeta's internal hash/RSA4096 signature and signed VERIFICATION_DISABLED flag, then updates only the kernel payload size and boot image ID while preserving the original ramdisk/header/cmdline/load addresses. It does not modify vbmeta.
 - Local repack against the supplied exact boot.img and CI Tianma payload passed structural checks. Candidate SHA-256: `3997d41dbbf042616599b382cec6a1ce2c87102754d16b87465b919c7985ae1c`. This is not proof of hardware boot; physical logo/bootanimation/homescreen remains untested.
+
+
+## 2026-12-23 — local boot-header-v1 repack candidate
+
+- CI now emits validated `Image.gz-dtb` payloads. Tianma primary SHA-256 `a142e4acb2585b523b50c356bd1a1303324f67d6c76076c51a40d8f468d97d49`; EBBG alternate SHA-256 `cb23c6fff790bed913cc3fba52e5882982705e79e3939963236e03b24fc3d435`.
+- Added `tools/bootchain/repack-boot-v1.py`. It checks the exact live-ROM ramdisk SHA and cmdline, Android header v1/page size/load addresses, 64 MiB partition bound, FDT trailer, AVB vbmeta internal SHA/RSA4096 signature and signed VERIFICATION_DISABLED bit. It preserves the original ramdisk and cmdline, updates kernel_size and the boot header SHA1 ID, and never changes vbmeta.
+- Local candidate built from the supplied live-ROM boot image + CI Tianma payload: 64 MiB, kernel payload 15,610,043 bytes, original ramdisk 1,362,164 bytes preserved exactly. Candidate SHA-256 `3997d41dbbf042616599b382cec6a1ce2c87102754d16b87465b919c7985ae1c`.
+- This verifies the image container and boot metadata only. It does not verify bootloader handoff, early kernel probes, display, touch, Android init, bootanimation or homescreen. Keep the original boot image and recovery route; do not treat the candidate as a daily-use release until the device test passes.
