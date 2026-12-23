@@ -1124,3 +1124,15 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - GPU ownership and Android userspace ABI remain unresolved despite KGSL compile/link success.
 - Touchscreen runtime, BakaSU Manager/`su`, SELinux runtime, panel handoff, UFS mounts, USB, charging, audio, camera, modem, Wi-Fi/Bluetooth and thermal/performance measurements remain open.
 - README remains untouched. All generated kernel/DTB artifacts remain experimental and not approved for flashing.
+
+
+## 2026-12-23 — CI queue and source-probe hardening
+
+- Corrected both legacy touchscreen source pins to the actual Chimera `main` SHA `ac5535a4959e7dd0047d8e9568e028db0fd3b07b`. The earlier `...07c` pin was one character wrong and caused source-fetch failures before compilation.
+- Corrected FocalTech probe reporting: it now records fetch and compile outcomes, requires object output, fails closed on compile errors or skipped stages, and uploads the diagnostic report. Added workflow concurrency so repeated pushes do not keep starting duplicate full header builds.
+- Added equivalent concurrency serialization to the NT36xxx and KGSL probes. The beryllium experimental build already had branch concurrency.
+- Corrected/serialized probe runs now executing: NT36xxx [51319061196](https://github.com/synarwars/SynThink-6.12/actions/runs/51319061196), FocalTech [51319045019](https://github.com/synarwars/SynThink-6.12/actions/runs/51319045019), KGSL [51319083749](https://github.com/synarwars/SynThink-6.12/actions/runs/51319083749). These are pending; do not count them as passes.
+- Last completed KGSL result remains [51318062914](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062914) SUCCESS for SCM gate + full kernel + external module MODPOST/link. It still does not validate runtime GPU or boot.
+- Firmware source review found three matching Novatek Intel HEX firmware files in the Chimera source (`novatek_nt36672_e10.fw.ihex`, `...hw01.fw.ihex`, `...hw02.fw.ihex`). Convert/checksum/size validation and Android firmware-loader placement remain to be implemented; do not enable the legacy firmware updater until verified.
+- No vendor touchscreen driver has been integrated or enabled yet. No physical POCO F1 boot, bootanimation, homescreen, or touch runtime pass is recorded.
+- README unchanged.
