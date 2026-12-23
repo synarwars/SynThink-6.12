@@ -45,3 +45,10 @@ Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md
 
 ### BakaSU implementation detail checked
 - The pinned BakaSU Manual Hook build check explicitly looks for hook call sites in kernel/sys.c (setresuid) and fs/exec.c (execveat). Enabling CONFIG_KSU and CONFIG_KSU_MANUAL_HOOK alone is insufficient; these hook points must be added/verified against this exact 6.12 source before the BakaSU build can pass. Do not enable optional auto-hook features without checking their required LSM/config dependencies.
+
+
+## 2026-12-23 — artifact validation improvement
+- Added `scripts/validate-beryllium-artifacts.py` and wired it into the experimental beryllium build workflow.
+- The workflow now builds both `Image` and `Image.gz`; validator checks that `Image.gz` is a valid gzip stream and decompresses byte-for-byte to `Image`.
+- Validator checks every positive setting in both beryllium config fragments against the resolved `.config`, requires EBBG and Tianma DTBs, and records SHA-256 hashes in the manifest.
+- This improves build artifact integrity only. It does not create a boot.img, prove DTB/DTBO compatibility, integrate BakaSU, or establish a real device boot.
