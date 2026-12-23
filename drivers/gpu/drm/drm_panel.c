@@ -156,6 +156,17 @@ int drm_panel_prepare(struct drm_panel *panel)
 		return 0;
 	}
 
+	{
+		int blank = DRM_BLANK_UNBLANK;
+		struct drm_notify_data notify = {
+			.is_primary = true,
+			.data = &blank,
+		};
+
+		/* Let gesture-aware touch reset before the panel's own reset phase. */
+		drm_notifier_call_chain(DRM_EARLY_EVENT_BLANK, &notify);
+	}
+
 	mutex_lock(&panel->follower_lock);
 
 	if (panel->funcs && panel->funcs->prepare) {
@@ -176,8 +187,8 @@ int drm_panel_prepare(struct drm_panel *panel)
 exit:
 	mutex_unlock(&panel->follower_lock);
 
-	if (!ret) {
-		int blank = DRM_BLANK_UNBLANK;
+	{
+		int blank = ret ? DRM_BLANK_POWERDOWN : DRM_BLANK_UNBLANK;
 		struct drm_notify_data notify = {
 			.is_primary = true,
 			.data = &blank,
