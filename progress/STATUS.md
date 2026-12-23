@@ -769,3 +769,26 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - The previously cancelled `bakasu-source-preflight` job was rerun and completed SUCCESS (job ID `158433147849`) in run [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136).
 - Preflight report artifact [17643478420](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136/artifacts/17643478420) was uploaded. This verifies the pinned BakaSU v1.0.0 source fetch and preflight/report step at the tested commit; it does not prove Manager detection, root shell, SELinux or runtime hooks on hardware.
 - Both jobs in run 51285191136 are now SUCCESS: `build` and `bakasu-source-preflight`.
+
+
+## 2026-12-23 — beryllium peripheral and Android handoff audit
+
+### Source-level findings
+- Re-read `arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi` against the current config fragment and validator.
+- The common beryllium DTS explicitly enables the UFS host/PHY, GPU/GMU, MDSS/DSI, USB controller/HS PHY/QMP PHY, IPA, Venus, ADSP/CDSP, modem PIL, Wi-Fi node, Bluetooth child under UART6, WCD9340 codec, sound card, and PMI8998 charger/backlight paths. This confirms the nodes are described/enabled in source, not that their drivers or firmware are all available at runtime.
+- The current boot validator directly checks UFS/PHY, display/DSI, GPU/GMU, panel compatible/status, fixed reserved-memory ranges, LMh nodes, and SE14 disabled state. It does not yet validate the peripheral-node set above or the required firmware files against a complete vendor firmware manifest.
+- The primary beryllium fragment explicitly requests UFS, GENI I2C, display, thermal, USB gadget, crypto, SELinux and BakaSU. It does not itself explicitly request the complete audio, WLAN/IPA, modem, camera or media acceleration driver stacks. Their presence in DTS must not be mistaken for built-in driver readiness.
+- Camera remains especially open: no camera sensor/module/EEPROM/actuator DT match or firmware-to-driver matrix was established in this pass. Do not add generic camera nodes or enable unrelated drivers speculatively.
+- USB is configured as `dr_mode = "peripheral"` in the common DTS. This is appropriate for the current ADB-first boot evidence path; USB host/OTG mode is not established by this config and needs separate ROM/hardware evidence.
+
+### Completed
+- Added a cross-check inventory of source-enabled peripheral nodes versus explicit kernel config coverage to this status record.
+- Kept the existing conservative policy: no speculative driver enables, no GPU ownership change, no SE14 enablement, no overclock, and no flashable package.
+
+### Still pending
+- Resolve exact ROM vendor module/firmware inventory for WLAN/IPA, Bluetooth, modem, audio, camera, video and charging.
+- Verify which of those paths are required before Android reaches homescreen and which can safely be deferred.
+- Add compiled-DTB assertions for stable, confirmed peripheral nodes only after checking the exact decompiled node names and runtime ROM FDT.
+- Hardware test UFS mounts, display handoff, USB/ADB, thermal zones, audio, radio, charging and camera after a safe baseline boot.
+
+No physical boot evidence is available. The acceptance target remains POCO logo -> bootanimation -> interactive homescreen; CI success alone is not a boot pass. README untouched.
