@@ -499,3 +499,14 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Remaining high-risk blockers: no NVT NT36xxx 6.12 port or verified touch DT node; KGSL remains a compile probe and is not integrated as the production userspace GPU driver; active panel/display/GPU/userspace stack not tested on device; boot image header/ramdisk/cmdline/DTB selection and reserved memory not yet validated against the target ROM; no device boot evidence.
 - Acceptance gate remains actual device sequence: POCO logo handoff -> Android bootanimation -> interactive homescreen, followed by touch, GPU/EGL/Vulkan, storage/decryption, Wi-Fi/mobile data, USB/ADB, charging, thermal and sustained-load checks. No claim of boot success is made.
 - README untouched.
+
+
+## 2026-12-23 — NVT NT36xxx source/API audit
+
+- Retrieved the exact downstream NT36xxx driver from Chimera beryllium: `nt36xxx.c` blob `bdfe11ec099937907690456618f1c7f74771f157`, header `nt36xxx.h` blob `fffbbe76615c61cb55bd0e743d9d8ff30c0e96a4`. This is the appropriate legacy controller family reference; the existing 6.12 `novatek-nvt-ts.c` is for NT11205 and is not a substitute.
+- Audit identified legacy proc `file_operations`, old `class_create(THIS_MODULE,...)`, old I2C callback signatures, integer GPIO lookups, early-suspend / vendor DRM notifier dependencies, and tightly coupled firmware-update/MP/debug paths. These need a deliberate minimal-core port, not a blind copy.
+- Confirmed the 6.12 SoC DTS currently has QUP SE14 at `0xa98000` disabled. The downstream board reference associates NVT with SE14, address 0x62, IRQ GPIO 31, reset GPIO 32, and vddio/LAB/IBB rails. These remain reference values until verified against the user's live FDT and pinmux.
+- Added `progress/NVT-NT36XXX-PORT-AUDIT.md` with source hashes, compatibility worklist, bus/DT risks and a safe staged port plan.
+- Deliberately did not enable I2C14, add an NVT DT child, enable the driver, or change touch/boot paths. This avoids making an unverified IRQ/power/pinctrl change that could break input or early boot.
+- Next implementation: isolate and port the minimal I2C + power/reset + IRQ + multitouch core to 6.12, add a compile-only CI target, then validate live FDT before production DT enablement. Firmware update, proc diagnostics, MP tests and vendor-specific display notifications stay out of first bring-up.
+- This is source/API audit progress only; NVT runtime and the required POCO logo -> bootanimation -> homescreen sequence remain unverified. README untouched.
