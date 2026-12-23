@@ -1,0 +1,38 @@
+# SynThink 6.12 — inactive component audit
+
+Date: 2026-12-23  
+Branch: `main`  
+Scope: beryllium boot-critical and SoC support paths. This is a source/config audit, not physical-device validation.
+
+## Changes made
+
+- `CONFIG_QCOM_LMH` was inherited as a module (`m`) from generic arm64 defconfig. The SDM845 Qualcomm Kconfig explicitly notes that LMh must be configured by the kernel on SDM845. The beryllium fragment now requests `CONFIG_QCOM_LMH=y` so CPU thermal/current mitigation is built into the boot kernel rather than depending on a loadable module.
+- `scripts/validate-beryllium-artifacts.py` now fails if LMh is not resolved as built-in, if key thermal/TSENS/QFPROM/CPUFreq-HW and USB gadget symbols are not built-in, or if either SDM845 LMh DT node is absent from a compiled beryllium DTB.
+
+## Source-level state
+
+| Component | Current state | Reason / next gate |
+|---|---|---|
+| UFS core/platform/QCOM + QMP PHY | Requested built-in | Root-storage path; verify resolved config and device mount path. |
+| GENI SE + GENI I2C | Requested built-in | Required I2C transport; SE14 remains deliberately disabled. |
+| DRM MSM / DPU / DSI / 10nm PHY | Requested built-in | SDM845 display path; production GPU ownership remains a separate unresolved issue. |
+| Tianma NT36672A display panel | Requested built-in | Active panel candidate; hardware panel identity must be confirmed on device. |
+| EBBG FT8719 display panel | Requested built-in | Alternate DTB variant; do not use on Tianma panel hardware. |
+| TSENS + QFPROM | Present in base config / generic defconfig | Verify resolved config and live thermal zones on device. |
+| Qualcomm LMh | Changed from inherited module to requested built-in | New CI config/DTB assertions pending. Device thermal response still untested. |
+| DWC3 Qualcomm glue + gadget/configfs/FunctionFS | Requested built-in | ADB and gadget path; host/dual-role behavior needs device test. |
+| BakaSU v1.0.0 | Built-in Manual Hook source and previous CI build passed | Runtime Manager and root shell remain unverified. |
+| Generic Novatek NVT touchscreen | Driver in tree is NT11205-specific and not the beryllium NT36672 controller | Do not enable as a substitute. Minimal NT36672 port remains pending. |
+| SE14 I2C controller | Deliberately disabled | Shared I2C/SPI/UART pinmux and rails/IRQ/reset need live FDT/device confirmation. |
+| KGSL production driver | Not enabled as production owner | External candidate compile/link probe passed, but DRM/MSM vs KGSL ownership and Android KGSL UAPI need resolution. |
+| Wi-Fi node / peripheral firmware | Not validated as part of boot path | Requires ROM DT and firmware audit; do not enable blindly. |
+
+## Boot acceptance gates
+
+1. CI must pass the new resolved-config and compiled-DTB assertions after the LMh change.
+2. Verify exact boot image header, cmdline, ROM ramdisk/fstab and selected Tianma DTB against a known-good ROM image before producing any flashable package.
+3. Preserve the existing recovery route and known-good boot image.
+4. On hardware, collect serial/pstore/logcat evidence and confirm each milestone separately: POCO logo, Android bootanimation, interactive homescreen, then repeated cold boots.
+5. Verify thermal zones, LMh behavior, touch input, display, UFS mounts, USB/ADB, root Manager and reboot only after baseline boot is stable.
+
+No experimental artifact is approved for flashing. A successful CI build does not prove bootanimation or homescreen.
