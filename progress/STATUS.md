@@ -141,3 +141,30 @@ No README changes.
 - Confirmed the v1.0.0 checker unconditionally searches for `ksu_handle_fstat64_ret` in `fs/stat.c`, even though the real fstat64 call site must still be guarded to the ABI that exists in this arm64/compat configuration.
 - Confirmed the checker also requires `ksu_handle_faccessat`, `ksu_handle_stat`, `ksu_handle_newfstat_ret`, and the reboot hook in their respective source files. It rejects deprecated exec hook names.
 - Updated `docs/BAKASU-6.12-INTEGRATION.md` in commit `f90e0c9fa34d3db5899fc04ae3489c036f692b8a` to correct the API mapping. This is documentation correction only; hook code remains unimplemented pending complete source/ABI review.
+
+
+## 2026-12-23 — continued BakaSU source audit
+
+### Completed in this continuation
+- Re-checked the current mainline and isolated work branch. Main remains at `d46f70ce703b1c81abb7a5f449a9c3c74707c4c9`; work branch now contains the prior docs and this audit.
+- Inspected the exact pinned BakaSU v1.0.0 `kernel/setup.sh`. Its normal setup path performs a floating `git pull`; do not use it unchanged for a reproducible kernel build. CI integration must clone and checkout the immutable SHA directly, then wire the source tree.
+- Confirmed `ksu_handle_setresuid(uid_t, uid_t, uid_t)` is defined in `kernel/hook/setuid_hook.c`; hook belongs in `__sys_setresuid` so common helper callers are covered.
+- Confirmed the pre-exec `ksu_handle_execveat(int *, struct filename **, void *, void *, int *)` and post-exec `ksu_handle_post_execve_common(int *, const char **, void *, void *, int *, int *)` implementations in pinned v1.0.0 source.
+- Confirmed non-SUSFS `ksu_handle_faccessat` and `ksu_handle_stat` take `const char __user **` filename pointers.
+- Confirmed the v1.0.0 manual checker requires `ksu_handle_input_handle_event` in `drivers/input/input.c` unless the auto input hook is enabled. This does not require touching FTS/NVT panel drivers.
+- Updated `docs/BAKASU-6.12-INTEGRATION.md` in commit `002789739c9710252c9855a4465df54bb024e299`.
+
+### Still not done
+- BakaSU source has not yet been wired into the kernel build tree; no CONFIG_KSU build has run.
+- Manual hook code for sys_read, stat return hooks, reboot, input, and exec/setresuid call sites has not been patched. The compat stat64 ABI still needs exact source matching.
+- No successful BakaSU manager detection or root shell test.
+- Device configuration and boot chain remain experimental. No matched boot.img/DTBO package, no POCO logo/bootanimation/homescreen evidence.
+- Current branch has documentation/source audit changes only; no claim of functional root or boot readiness.
+
+### Next exact implementation order
+1. Finish matching the remaining five BakaSU handler prototypes/semantics to Linux 6.12 call sites, including native and compat stat return paths.
+2. Add pinned source by exact SHA with deterministic CI wiring; enable `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, disable incompatible auto setuid/initrc hooks for 6.12, and choose input hook strategy deliberately.
+3. Patch hooks in the isolated branch, pass BakaSU's own manual checker, resolve config, and compile the BakaSU-enabled Image.
+4. Only after the device config/boot-chain inputs are matched, build a test boot package and verify physical POCO F1 boot stages through homescreen.
+
+No README changes.
