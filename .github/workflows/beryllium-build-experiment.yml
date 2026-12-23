@@ -167,7 +167,7 @@ jobs:
           # This does not imply ROM compatibility; it prevents CI from silently
           # omitting modules that are configured as =m (Wi-Fi/BT/audio/video/IPA).
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" modules
-          make O=out ARCH=arm64 LLVM=1 modules_install INSTALL_MOD_PATH="$GITHUB_WORKSPACE/out/modules-root"
+          make O=out ARCH=arm64 LLVM=1 modules_install INSTALL_MOD_PATH="$GITHUB_WORKSPACE/out/modules-root" INSTALL_MOD_STRIP=1
           MODULE_ROOT=out/modules-root/lib/modules
           test -d "$MODULE_ROOT"
           MODULE_COUNT="$(find "$MODULE_ROOT" -type f -name '*.ko' | wc -l)"
@@ -176,6 +176,7 @@ jobs:
           find "$MODULE_ROOT" -type f -name '*.ko' -printf '%P\\n' | sort > out/MODULE-INVENTORY.txt
           tar -C out/modules-root -czf out/beryllium-modules.tar.gz lib/modules
           test -s out/beryllium-modules.tar.gz
+          printf "Module files: %s\\nUncompressed module tree: %s\\nCompressed module archive: %s\\n" "$MODULE_COUNT" "$(du -sh "$MODULE_ROOT" | cut -f1)" "$(du -sh out/beryllium-modules.tar.gz | cut -f1)" > out/MODULE-PACKAGE-SUMMARY.txt
           BOOT_DIR=out/arch/arm64/boot
           python3 scripts/append-beryllium-dtb.py --kernel-gz "$BOOT_DIR/Image.gz" --raw-image "$BOOT_DIR/Image" --dtb "$BOOT_DIR/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb" --variant tianma --output "$BOOT_DIR/Image.gz-dtb-tianma"
           python3 scripts/append-beryllium-dtb.py --kernel-gz "$BOOT_DIR/Image.gz" --raw-image "$BOOT_DIR/Image" --dtb "$BOOT_DIR/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb" --variant ebbg --output "$BOOT_DIR/Image.gz-dtb-ebbg"
@@ -196,8 +197,8 @@ jobs:
             out/BOOT-READINESS-CONFIG.txt
             out/MODULE-COUNT.txt
             out/MODULE-INVENTORY.txt
+            out/MODULE-PACKAGE-SUMMARY.txt
             out/beryllium-modules.tar.gz
-            out/modules-root/lib/modules/**
             out/arch/arm64/boot/Image
             out/arch/arm64/boot/Image.gz
             out/arch/arm64/boot/Image.gz-dtb
