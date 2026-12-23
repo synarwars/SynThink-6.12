@@ -391,3 +391,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Panel driver audit found that EBBG DTB binds to `ebbg,ft8719`, and the driver exists in Linux 6.12, but the shared beryllium fragment previously enabled only the Tianma NT36672A panel. Added `CONFIG_DRM_PANEL_EBBG_FT8719=y` so both generated panel variants have their matching DRM panel driver enabled. Commit `213d6792c0e0f0d27c779977a28d8d5ecbdd27ed`. Config/build CI will verify this symbol resolves.
 - No change to the active-panel selection: user-provided ROM evidence points to Tianma as active; EBBG remains a separate variant. Do not put both same-board-ID DTBs into one selection list without a verified selection mechanism.
 - Boot status remains NOT VERIFIED. No boot image has been approved or tested on the POCO F1. Success still requires observed bootanimation and interactive homescreen, not only a POCO logo or successful compile. README untouched.
+
+
+## 2026-12-23 — correction: ramoops reservation is 4 MiB
+- Rechecked the user's corrected live MP v2.1 FDT decode: ramoops at 0xb0000000 reserves 0x400000 (4 MiB), not 0x4000 (16 KiB). The earlier 16 KiB interpretation was caused by reading big-endian DT cells with byte-swapped host output; that interpretation was wrong.
+- Restored the common DTS reservation to 4 MiB and restored the bounded 4.9-compatible pstore layout: record 256 KiB, console 256 KiB, ftrace 256 KiB, pmsg 2 MiB. This is within the verified 4 MiB region.
+- The previous 16 KiB DTS change is superseded and must not be used for a boot image. New DTB/build CI is required for this correction.
+- Latest validation after the EBBG panel config change: beryllium build run 51230201589 SUCCESS (artifact 17621310270); KGSL composite-object probe run 51230201586 SUCCESS (artifact 17618264818); config audit run 51230201723 SUCCESS (artifact 17620625207). These are compile/config checks only, not device boot evidence.
+- Boot gate remains open: no approved boot.img/AnyKernel and no verified POCO logo -> bootanimation -> interactive homescreen. README untouched.
