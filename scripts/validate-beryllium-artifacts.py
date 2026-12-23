@@ -122,8 +122,8 @@ def require_text(block: str, node_name: str, text: str):
         raise SystemExit(f"{node_name}: missing required property/text: {text}")
 
 expected_panels = {
-    "sdm845-xiaomi-beryllium-tianma.dtb": "novatek,nt36672a",
-    "sdm845-xiaomi-beryllium-ebbg.dtb": "ebbg,ft8719",
+    "sdm845-xiaomi-beryllium-tianma.dtb": ("novatek,nt36672a", "xiaomi,beryllium"),
+    "sdm845-xiaomi-beryllium-ebbg.dtb": ("ebbg,ft8719", "xiaomi,beryllium-ebbg"),
 }
 for dtb in dtbs:
     with tempfile.NamedTemporaryFile(suffix=".dts") as decoded:
@@ -168,7 +168,6 @@ for dtb in dtbs:
     for board_marker in (
         'qcom,board-id = <0x45 0x0>',
         'qcom,msm-id = <0x141 0x20001>',
-        '"xiaomi,beryllium"',
         '"qcom,sdm845"',
     ):
         if board_marker not in source:
@@ -176,10 +175,16 @@ for dtb in dtbs:
 
     panel = require_status(source, "panel@0", "okay")
     expected = expected_panels.get(dtb.name)
-    if expected and f'"{expected}"' not in panel:
-        raise SystemExit(
-            f"{dtb.name}: panel@0 does not declare expected compatible {expected}"
-        )
+    if expected:
+        panel_compatible, root_compatible = expected
+        if f'"{panel_compatible}"' not in panel:
+            raise SystemExit(
+                f"{dtb.name}: panel@0 does not declare expected compatible {panel_compatible}"
+            )
+        if f'"{root_compatible}"' not in source:
+            raise SystemExit(
+                f"{dtb.name}: root node does not declare expected board compatible {root_compatible}"
+            )
     for panel_property in (
         "vddio-supply",
         "vddpos-supply",
