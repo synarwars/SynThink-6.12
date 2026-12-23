@@ -9,13 +9,13 @@ Target: POCO F1, existing AOSP ROM. Success means POCO logo -> bootanimation -> 
 - [x] Experimental build workflow now builds Image and Image.gz and validates gzip integrity, resolved fragment settings, and both panel DTB outputs.
 - [x] Preliminary Kconfig audit passes with diagnostic Qualcomm services disabled; this is NOT a bootable device configuration.
 - [ ] Establish complete device configuration with required Qualcomm services and vendor compatibility.
-- [ ] Verify actual boot image header, ramdisk, command line, DTB and DTBO against the working ROM.
-- [ ] Verify first-stage mounts for physical system, vendor and cust; do not assume a super partition.
-- [ ] Build device Image and matching DTBs with the final configuration.
+- [x] Inspect the supplied working-ROM boot header v1, ramdisk, command line, appended DTB table and DTBO image; see the 2026-12-23 evidence section below. (This is inspection only, not a 6.12 repack.)
+- [x] Verify first-stage mounts for physical system, vendor and cust from the supplied `fstab.qcom`; all three are physical ext4 partitions, not a presumed super partition.
+- [ ] Build `Image.gz-dtb` in the observed gzip-plus-appended-FDT format, with separate panel variants and the matching board/MSM ID.
 - [ ] Confirm bootloader handoff and kernel initialization on hardware.
 - [ ] Confirm init reaches bootanimation.
 - [ ] Confirm interactive homescreen and stable display/touch.
-- [ ] Integrate and verify BakaSU separately after baseline boot is established.
+- [ ] Runtime-verify BakaSU Manager detection, `su`, SELinux enforcing and reboot after baseline boot; source preflight and compile are not runtime proof.
 - [ ] Validate remaining hardware and repeat boot tests.
 
 ## Failure evidence
