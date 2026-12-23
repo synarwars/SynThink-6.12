@@ -224,3 +224,12 @@ This consolidation is pending a new CI compile. SE14/I2C14 remains disabled unti
 
 ### Consolidated Novatek driver build gate
 Run [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127) is testing the shared NT36672A/NT11205 driver extension and new config. BakaSU preflight passed; kernel build was installing LLVM at the latest poll. No touchscreen DT binding or physical boot is included in this compile gate.
+
+
+## 2026-12-23 — latest build evidence, boot still unverified
+
+- Full build run [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127) completed successfully at `2b805789ce7f69506fe290cdad326a917edcbbce`. The consolidated Novatek shared driver, pinned BakaSU v1.0.0 and all configured kernel objects compiled; Image, Image.gz and both beryllium panel DTBs were generated.
+- Artifact [17647626258](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127/artifacts/17647626258) remains an experimental kernel/DTB bundle, explicitly NOT FOR FLASHING. It is not a boot.img and does not include a ROM-verified ramdisk/header/cmdline package.
+- No hardware result is recorded for POCO logo -> bootanimation -> interactive homescreen. Do not infer a boot pass from CI. Do not flash this artifact as-is.
+- Before any controlled device test: compare the exact current ROM boot image metadata, ramdisk and first-stage fstab; package only the verified Tianma DTB for the active MP v2.1 panel; verify memory/reserved-region handoff and preserve recovery/rollback. Collect early pstore/serial if boot fails before ADB; otherwise run the read-only evidence collector.
+- After reaching Android, require visible bootanimation, interactive launcher, stable SurfaceFlinger/display and touch, UFS/system/vendor/cust mounts, and repeat cold boots. Record pstore, dmesg and logcat. Touch SE14 and production GPU ownership are still unresolved gates.
