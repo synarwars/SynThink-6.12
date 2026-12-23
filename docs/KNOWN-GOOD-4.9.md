@@ -16,7 +16,7 @@
 - ROM property: Arrow-v13.1-EXTENDED; Android 13.
 - boot and bootdevice/by-name/boot resolve to /dev/block/sde45.
 - ro.boot.dtb_idx reported -1347440721; meaning not established.
-- ramoops platform device b0000000.ramoops present; DT reg output corresponds to base 0xb0000000, size 0x4000 (16 KiB; big-endian cells).
+- ramoops platform device b0000000.ramoops present; DT reg output corresponds to base 0xb0000000, size 0x400000 (4 MiB; big-endian cells).
 - CONFIG_PSTORE, PSTORE_CONSOLE, PSTORE_PMSG, PSTORE_RAM enabled; pstore mounted, no files at time of capture. No previous crash log was available.
 - /proc/bootconfig produced no output. No conclusion about boot failure stage follows from empty pstore.
 
@@ -30,7 +30,7 @@
 - Extracted the ramdisk in memory; it contains init and fstab.qcom. The fstab explicitly uses /dev/block/by-name/system -> /system, cust -> /system_ext, vendor -> /vendor with ext4 and first_stage_mount. Preserve these mounts when comparing with 6.12.
 - Header command line includes earlycon=msm_geni_serial,0xA84000, console=ttyMSM0,115200n8, androidboot.hardware=qcom, androidboot.boot_devices=soc/1d84000.ufshc and androidboot.usbcontroller=a600000.dwc3.
 - The uploaded image is not committed. Do not publish its ramdisk or device-specific data.
-- Upstream 6.12 beryllium common DTS does not contain a ramoops node matching the reported 4.9 node. The full booted DT and bootloader modifications must be compared before changing reserved memory; do not assume the 4.9 address is safe for 6.12.
+- At the time of the initial review, upstream 6.12 beryllium DTS lacked the downstream ramdump/ramoops nodes. These have now been added using the model-matched MP v2.1 FDT values; the resulting compiled DTB and runtime ramoops registration still require CI/device verification.
 - Separate DTBO partition contents and the exact cause of any 6.12 boot failure remain unknown.
 
 
