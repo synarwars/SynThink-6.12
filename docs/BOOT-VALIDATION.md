@@ -158,3 +158,13 @@ The final revision's CI is pending; the earlier run was cancelled before checkou
 The NT11205 Novatek driver is not a match for the beryllium NT36672 touchscreen and remains disabled as a substitute. SE14 stays disabled until its live mux, rails, IRQ and reset are verified. KGSL production remains disabled until GPU ownership and Android userspace ABI are resolved.
 
 No physical boot result is available. POCO logo -> bootanimation -> interactive homescreen remains an unverified acceptance gate; experimental artifacts are not approved for flashing.
+
+
+## 2026-12-23 — final LMh/config validator CI result
+
+- Main experimental build [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136) completed SUCCESS at commit `7c558da5d4836bd56473571420e64940131dc8b9`.
+- The successful build ran the final resolved-config and compiled-DTB validator. It checked built-in thermal/TSENS/QFPROM/CPUFreq-HW and USB gadget settings, and required both SDM845 LMh nodes in the compiled beryllium DTBs, in addition to the prior panel, UFS/DRM and reserved-memory assertions.
+- Artifact [17643490500](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136/artifacts/17643490500) is labelled `beryllium-experiment-not-for-flashing`. This is not a boot.img and must not be treated as a hardware-tested release.
+- KGSL probe [51285191186](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191186) passed full kernel and external-module compile/link checks only. It does not prove runtime GPU functionality and does not authorize enabling KGSL production alongside DRM/MSM.
+- The BakaSU source-preflight job in the main build run was cancelled before checkout; it is being retried as an individual job. The earlier successful preflight run does not replace verification of this retry.
+- Hardware checklist remains open: preserve known-good boot/recovery, verify exact ROM boot header/cmdline/ramdisk and Tianma DTB handoff, then collect device evidence for POCO logo -> bootanimation -> interactive homescreen. No hardware boot pass is recorded.
