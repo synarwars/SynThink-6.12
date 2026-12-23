@@ -1252,3 +1252,23 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - No 6.12 physical boot evidence exists. POCO logo → Android bootanimation → interactive homescreen remains unverified; no experimental artifact is approved for flashing.
 
 README remains untouched.
+
+
+## 2026-12-23 — GPU ownership and BakaSU configuration audit
+
+### GPU / graphics
+- Reconfirmed the working ROM's KGSL runtime baseline: /dev/kgsl-3d0 (major 234, minor 0), bound kgsl-3d platform driver, Adreno630v2, msm-adreno-tz governor and the recorded frequency table. The current 6.12 resolved config has DRM_MSM=y and no production QCOM_KGSL selection.
+- Qualcomm KGSL candidate 9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473 previously passed full kernel Image/modules, generated Module.symvers, external-module MODPOST and msm_kgsl.ko link in [51312022545](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022545). This is not runtime GPU proof.
+- Static ownership audit found two independent DRM/MSM GPU match lists: drivers/gpu/drm/msm/adreno/adreno_device.c and drivers/gpu/drm/msm/msm_drv.c. Both currently match qcom,adreno and qcom,kgsl-3d0. The KGSL candidate also matches qcom,adreno and qcom,kgsl-3d0. Therefore the current generic compatible is a real dual-bind risk.
+- A naive DTS compatible addition is not accepted: KGSL's adreno probe has logic for separate legacy KGSL and generic Adreno nodes, while DRM MSM still lists the legacy KGSL compatible. Also, DRM MSM's render open path calls adreno_load_gpu and relies on its own GPU component. A display-only DRM/KMS plus separate KGSL design must be proven against the ROM HWC/SurfaceFlinger path before changing the production match tables or DT.
+- Next gate: test a controlled single-owner design in CI, keeping DPU/DSI display support and KGSL UAPI ownership distinct, then validate secure SCM aperture availability, KGSL node/ioctl/mmap, firmware/GMU, devfreq and Android graphics userspace on device. Do not enable two owners or apply clock/voltage tweaks.
+
+### BakaSU
+- Latest full-build preflight [51321405777](https://github.com/synarwars/SynThink-6.12/actions/runs/51321405777), artifact [17657697425](https://github.com/synarwars/SynThink-6.12/actions/runs/51321405777/artifacts/17657697425), reports all nine required manual-hook markers PRESENT and automatic input-hook configuration PRESENT.
+- The same build artifact's resolved .config contains CONFIG_KSU=y and CONFIG_KSU_MANUAL_HOOK=y. The kernel build passed; BakaSU source is pinned to v1.0.0 commit 5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac.
+- Manager detection, actual su command, SELinux policy interaction, input hook behavior and reboot/runtime stability remain untested on the POCO F1. Do not claim root support runtime-complete yet.
+
+### Boot gate
+- Last full kernel build [51321405777](https://github.com/synarwars/SynThink-6.12/actions/runs/51321405777) passed Image/Image.gz, Tianma and EBBG DTB compilation, appended-DTB generation and artifact validation.
+- The current build config still has no integrated beryllium NT36xxx/FT8719 driver and the current DTS has no active SE14 touchscreen node. The successful external touch probes do not close this integration gap.
+- No physical 6.12 boot evidence exists. POCO logo, Android bootanimation and interactive homescreen are three separate acceptance stages; none may be marked passed from CI alone.
