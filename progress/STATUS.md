@@ -526,3 +526,15 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - The first attempt to strengthen the KGSL gate generated malformed YAML in the verification block; GitHub created workflow runs with no executable jobs (runs 51240441638, 51240460905 and 51240467493). This was a workflow-file generation error, not a kernel or KGSL compiler failure.
 - Replaced the complete workflow file in commit `e0c4b74c3874fe7a7493f47314c86c8b37d3e003` rather than applying another partial text replacement. The current file now has distinct steps for full kernel build, Module.symvers verification, external KGSL `modules`/MODPOST, and final `.ko` existence checks.
 - A valid CI result is still pending. Until that run completes, the prior successful result only proves `msm_kgsl.o` composite compilation/link; it does not prove a loadable module.
+
+
+## 2026-12-23 — latest KGSL MODPOST retry and status reconciliation
+
+- Rechecked current `main` HEAD: `16df052ae58c05a9857ee2464da291689eb92460`. The previous entry above records the repaired workflow and pending run.
+- KGSL full-build/MODPOST workflow run [51240508286](https://github.com/synarwars/SynThink-6.12/actions/runs/51240508286) reached the full-kernel `Image modules` step after checkout, dependency installation, pinned KGSL fetch, and 6.12 header preparation all succeeded. GitHub marked that attempt cancelled while kernel compilation was actively producing objects; there is no compiler diagnostic establishing a source failure. The external-module MODPOST and final `.ko` checks were skipped as a consequence.
+- Re-ran the cancelled KGSL job using GitHub Actions. Retry is currently in progress (job ID `158307239960`); inspect its final result and logs before updating the KGSL gate to pass/fail. This retry uses the same corrected workflow and pinned candidate.
+- BakaSU status reconciliation: the later main-branch full build [51236677830](https://github.com/synarwars/SynThink-6.12/actions/runs/51236677830) successfully compiled and archived the pinned BakaSU v1.0.0 objects with Manual Hook integration. This supersedes earlier sections that said BakaSU source was not integrated / KSU disabled. However, it remains a compile-time integration only: no Manager installation, root-shell (`su`) test, or runtime device verification has been supplied.
+- KGSL status remains: candidate source compiles/links as a composite object in the earlier probe; full kernel `Module.symvers` + external-module MODPOST + final `.ko` are still pending the retry. Do not call KGSL integrated or runtime-ready.
+- NVT NT36xxx remains audited but not ported/enabled. No touch driver or GPIO/power/pinctrl changes were made in this continuation.
+- Boot acceptance remains unproven: no verified ROM-matched boot image, no safe flash package, and no physical log evidence for POCO logo -> Android bootanimation -> interactive homescreen. Do not flash the current experimental artifacts or state that boot succeeds.
+- Work is confined to `main`; README remains untouched. Continue recording both completed and pending work in this directory.
