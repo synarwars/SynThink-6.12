@@ -46,6 +46,22 @@ for panel in ("ebbg", "tianma"):
     if not any(panel in name for name in names):
         raise SystemExit(f"Missing expected {panel.upper()} panel DTB; found: {names}")
 
+# The supplied ROM uses a gzip kernel followed immediately by one selected FDT.
+# Verify both panel-specific payloads and make Tianma the primary candidate.
+dtb_by_panel = {
+    "tianma": next(p for p in dtbs if "tianma" in p.name.lower()),
+    "ebbg": next(p for p in dtbs if "ebbg" in p.name.lower()),
+}
+appended = {
+    "Image.gz-dtb-tianma": dtb_by_panel["tianma"],
+    "Image.gz-dtb-ebbg": dtb_by_panel["ebbg"],
+    "Image.gz-dtb": dtb_by_panel["tianma"],
+}
+for name, dtb in appended.items():
+    path = boot / name
+    if not path.is_file() or path.read_bytes() != compressed.read_bytes() + dtb.read_bytes():
+        raise SystemExit(f"{name} is missing or not exactly Image.gz + {dtb.name}")
+
 
 # Inspect the compiled DTBs, not just their filenames. A kernel can build while
 # its board tree still leaves the display or first-stage UFS path disabled.
@@ -286,7 +302,7 @@ if any(line.startswith("CONFIG_QCOM_KGSL=") for line in resolved):
         "KGSL is enabled in the production experiment config while DRM/MSM owns the GPU node"
     )
 
-artifacts = [raw, compressed, config, *dtbs]
+artifacts = [raw, compressed, *(boot / name for name in appended), config, *dtbs]
 manifest = out / "BUILD-MANIFEST.txt"
 with manifest.open("w") as stream:
     stream.write("EXPERIMENTAL ONLY — NOT A FLASHABLE OR DEVICE-VALIDATED BOOT IMAGE\n")

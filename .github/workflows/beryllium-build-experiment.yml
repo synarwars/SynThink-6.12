@@ -157,6 +157,10 @@ jobs:
           export KCFLAGS="-I$GITHUB_WORKSPACE/out/security/selinux"
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image Image.gz dtbs
           test -s out/arch/arm64/boot/Image
+          BOOT_DIR=out/arch/arm64/boot
+          python3 scripts/append-beryllium-dtb.py --kernel-gz "$BOOT_DIR/Image.gz" --raw-image "$BOOT_DIR/Image" --dtb "$BOOT_DIR/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb" --variant tianma --output "$BOOT_DIR/Image.gz-dtb-tianma"
+          python3 scripts/append-beryllium-dtb.py --kernel-gz "$BOOT_DIR/Image.gz" --raw-image "$BOOT_DIR/Image" --dtb "$BOOT_DIR/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb" --variant ebbg --output "$BOOT_DIR/Image.gz-dtb-ebbg"
+          cp "$BOOT_DIR/Image.gz-dtb-tianma" "$BOOT_DIR/Image.gz-dtb"
           python3 scripts/validate-beryllium-artifacts.py
       - name: Compiler cache statistics
         if: always()
@@ -170,6 +174,9 @@ jobs:
             out/BUILD-MANIFEST.txt
             out/arch/arm64/boot/Image
             out/arch/arm64/boot/Image.gz
+            out/arch/arm64/boot/Image.gz-dtb
+            out/arch/arm64/boot/Image.gz-dtb-tianma
+            out/arch/arm64/boot/Image.gz-dtb-ebbg
             out/arch/arm64/boot/dts/qcom/*beryllium*.dtb
           include-hidden-files: true
           if-no-files-found: warn
