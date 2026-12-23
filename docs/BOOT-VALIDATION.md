@@ -40,7 +40,7 @@ No flashable image is approved. See PORT-STATUS.md for current progress. Keep th
 
 
 ## Capturing evidence from a boot attempt
-- Use `scripts/collect-beryllium-boot-evidence.sh [output-directory]` from a host with Android platform-tools and an authorized adb connection. It is read-only: it does not flash or reboot.
+- Use `bash scripts/collect-beryllium-boot-evidence.sh [output-directory]` from a host with Android platform-tools and an authorized adb connection. It is read-only: it does not flash or reboot.
 - The collector saves getprop, boot-stage properties, cmdline, uptime, all logcat buffers, dmesg (if permitted), and pstore contents.
 - For a device stuck before Android starts adb, boot to recovery and collect `/sys/fs/pstore` from recovery instead; if recovery cannot expose it, use a serial console or a recovery-provided kernel log. Record the exact ROM build, boot image backup, DTB/DTBO, kernel artifact SHA256, and last visible stage.
 - Acceptance is not merely `sys.boot_completed=1`: confirm bootanimation was shown, SurfaceFlinger/display is stable, touch works, and launcher reaches an interactive homescreen. Repeat cold boots and inspect pstore/logcat for panics, watchdog resets, and driver probe failures.
