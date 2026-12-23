@@ -233,3 +233,9 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 ### USB/ADB evidence path
 - The generic ARM64 defconfig had `CONFIG_USB_CONFIGFS=m`; the supplied ramdisk has no kernel module tree. This risks losing Android's FunctionFS/ADB path and makes early boot diagnostics harder.
 - Added `CONFIG_USB_DWC3_QCOM=y`, `CONFIG_USB_CONFIGFS=y`, and `CONFIG_USB_CONFIGFS_F_FS=y` to keep the QCOM DWC3 peripheral wrapper and FunctionFS built-in for ADB/evidence collection. The config audit/build must verify the resolved values.
+
+
+### /data encryption and UFS ICE requirements
+- The supplied `fstab.qcom` mounts userdata with `fileencryption=ice` and supports both ext4 and F2FS. The generic ARM64 defconfig did not request fscrypt or block inline crypto.
+- Added built-in `FS_ENCRYPTION`, `FS_ENCRYPTION_INLINE_CRYPT`, `BLK_INLINE_ENCRYPTION`, `BLK_INLINE_ENCRYPTION_FALLBACK`, `SCSI_UFS_CRYPTO`, and required AES-XTS/CTS/HMAC/SHA512 algorithms. With `SCSI_UFS_QCOM=y`, the Qualcomm inline crypto engine is selected by Kconfig.
+- This closes an important potential /data mount failure before Android services/home screen. The new config audit/build must confirm these options survive dependency resolution; runtime fscrypt/ICE still needs hardware validation.
