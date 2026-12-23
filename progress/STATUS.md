@@ -406,3 +406,13 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - At this status sync, the BakaSU source-preflight subjob in run 51232008049 has passed; kernel build and DTB compile jobs are still in progress. Do not mark the ramoops correction build-verified until both runs complete successfully.
 - The previous EBBG/Tianma build, KGSL object probe and config audit passed (runs 51230201589, 51230201586 and 51230201723 respectively). Those results predate the ramoops correction and do not validate the new DTS yet.
 - No BakaSU kernel source has been imported and no manual hook has been added. KGSL remains an isolated composite-object probe, not an in-tree driver or .ko. Touchscreen drivers remain unported. No boot.img or flashable package is approved.
+
+
+## 2026-12-23 — BakaSU v1.0.0 source integration and Manual Hook port
+- Added BakaSU as a pinned Git submodule at `KernelSU`, exact commit `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; added `drivers/kernelsu` symlink to `../KernelSU/kernel`, plus Kconfig and Makefile wiring. The source is now part of the repository tree through the submodule rather than downloaded dynamically at build time.
+- Added kernel-side Manual Hook points in `kernel/sys.c` (setresuid), `fs/read_write.c` (read/init.rc), `fs/exec.c` (execveat pre/post), `fs/open.c` (faccessat), `fs/stat.c` (stat/newfstat/fstat64), and `kernel/reboot.c` (reboot). The input path uses BakaSU's automatic input-handler hook configuration, not a duplicate manual event hook.
+- Enabled `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, disabled the unsupported >=6.8 LSM auto-hooks for setresuid and init.rc, enabled automatic input-handler hook, and enabled `CONFIG_KALLSYMS_ALL=y` to satisfy BakaSU's static symbol resolution requirements without widening SELinux internals.
+- Updated build workflow to checkout and verify the exact submodule commit, then build BakaSU in the kernel tree. Updated preflight to check the actual 6.12 execveat post-hook marker and input auto-hook config. BakaSU's own `manual_hook_check.mk` in Kbuild remains authoritative.
+- These changes are committed but NOT YET BUILD-VERIFIED. The next CI run must pass Kconfig resolution, all BakaSU manual/static symbol checks, and full kernel link. If it fails, fix the actual compiler/checker diagnostics before enabling any release.
+- Ramoops correction to 4 MiB was independently validated by successful build run 51232008049 and DTB run 51232008077. No physical boot has been performed; no bootanimation/home-screen claim and no flashable image approval.
+- README untouched.
