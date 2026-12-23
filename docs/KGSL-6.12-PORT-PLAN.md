@@ -141,3 +141,6 @@ Next KGSL gate: run a full beryllium kernel build, retain its matching `Module.s
 ## 2026-12-23 — Full external-module validation gate
 
 The isolated CI probe previously stopped after producing the composite `msm_kgsl.o`; it did not prove external module MODPOST or final `.ko` linkage. Workflow commit `a3b1c18c15bf89db2a039791216ce8038dd16600` now builds the full Linux 6.12 kernel to produce `Module.symvers`, then runs the KGSL external-module `modules` target and checks the final `msm_kgsl.ko`. Awaiting CI result. This remains a compile validation only: it does not enable KGSL in the production defconfig/DT or validate the Adreno userspace stack on hardware.
+
+
+CI note: the first attempt to strengthen this gate contained malformed YAML due to an automated partial replacement and produced no executable jobs (runs 51240441638, 51240460905, 51240467493). The workflow was replaced in full in commit `e0c4b74c3874fe7a7493f47314c86c8b37d3e003`. The next valid run is required before claiming MODPOST or final `.ko` success.
