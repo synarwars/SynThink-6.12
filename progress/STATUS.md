@@ -164,3 +164,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Added `scripts/extract-beryllium-boot-dtbs.py` for reproducible, read-only extraction and hashing of appended FDTs from Android boot v1 images. User image and extracted binary DTBs remain uncommitted.
 - Upstream 6.12 beryllium EBBG DTS declares `ebbg,ft8719`; Tianma DTS declares `tianma,fhd-video` and `novatek,nt36672a`. Common DTS defines reserved-memory entries but currently no matching ramoops node. Do not copy reserved-memory values or panel choice blindly; compare active live-tree references and full region layout first.
 - Corrected the ramoops size in docs to 16 KiB from the actual four-cell DT `reg` value; earlier 4 MiB text was a transcription error.
+
+
+### Active display identification from matching DTB
+- Parsed the active DSI display graph in matching FDT candidate 4, not just printable strings.
+- `/soc/qcom,dsi-display@21` carries boolean `qcom,dsi-display-active`, label `dsi_tianma_fhd_nt36672a_video_display`, and `qcom,dsi-panel` phandle `0x36d`.
+- Phandle `0x36d` resolves to `/soc/qcom,mdss_dsi_tianma_fhd_nt36672a_video`; model `TIANMA FHD NT36672A VIDEO PANEL`, type `dsi_video_mode`.
+- For the user's currently running ArrowOS/beryllium MP v2.1 reference, Tianma NT36672A is therefore the evidence-backed active display target. EBBG FT8716/FT8719 remains an alternate panel variant in the same DTB, not the active panel indicated by this node.
+- 6.12 already has a Tianma DTS entry with compatible `tianma,fhd-video` and `novatek,nt36672a`; keep both Tianma and EBBG DTBs built for hardware variants, but prioritize Tianma when matching this user's device. Still verify panel driver/probe and bootloader display handoff on hardware before any boot claim.
