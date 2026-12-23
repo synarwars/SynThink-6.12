@@ -995,3 +995,10 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Important scope: the test mocks vbmeta verification and uses a synthetic boot fixture. It validates repacker container invariants only; it is not an AVB test, does not rebuild the locally inspected ROM candidate in CI, and does not establish hardware boot.
 - The exact live-ROM base and vbmeta used for the locally inspected candidate are not present among the current SynThink-6.12 Actions artifacts or its GitHub Releases. The old 5.4 release assets are confirmed non-matches. Do not claim reproducible CI repacking against the exact ROM base until a trusted, already-available repository/CI source for that exact base is located.
 - No physical POCO F1 evidence yet for logo -> Android bootanimation -> interactive homescreen. Keep experimental artifacts non-flashable; README remains untouched.
+
+
+## 2026-12-23 — repacker regression CI result
+
+- Regression test [51315445527](https://github.com/synarwars/SynThink-6.12/actions/runs/51315445527) passed in 0.248 s. It verified the synthetic 64 MiB header-v1 container, unchanged cmdline/non-kernel header bytes and exact ramdisk preservation while updating kernel size and boot ID.
+- Test artifact [17654537480](https://github.com/synarwars/SynThink-6.12/actions/runs/51315445527/artifacts/17654537480) contains the boot-base inventory report. It again confirms NO_MATCH for all three 5.4 release images.
+- The test intentionally mocks vbmeta verification; it is not cryptographic validation and is not a real ROM-base repack. Exact-base CI repacking and hardware boot remain open.
