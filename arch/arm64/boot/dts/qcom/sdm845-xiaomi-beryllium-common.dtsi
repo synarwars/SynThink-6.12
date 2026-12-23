@@ -124,15 +124,15 @@
 
 		/*
 		 * Match the working beryllium MP v2.1 boot FDT:
-		 * ramoops is only 16 KiB at 0xb0000000.
-		 * Keep each pstore sub-buffer within that reservation.
+		 * ramoops reserves 4 MiB at 0xb0000000.
 		 */
 		ramoops@b0000000 {
 			compatible = "ramoops";
-			reg = <0 0xb0000000 0 0x4000>;
-			record-size = <0x1000>;
-			console-size = <0x1000>;
-			pmsg-size = <0x1000>;
+			reg = <0 0xb0000000 0 0x400000>;
+			record-size = <0x40000>;
+			console-size = <0x40000>;
+			ftrace-size = <0x40000>;
+			pmsg-size = <0x200000>;
 			ecc-size = <0>;
 		};
 
