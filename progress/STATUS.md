@@ -1002,3 +1002,11 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Regression test [51315445527](https://github.com/synarwars/SynThink-6.12/actions/runs/51315445527) passed in 0.248 s. It verified the synthetic 64 MiB header-v1 container, unchanged cmdline/non-kernel header bytes and exact ramdisk preservation while updating kernel size and boot ID.
 - Test artifact [17654537480](https://github.com/synarwars/SynThink-6.12/actions/runs/51315445527/artifacts/17654537480) contains the boot-base inventory report. It again confirms NO_MATCH for all three 5.4 release images.
 - The test intentionally mocks vbmeta verification; it is not cryptographic validation and is not a real ROM-base repack. Exact-base CI repacking and hardware boot remain open.
+
+
+## 2026-12-23 — CI fail-closed test expansion
+
+- Run [51315672295](https://github.com/synarwars/SynThink-6.12/actions/runs/51315672295) passed the revised synthetic repacker test. The log now explicitly says vbmeta verification was mocked; it no longer emits a misleading 'AVB signature valid' line. The 5.4 release reference audit again reports NO_MATCH for all three images.
+- Added two negative regression cases: reject a non-Android boot base and reject a file without the AVB0 vbmeta header. They are running in [51316718741](https://github.com/synarwars/SynThink-6.12/actions/runs/51316718741).
+- Exact live-ROM base and vbmeta were previously inspected locally (see docs/KNOWN-GOOD-4.9.md), and a local candidate was structurally validated; those exact private inputs are not present in current repo releases or CI artifacts, so the CI has not reproduced that exact-base repack. This distinction is retained deliberately.
+- Current build #66 and KGSL #37 remain compile-only evidence. No 6.12 device boot, bootanimation, homescreen, touch, GPU UAPI, or BakaSU runtime pass is recorded.
