@@ -141,6 +141,16 @@ def patch_fts(path: Path) -> None:
     text = once(text,
         "static int fts_ts_probe(struct i2c_client *client, const struct i2c_device_id *id)",
         "static int fts_ts_probe(struct i2c_client *client)", "FTS I2C probe signature")
+    # This legacy DSI helper is only for an optional Visionox-specific gate.
+    # Neither beryllium panel uses that gate; do not invent a provider symbol.
+    text = once(text, "extern const char *dsi_get_display_name(void);\\n", "", "FTS legacy DSI helper declaration")
+    text = once(text, "\\tconst char *display_name;\\n", "", "FTS legacy DSI helper local")
+    gate_start = text.find("\\tif (pdata->check_display_name) {")
+    gate_end_marker = "\\n\\t}\\n\\n\\tts_data = devm_kzalloc"
+    gate_end = text.find(gate_end_marker, gate_start)
+    if gate_start < 0 or gate_end < 0:
+        raise SystemExit("FTS obsolete Visionox-only DSI gate not found exactly")
+    text = text[:gate_start] + text[gate_end + len("\\n\\t}"):]
     text = patch_remove_signature(text, "static int fts_ts_remove(struct i2c_client *client)",
                                   "static int fts_ts_suspend(struct device *dev)",
                                   "static void fts_ts_remove(struct i2c_client *client)",
