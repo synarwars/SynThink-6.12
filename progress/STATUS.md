@@ -1153,3 +1153,17 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - The NVT path also calls the vendor-only `drm_panel_reset_skip_enable()`; merely copying the missing header or stubbing that call would leave display/touch coordination incomplete. Next port task is to replace the legacy notifier dependency with a deliberate Linux 6.12 display blank/unblank integration and preserve touch suspend/resume/gesture ordering, then rerun both compile probes.
 - The failed probe reports are uploaded with runs [51319159057](https://github.com/synarwars/SynThink-6.12/actions/runs/51319159057) and [51319167677](https://github.com/synarwars/SynThink-6.12/actions/runs/51319167677). Both drivers remain disabled and unintegrated.
 - Do not claim touch works or enable either driver until the port compiles cleanly and device-level IRQ/reset/regulator/gesture tests pass.
+
+
+## 2026-12-23 — firmware and legacy notifier port
+
+- Novatek firmware audit [51319332864](https://github.com/synarwars/SynThink-6.12/actions/runs/51319332864) completed SUCCESS. All three Chimera Intel HEX images converted with per-record checksum validation, contiguous-address validation, exact 118,784-byte size, and firmware-version/complement validation.
+  - `novatek_nt36672_e10.fw`: SHA-256 `bba5f11bc1f63b6d9dafd144609156078be19c97b7c5534d7b5185a5816477b6`.
+  - `novatek_nt36672_e10_hw01.fw`: SHA-256 `180710c2b44268dee470224612fcee60d84a5ade3a3403866590049a38d57575`.
+  - `novatek_nt36672_e10_hw02.fw`: SHA-256 `da8ddaa29f555a6cdf7860640b23cc3570a007f6c2addea2fb5466769d6f3ca1`.
+  - Validated firmware artifact: [17655403666](https://github.com/synarwars/SynThink-6.12/actions/runs/51319332864/artifacts/17655403666). These binaries are build artifacts only; no firmware-loader path has been enabled in the kernel.
+- Both legacy touch drivers fetched successfully at the corrected Chimera source pin, then their first compile attempt stopped on the same obsolete vendor header `drm/drm_notifier.h`.
+- Added a guarded compile-probe adapter at `tools/compat/port-legacy-touch-notifier.py`: it maps the legacy screen-blank callback to Linux fbdev blank notifications, removes the vendor-only panel-reset-skip calls from the isolated NVT probe, and leaves the upstream source repository untouched. The probe enables CONFIG_FB only in its temporary compile config; production config is unchanged.
+- Re-run after adapter: NT36xxx [51319735662](https://github.com/synarwars/SynThink-6.12/actions/runs/51319735662) and FocalTech [51319772481](https://github.com/synarwars/SynThink-6.12/actions/runs/51319772481) are in progress; no compile pass claimed yet. Runtime screen-blank notification behavior must be verified on target ROM because fbdev event delivery is not guaranteed by a DRM-only display stack.
+- KGSL revalidation [51319083749](https://github.com/synarwars/SynThink-6.12/actions/runs/51319083749) completed SUCCESS after workflow serialization: secure SCM gate, full kernel build, Module.symvers, external KGSL MODPOST and final .ko link all passed. Still compile/link only.
+- Current blockers remain: touch driver API compile, hardware-specific IRQ/reset/pinctrl/rail mapping, firmware loading, KGSL sole-driver ownership/UAPI runtime, Android first-stage boot, bootanimation and homescreen. README unchanged.
