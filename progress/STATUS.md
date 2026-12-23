@@ -196,3 +196,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Latest recorded main HEAD: `1aef3f0b21a2af33499d5706e42c11dd631c8e08`.
 - Main build experiment is being rerun after the ramoops/reserved-memory and Tianma panel config changes. Check the newest Actions run for both resolved-config retention and DTB compile before treating these changes as build-verified.
 - No flashable package, no device boot pass, and no homescreen evidence yet. Keep the hardware acceptance gate unchanged.
+
+
+### Touchscreen driver audit — blocker identified
+- Matching 4.9 MP v2.1 FDT contains `/soc/i2c@a98000/novatek@62` (`novatek,NVT-ts`, address 0x62, status ok, two firmware profiles hw01/hw02) and `/soc/i2c@a98000/focaltech@38` (`focaltech,focal`, address 0x38, 10 touch points, 1080x2246 coordinates, project e10). Both nodes exist; DT presence alone does not establish which physical IC binds on this handset.
+- The Chimera 4.9 source commit `ac5535a4959e7dd0047d8e9568e028db0fd3b07b` has matching vendor drivers under `drivers/input/touchscreen/nt36xxx/` and `focaltech_touch/`.
+- Current 6.12 mainline `novatek-nvt-ts.c` is for NT11205, not this beryllium NT36xxx node; generic EDT FT5x06 is not a substitute for `focaltech,focal` FT8719. Do not enable the wrong upstream driver as a shortcut.
+- Neither vendor driver is integrated in SynThink-6.12 yet. This is a remaining blocker for claiming touch works or homescreen is interactive. Added `docs/TOUCHSCREEN-PORT.md` with exact node data, source paths, firmware names, and port requirements.
+- Next implementation phase: port both vendor drivers against Linux 6.12 APIs, add exact firmware assets as needed, compile both, then verify I2C binding and multitouch on hardware. Avoid modifying the already identified Tianma display node while doing this.
