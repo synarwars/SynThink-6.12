@@ -133,3 +133,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 4. Only after those checks, create a matched boot package and request a device test with pstore/logcat/serial evidence for logo, bootanimation, homescreen and stability.
 
 No README changes.
+
+
+### BakaSU v1.0.0 source cross-check correction
+- Compared the pinned tag's actual `kernel/tools/manual_hook_check.mk` and `kernel/feature/sucompat.h` against the current integration notes and official manual integration reference.
+- Corrected the post-exec API note: v1.0.0 uses `ksu_handle_post_execve_common(...)` as the post hook paired with the `do_execveat_common` path; do not invent/use a `ksu_handle_post_execveat` symbol.
+- Confirmed the v1.0.0 checker unconditionally searches for `ksu_handle_fstat64_ret` in `fs/stat.c`, even though the real fstat64 call site must still be guarded to the ABI that exists in this arm64/compat configuration.
+- Confirmed the checker also requires `ksu_handle_faccessat`, `ksu_handle_stat`, `ksu_handle_newfstat_ret`, and the reboot hook in their respective source files. It rejects deprecated exec hook names.
+- Updated `docs/BAKASU-6.12-INTEGRATION.md` in commit `f90e0c9fa34d3db5899fc04ae3489c036f692b8a` to correct the API mapping. This is documentation correction only; hook code remains unimplemented pending complete source/ABI review.
