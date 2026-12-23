@@ -80,18 +80,18 @@ def patch_nvt(path: Path) -> None:
 
     ext_proc = path.parent / "nt36xxx_ext_proc.c"
     ext_text = ext_proc.read_text()
-    pattern = re.compile(r"static const struct file_operations (\\w+) = \\{(.*?)\\n\\};", re.S)
+    pattern = re.compile(r"static const struct file_operations (\w+) = \{(.*?)\n\};", re.S)
     matches = list(pattern.finditer(ext_text))
     if len(matches) != 6:
         raise SystemExit(f"NVT ext proc_ops: expected six proc file_operations tables, found {len(matches)}")
     def to_proc_ops(match):
         body = match.group(2)
-        body = body.replace(".owner = THIS_MODULE,\\n", "")
+        body = body.replace(".owner = THIS_MODULE,\n", "")
         for old_field, new_field in ((".open =", ".proc_open ="), (".read =", ".proc_read ="),
                                      (".write =", ".proc_write ="), (".llseek =", ".proc_lseek ="),
                                      (".release =", ".proc_release =")):
             body = body.replace(old_field, new_field)
-        return "static const struct proc_ops " + match.group(1) + " = {" + body + "\\n};"
+        return "static const struct proc_ops " + match.group(1) + " = {" + body + "\n};"
     ext_text = pattern.sub(to_proc_ops, ext_text)
     if "struct file_operations" in ext_text:
         raise SystemExit("NVT ext proc_ops conversion left legacy file_operations")
