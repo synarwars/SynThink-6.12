@@ -1104,3 +1104,23 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Earlier failed touchscreen runs stopped at source SHA verification before compiling. They are source-fetch failures, not Linux 6.12 driver API compile failures. Do not interpret their zero compiler-error counts as successful builds.
 - Vendor NT36xxx and FocalTech FT8719 source remain isolated compile candidates; neither is integrated/enabled in the production kernel config. Device-tree pinctrl/IRQ/reset/rail mapping, firmware availability, runtime probe, suspend/resume, gestures and touch tests remain open.
 - README unchanged.
+
+
+## 2026-12-23 — continued driver and GPU validation
+
+### Passed
+- Main beryllium experimental build [51318062860](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062860) completed successfully at source commit `e4ef3ba5e4248679631f6552518d0a7b1045bb38`. The resolved-config guard, wrong-NT11205-driver guard, full Image/Image.gz build, Tianma/EBBG DTB builds, appended-DTB generation and strict artifact validation all passed.
+- Build artifact [17655178715](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062860/artifacts/17655178715) is still explicitly experimental / not for flashing. Image SHA256 `838e17b1db01716689b665ba310779fcd32ae1f7b354261ccea891d6c4fdec1d`; Image.gz SHA256 `0939944a302d8bae61d5ff22301e6e166c7ad7a7db95212a6f1b862cd80cf78b`; Tianma Image.gz-dtb SHA256 `80a0a93c58401493f1b7574be6916fecaed68fdd88717c26ab26a674e34f49f5`; EBBG Image.gz-dtb SHA256 `f8047add96a8863adc483e8d3252eee6640df31a21526cfac219b6ae91015af2`.
+- KGSL candidate compatibility probe [51317955671](https://github.com/synarwars/SynThink-6.12/actions/runs/51317955671) completed successfully: full kernel build, Module.symvers, KGSL MODPOST and .ko link passed. ccache recorded 39,718 hits / 49,568 cacheable calls (80.13%). Artifact [17656662097](https://github.com/synarwars/SynThink-6.12/actions/runs/51317955671/artifacts/17656662097). This remains compile/link and SCM source-audit evidence only; GPU probe, KGSL device node/UAPI, vendor EGL/Vulkan/HWC and SurfaceFlinger are not validated.
+
+### Touchscreen probe retry
+- First NT36xxx run [51318297905](https://github.com/synarwars/SynThink-6.12/actions/runs/51318297905) and FocalTech run [51318307940](https://github.com/synarwars/SynThink-6.12/actions/runs/51318307940) failed during source checkout, before header preparation or compilation. Their generated reports showing zero compiler errors are NOT compile passes; no compile was attempted.
+- Checkout workflows were revised to use a shallow sparse clone of Chimera main, verify the fetched HEAD equals the pinned source SHA `ac5535a4959e7dd0047d8e9568e028db0fd3b07c`, and only then stage source for compilation.
+- Retry runs: NT36xxx [51318854221](https://github.com/synarwars/SynThink-6.12/actions/runs/51318854221) and FocalTech [51318864581](https://github.com/synarwars/SynThink-6.12/actions/runs/51318864581). Their source-fetch and Linux 6.12 compile outcomes are pending at this update. Older intermediate retries are superseded.
+- Do not enable either driver in the production config until source fetch, compilation, Kconfig integration, and hardware probe/IRQ/reset/regulator validation pass.
+
+### Still not achieved
+- No physical POCO F1 boot from this 6.12 kernel is recorded. POCO logo -> bootanimation -> interactive homescreen remains unverified.
+- GPU ownership and Android userspace ABI remain unresolved despite KGSL compile/link success.
+- Touchscreen runtime, BakaSU Manager/`su`, SELinux runtime, panel handoff, UFS mounts, USB, charging, audio, camera, modem, Wi-Fi/Bluetooth and thermal/performance measurements remain open.
+- README remains untouched. All generated kernel/DTB artifacts remain experimental and not approved for flashing.
