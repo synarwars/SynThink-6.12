@@ -204,3 +204,9 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Current 6.12 mainline `novatek-nvt-ts.c` is for NT11205, not this beryllium NT36xxx node; generic EDT FT5x06 is not a substitute for `focaltech,focal` FT8719. Do not enable the wrong upstream driver as a shortcut.
 - Neither vendor driver is integrated in SynThink-6.12 yet. This is a remaining blocker for claiming touch works or homescreen is interactive. Added `docs/TOUCHSCREEN-PORT.md` with exact node data, source paths, firmware names, and port requirements.
 - Next implementation phase: port both vendor drivers against Linux 6.12 APIs, add exact firmware assets as needed, compile both, then verify I2C binding and multitouch on hardware. Avoid modifying the already identified Tianma display node while doing this.
+
+
+### Boot DTB packaging constraint
+- All five embedded 4.9 FDT candidates were decoded: board IDs are 0x3c (P0), 0x3d (P1), 0x3e (P2), and 0x45 (MP); the matching candidate 4 is board ID 0x45 / 69 and MSM ID 0x141 / 0x20001.
+- Both current 6.12 EBBG and Tianma DTS variants inherit common board ID 69 / MSM ID 321,0x20001. Do not append both to one boot image and assume the bootloader can distinguish them. For this user's MP v2.1 / active Tianma hardware, package only the Tianma DTB for the first boot experiment; keep EBBG as a separate variant until unique selection is proven.
+- Added this constraint to `docs/BOOT-VALIDATION.md`; no boot image packaging has been performed yet.
