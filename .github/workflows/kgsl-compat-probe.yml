@@ -9,6 +9,8 @@ on:
       - '.github/workflows/kgsl-compat-probe.yml'
       - 'arch/arm64/configs/synthink_beryllium*.fragment'
       - 'drivers/gpu/**'
+      - 'drivers/firmware/qcom/qcom_scm.c'
+      - 'include/linux/firmware/qcom/qcom_scm.h'
       - 'include/**'
       - 'scripts/**'
 
@@ -51,6 +53,25 @@ jobs:
           grep -q 'config QCOM_KGSL_UPSTREAM' "$RUNNER_TEMP/kgsl/Kconfig"
           echo "Pinned KGSL source and A630 target verified: $KGSL_SHA"
 
+      - name: Audit SCM GPU-aperture safety contract
+        run: |
+          set -euo pipefail
+          scm_c=drivers/firmware/qcom/qcom_scm.c
+          scm_h=include/linux/firmware/qcom/qcom_scm.h
+          kgsl_iommu="$RUNNER_TEMP/kgsl/kgsl_iommu.c"
+          grep -q 'QCOM_SCM_MP_CP_SMMU_APERTURE_ID' "$scm_c"
+          grep -q 'qcom_scm_set_gpu_smmu_aperture_is_available' "$scm_c"
+          grep -q 'EXPORT_SYMBOL_GPL(qcom_scm_set_gpu_smmu_aperture_is_available)' "$scm_c"
+          grep -q 'qcom_scm_set_gpu_smmu_aperture(unsigned int context_bank)' "$scm_c"
+          grep -q 'EXPORT_SYMBOL_GPL(qcom_scm_set_gpu_smmu_aperture)' "$scm_c"
+          grep -q 'qcom_scm_set_gpu_smmu_aperture_is_available' "$scm_h"
+          grep -q 'qcom_scm_set_gpu_smmu_aperture(unsigned int context_bank)' "$scm_h"
+          # Require the candidate to check secure firmware before issuing SCM calls.
+          grep -Fq 'return qcom_scm_is_available() && qcom_scm_set_gpu_smmu_aperture_is_available();' "$kgsl_iommu"
+          grep -Fq 'if (!_kgsl_smmu_aperture_scm_available())' "$kgsl_iommu"
+          grep -Fq 'Unable to set the SMMU aperture without the SCM call' "$kgsl_iommu"
+          echo "PASS: SCM aperture API exports and KGSL secure-firmware availability gate verified."
+          
       - name: Prepare SynThink 6.12 headers
         run: |
           set -euo pipefail
