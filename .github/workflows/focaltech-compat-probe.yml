@@ -107,7 +107,7 @@ jobs:
           log_path = Path("focaltech-compat.log")
           log = log_path.read_text(errors="replace") if log_path.exists() else ""
           errors = [x.strip() for x in log.splitlines() if re.search(r"(error:|fatal error:|No rule to make target|undefined reference)", x, re.I)]
-          objects = list((Path(os.environ["RUNNER_TEMP"]) / "focaltech").glob("*.o"))
+          objects = list((Path(os.environ["RUNNER_TEMP"]) / "focaltech").rglob("*.o"))
           source_ok = Path("focaltech-source.txt").is_file()
           report = [
             "FocalTech FT8719 Linux 6.12 compatibility probe",
@@ -116,7 +116,7 @@ jobs:
             f"Header preparation: {prepare_state}",
             f"Compile step: {compile_state}",
             f"Compiler errors/blockers: {len(errors) if log_path.exists() else 'N/A — compile not run'}",
-            f"Object files produced: {len(objects)}",
+            f"Object files produced (recursive): {len(objects)}",
             *errors[:100],
             "",
             "Display blank notifications are emitted by the DRM panel core bridge; runtime notification delivery must still be verified on the target ROM.",
@@ -135,7 +135,7 @@ jobs:
             focaltech-source.txt
             focaltech-compat.log
             FOCALTECH-COMPAT-REPORT.txt
-            ${{ runner.temp }}/focaltech/*.o
-            ${{ runner.temp }}/focaltech/*.ko
+            ${{ runner.temp }}/focaltech/**/*.o
+            ${{ runner.temp }}/focaltech/**/*.ko
             out/Module.symvers
           if-no-files-found: warn
