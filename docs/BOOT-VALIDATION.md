@@ -29,3 +29,11 @@ The upstream common beryllium DTS contains board identification and reserved-mem
 ## Status
 
 No flashable image is approved. See PORT-STATUS.md for current progress. Keep these records in docs, not README.
+
+
+## 2026-12-23 — continuation update
+
+- Experimental build run 51209714353 succeeded and uploaded artifact 17611743439. This is still Image/Image.gz/DTB compilation, not a boot image or a hardware boot.
+- CI uses ccache and branch concurrency; the first run reported 24 hits / 4628 compiler calls, so warm-cache speedup is not yet measured.
+- BakaSU is pinned to the user-selected v1.0.0 tag target `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`. It is not yet integrated or tested.
+- The required success gates remain unchanged: actual POCO F1 bootloader handoff, bootanimation, interactive homescreen, then stable operation. No current artifact is approved for flashing.
