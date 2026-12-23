@@ -510,3 +510,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Deliberately did not enable I2C14, add an NVT DT child, enable the driver, or change touch/boot paths. This avoids making an unverified IRQ/power/pinctrl change that could break input or early boot.
 - Next implementation: isolate and port the minimal I2C + power/reset + IRQ + multitouch core to 6.12, add a compile-only CI target, then validate live FDT before production DT enablement. Firmware update, proc diagnostics, MP tests and vendor-specific display notifications stay out of first bring-up.
 - This is source/API audit progress only; NVT runtime and the required POCO logo -> bootanimation -> homescreen sequence remain unverified. README untouched.
+
+
+## 2026-12-23 — KGSL validation raised from composite link to full module MODPOST
+
+- Inspected the successful isolated KGSL probe log: run [51236099182](https://github.com/synarwars/SynThink-6.12/actions/runs/51236099182) compiled and linked `msm_kgsl.o`, but intentionally did not run MODPOST because `modules_prepare` alone does not generate a real kernel `Module.symvers`.
+- Updated `.github/workflows/kgsl-compat-probe.yml` in commit `a3b1c18c15bf89db2a039791216ce8038dd16600`: the probe now performs a full Linux 6.12 `Image modules` build to generate `out/Module.symvers`, then asks Kbuild to build the external KGSL module through `modules`, and checks for both `msm_kgsl.o` and `msm_kgsl.ko` plus the real symbol-version file.
+- This deliberately tests more than the previous object-only probe: unresolved exported symbols, MODPOST issues, and final module link errors can now surface. It does not integrate KGSL into the production kernel config or DTS, and does not prove GPU runtime compatibility.
+- CI result for this new stricter gate is pending at the time of this update. If it fails, use the exact MODPOST/compiler diagnostic to resolve the next dependency; do not paper over missing symbols.
+- NVT minimal-core port, production KGSL binding/UAPI, ROM-matched boot image and device boot remain incomplete. Boot acceptance still requires POCO logo -> Android bootanimation -> interactive homescreen with device evidence. README untouched.
