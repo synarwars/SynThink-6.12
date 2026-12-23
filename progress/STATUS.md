@@ -877,3 +877,9 @@ README untouched.
 - No stutter/smoothness or sustained thermal measurements exist for 6.12.
 - Next CI must compile the corrected I2C helper; then continue device-tree/hardware evidence gathering without enabling unverified SE14 or changing the production GPU owner.
 - README remains untouched.
+
+
+### CI validation of the I2C address correction — pending
+- Commit `4a2a9fc26ded416006b068e031040237f813d212` triggered full build [51294792262](https://github.com/synarwars/SynThink-6.12/actions/runs/51294792262).
+- BakaSU source-preflight completed SUCCESS (job `158454712145`). The build job passed checkout and pinned submodule verification; LLVM installation was still in progress at the latest poll. Compile and artifact validation are not yet complete.
+- Do not mark the I2C correction compile-verified until the build job and artifact validator pass.
