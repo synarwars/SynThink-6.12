@@ -19,7 +19,7 @@ FDT_MAGIC = b"\xd0\x0d\xfe\xed"
 def read_fdt_root_strings(blob: bytes) -> tuple[str, list[str]]:
     if len(blob) < 40 or blob[:4] != FDT_MAGIC:
         raise ValueError("invalid FDT header")
-    total, off_struct, off_strings, _off_rsv, version, _last, _boot, sz_strings, sz_struct = struct.unpack_from(
+    _magic, total, off_struct, off_strings, _off_rsv, version, _last, _boot, sz_strings, sz_struct = struct.unpack_from(
         ">10I", blob, 0
     )
     if total > len(blob) or version < 16:
