@@ -15,9 +15,12 @@ Target: POCO F1 (beryllium), Android ROM with known-good Linux 4.9.337-Chimera b
 - Compiled-DTB validator checks both panel compatibles, key enabled boot nodes, fixed reserved-memory regions, peripheral firmware handoff markers, LMh nodes, and required built-in config.
 - Latest verified artifact is [17647626258](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127/artifacts/17647626258), named `beryllium-experiment-not-for-flashing`. It is an Image/config/DTB bundle, not a ROM-matched boot.img.
 
-### Current CI in progress
-- Added stronger fail-closed checks for beryllium board/MSM IDs and display panel power/reset/DSI handoff in `scripts/validate-beryllium-artifacts.py`.
-- New full build run [51303993471](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993471) and config audit run [51303993655](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993655) were queued from commit `1406cb0ea166e1a227e26bff48eaf77da994c1d0`. Do not mark the new assertions passed until the full build run finishes successfully.
+### Latest CI result and correction
+- Full build run [51303993471](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993471) compiled the kernel and produced Image/Image.gz, but the artifact validator failed on the EBBG root compatible. The DTS correctly declares `xiaomi,beryllium-ebbg`; the validator incorrectly required the Tianma root compatible `xiaomi,beryllium` for both panel variants. This was a validator bug, not a compiler failure.
+- KGSL compatibility probe [51303993655](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993655) passed full kernel build, external KGSL MODPOST and .ko link against generated Module.symvers. This is compile/link evidence only; no production KGSL enablement or runtime GPU claim.
+- BakaSU v1.0.0 source preflight passed in run 51303993471.
+- Fixed the validator to check each DTB's own root compatible as well as its panel compatible in commit `1319f2ee52de34504439f06b23f17c0e91df1104`. A fresh full CI run is triggered by this source change; its compiled-DTB assertions remain pending until that run passes.
+- Run 51303993471 uploaded diagnostic artifact [17649683354](https://github.com/synarwars/SynThink-6.12/actions/runs/51303993471/artifacts/17649683354), but it must not be treated as a validated release artifact because the validator failed.
 
 ### Not done / not verified
 - No 6.12 boot image has been packed with the exact working ROM header, ramdisk, cmdline and DTB selection. No flashable ZIP is approved.
