@@ -554,3 +554,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Retry run [51240508286](https://github.com/synarwars/SynThink-6.12/actions/runs/51240508286) also completed SUCCESS with all steps, corroborating the result.
 - Next GPU work: inspect exact KGSL Kconfig/Kbuild dependencies and beryllium DT resources (regulators, clocks, interconnects, IOMMU/context banks, GMU/ZAP/firmware, aperture resources); decide built-in versus module and resolve the mutually exclusive DRM/MSM binding. Do not enable production binding until this hardware/resource audit and runtime-safe selection are complete.
 - Other blockers unchanged: NVT NT36xxx minimal 6.12 port not implemented; no ROM-matched boot image or physical boot logs; bootanimation and homescreen are not verified. README untouched.
+
+
+## 2026-12-23 — Adreno DRM/KGSL ownership conflict audited
+
+- Added [progress/GPU-DRIVER-OWNERSHIP-AUDIT.md](GPU-DRIVER-OWNERSHIP-AUDIT.md) after inspecting the actual 6.12 SDM845 GPU/GMU DT nodes, beryllium config, DRM Adreno component match table, and pinned KGSL platform-driver match table.
+- Concrete finding: current beryllium DT uses `qcom,adreno-630.2` + `qcom,adreno`; both upstream DRM/MSM and the pinned KGSL driver match the generic `qcom,adreno` fallback (and both also match legacy `qcom,kgsl-3d0`). Current config builds `CONFIG_DRM_MSM=y`; beryllium DTS enables GPU and GMU. Enabling KGSL blindly would create two driver stacks competing for one platform device and could break GPU startup/SurfaceFlinger/bootanimation.
+- KGSL candidate's successful external `.ko` build is recorded, but production integration remains deliberately blocked until driver ownership and KMS component architecture are resolved. No GPU DT or production config changed in this audit.
+- Audit identifies current OPP ceiling as 710 MHz; no 800+ MHz OPP/overclock was added. Voltage, binning, thermal and sustained-load evidence is absent, so raising the table would be unsafe.
+- Remaining: NVT NT36xxx port; actual ROM graphics stack confirmation; KGSL/DRM ownership architecture; ROM-matched boot packaging; physical boot evidence. POCO logo -> bootanimation -> homescreen remains unverified. README untouched.
