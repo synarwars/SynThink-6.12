@@ -37,3 +37,11 @@ No flashable image is approved. See PORT-STATUS.md for current progress. Keep th
 - CI uses ccache and branch concurrency; the first run reported 24 hits / 4628 compiler calls, so warm-cache speedup is not yet measured.
 - BakaSU is pinned to the user-selected v1.0.0 tag target `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`. It is not yet integrated or tested.
 - The required success gates remain unchanged: actual POCO F1 bootloader handoff, bootanimation, interactive homescreen, then stable operation. No current artifact is approved for flashing.
+
+
+## Capturing evidence from a boot attempt
+- Use `scripts/collect-beryllium-boot-evidence.sh [output-directory]` from a host with Android platform-tools and an authorized adb connection. It is read-only: it does not flash or reboot.
+- The collector saves getprop, boot-stage properties, cmdline, uptime, all logcat buffers, dmesg (if permitted), and pstore contents.
+- For a device stuck before Android starts adb, boot to recovery and collect `/sys/fs/pstore` from recovery instead; if recovery cannot expose it, use a serial console or a recovery-provided kernel log. Record the exact ROM build, boot image backup, DTB/DTBO, kernel artifact SHA256, and last visible stage.
+- Acceptance is not merely `sys.boot_completed=1`: confirm bootanimation was shown, SurfaceFlinger/display is stable, touch works, and launcher reaches an interactive homescreen. Repeat cold boots and inspect pstore/logcat for panics, watchdog resets, and driver probe failures.
+- This collector is a diagnostic aid only. No POCO F1 hardware boot has been performed by CI or by this repository automation.
