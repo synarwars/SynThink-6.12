@@ -27,3 +27,8 @@ The panel/DSI/WLED changes can bring up the physical display path, but they do n
 4. Validate creation of `/dev/kgsl-3d0`, vendor EGL initialization, SurfaceFlinger/HWC, bootanimation and homescreen on hardware.
 
 Do not mark bootanimation or homescreen as achieved until these runtime checks pass.
+
+
+## GPU node cross-check
+- The matching 4.9 FDT exposes `/soc/qcom,kgsl-3d0@5000000`, compatible `qcom,kgsl-3d0` / `qcom,kgsl-3d`, status `ok`, chip ID `0x06030001`, register base `0x05000000`, and an explicit KGSL SMMU node at `0x05040000`. It also has `qcom,kgsl-hyp` with PAS ID 13 and firmware `a630_zap`, plus a reserved GPU region at `0x8c415000`.
+- The 6.12 common DTS currently enables the upstream `gpu@5000000` node (`qcom,adreno-630.2`, `qcom,adreno`) and the GMU/ZAP shader path `qcom/sdm845/beryllium/a630_zap.mbn`, but it has no KGSL node properties or KGSL driver. The DRM/MSM Adreno driver can bind to legacy `qcom,kgsl-3d0` DT compatibles for hardware support, but that does not create the proprietary KGSL character-device UAPI.
