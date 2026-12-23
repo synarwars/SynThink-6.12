@@ -59,11 +59,9 @@ No flashable image is approved. See PORT-STATUS.md for current progress. Keep th
 - Therefore the first-stage boot path needs built-in UFS host + Qualcomm UFS hooks + QMP PHY, ext4/F2FS as required, and all drivers needed before vendor services. The current config fragment now forces the UFS Qualcomm driver and QMP PHY built-in; the build must verify those settings survive Kconfig.
 - The touchscreen bus `/soc/i2c@a98000` is `qcom,geni-i2c`; the fragment now forces QCOM GENI SE and I2C GENI built-in. The actual vendor touch drivers are still missing and must be ported before claiming input works.
 
-## 2026-12-23 — ramoops reservation parity fix
+## 2026-12-23 — superseded ramoops interpretation
 
-The current 6.12 common DTS previously declared a 4 MiB ramoops range at `0xb0000000`, while the user's working Linux 4.9 MP v2.1 FDT evidence records a 16 KiB range (`0x4000`). The prior 6.12 buffer allocations (256 KiB record + 256 KiB console + 256 KiB ftrace + 2 MiB pmsg) exceed that known-good reservation by a wide margin.
-
-Updated the 6.12 node to the 16 KiB reservation, with 4 KiB record, console and pmsg buffers and no ftrace buffer. This aligns the crash-log reservation with the captured bootloader/ROM FDT rather than claiming or consuming unverified memory. The DTS change is commit `9f7283121fb358eb323a03ab920a0e3d211a582b`; the resulting DTB compile/validation is pending CI.
+An earlier note incorrectly interpreted the live FDT cell bytes as a 16 KiB reservation and changed the DTS to `0x4000`. That byte-order interpretation was wrong. The corrected FDT decode confirms `0x400000` (4 MiB) at `0xb0000000`. The 16 KiB note and commit `9f7283121fb358eb323a03ab920a0e3d211a582b` are superseded. The common DTS was restored to 4 MiB in commit `c179a06caed0cc69689f82672819fd0b3d7351fb`; the build and DTB checks for that correction passed in runs `51232008049` and `51232008077`.
 
 
 ## 2026-12-23 — ramoops size interpretation correction
