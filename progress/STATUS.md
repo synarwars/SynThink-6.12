@@ -1204,3 +1204,13 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Both touch drivers must compile with zero errors, then be integrated with Kconfig/Makefile and firmware/pinctrl/IRQ/reset details reviewed. Probe success alone is not runtime touch proof.
 - GPU ownership/ABI, UFS/first-stage mounts, USB, charging, audio, camera, modem, Wi-Fi/Bluetooth, BakaSU runtime, thermal/performance and actual boot stages remain open.
 - No physical boot has reached verified bootanimation or interactive homescreen. Do not flash experimental artifacts. README untouched.
+
+
+## 2026-12-23 — touch-driver CI fetch correction and rerun
+
+- Corrected the interpretation of NT36xxx probe [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780): it failed at source retrieval (`not our ref`), skipped header preparation and compilation, and its earlier `0 compiler errors` line was not a compile result. NT36xxx is still not compiled or integrated.
+- Verified the live Chimera `main` branch SHA via GitHub API: `ac5535a4959e7dd0047d8e9568e028db0fd3b07b`. The probe workflow's expected SHA matches that branch and the source fetch now clones the branch then asserts the exact fetched SHA before copying driver sources.
+- Corrected the touch port report to fail closed unless source fetch, header prep and compile all succeed and at least one object is produced. The report now prints `N/A — compile not run` when no compiler log exists.
+- Rerun [NT36xxx CI 51323479853](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479853) is in progress; checkout has not yet completed at the time of this update. FocalTech workflow [51323479782](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479782) is queued/pending; no compile result yet.
+- Touch drivers remain disabled and unintegrated pending successful compile, code review of API adaptations, and real I2C/IRQ/reset/firmware testing. No claim of touch functionality or homescreen boot is made.
+- README remains untouched. No experimental boot artifact is approved for flashing.
