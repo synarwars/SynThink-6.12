@@ -116,7 +116,7 @@
 		 * reservations observed in the working beryllium MP v2.1 DT.
 		 * ramdump framebuffer ends exactly where ramoops begins.
 		 */
-		ramdump_fb_mem: framebuffer@af000000 {
+		ramdump_fb_mem: ramdump_fb_region@af000000 {
 			compatible = "removed-dma-pool";
 			reg = <0 0xaf000000 0 0x1000000>;
 			no-map;
