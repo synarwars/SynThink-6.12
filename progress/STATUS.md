@@ -1042,3 +1042,21 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - NT36xxx vendor-driver compatibility run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) is also running; its pinned-source fetch is in progress, then Linux 6.12 header preparation and compile attempt follow. No touch driver has been integrated or enabled as a result yet.
 - Main experimental build run [51317834413](https://github.com/synarwars/SynThink-6.12/actions/runs/51317834413) was cancelled by a subsequent push during dependency installation, before configuration/build. It is not a build result; rerun after the focused compatibility probes settle to avoid repeated cancellation.
 - README untouched. No change to production GPU ownership or touchscreen DTS/driver selection has been made. Bootanimation and homescreen remain unverified on hardware.
+
+
+## 2026-12-23 — touchscreen driver identity correction and CI gate
+
+### Completed
+- Removed `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y` from the beryllium fragment. The in-tree source identifies that driver as NT11205 for an Acer tablet; it is not the beryllium vendor NT36xxx controller.
+- Added `scripts/check-beryllium-touch-config.py` and wired it into the experimental build workflow. The report explicitly marks the vendor NT36xxx and FocalTech FT8719 ports as blocked rather than claiming touch support.
+- Updated `scripts/validate-beryllium-artifacts.py` so it no longer requires the unrelated driver and fails if it is re-enabled.
+- Updated `docs/TOUCHSCREEN-PORT.md` and `docs/PORT-STATUS.md`. README was not changed.
+
+### CI
+- Build run [51318062860](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062860) was triggered from validator commit `e4ef3ba5`; result is pending at this checkpoint.
+- Earlier intermediate runs were cancelled by newer commits while the config/validator correction was being applied. Treat only the final run above as authoritative.
+
+### Still blocked
+- Port the actual Chimera NT36xxx and FocalTech FT8719 drivers to Linux 6.12 and compile them before enabling either.
+- Verify live SE14 pinmux, IRQ, reset polarity and regulator ownership before enabling the I2C controller/touch nodes.
+- No hardware touch or full boot test is claimed. Bootanimation and interactive homescreen remain unverified.
