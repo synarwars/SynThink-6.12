@@ -29,6 +29,8 @@ CONFIG_PSTORE_CONSOLE=y
 CONFIG_PSTORE_PMSG=y
 CONFIG_PSTORE_RAM=y
 CONFIG_PSTORE_COMPRESS=y
+# Build both panel drivers because this tree emits Tianma and EBBG DTB variants.
+CONFIG_DRM_PANEL_EBBG_FT8719=y
 # Active panel in the user's matching MP v2.1 DTB: Tianma NT36672A.
 CONFIG_GPIOLIB=y
 CONFIG_BACKLIGHT_CLASS_DEVICE=y
