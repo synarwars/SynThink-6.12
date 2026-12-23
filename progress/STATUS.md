@@ -106,3 +106,12 @@ Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md
 Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4da26b76705eb70fd`.
 
 - Actions run 51209714353 wall time: 23m 29s (00:35:29Z–00:58:58Z); conclusion success. This is one measurement, not proof of a warm-cache speedup.
+
+
+## 2026-12-23 — main-branch continuation and CI result
+- The previous CI run 51217604775 completed with conclusion SUCCESS. Both `bakasu-source-preflight` and the existing experimental kernel build jobs passed. This confirms the pinned source checkout and the existing Image/Image.gz/DTB build path only; it does not mean BakaSU was integrated or that a device boot succeeded.
+- Main remains the active development branch. The isolated experiment branch is not the continuation target.
+- Added the pinned BakaSU v1.0.0 source/hook-readiness preflight to the main workflow. It records missing hook markers in an artifact while explicitly keeping KSU disabled; this is an audit gate, not a root-support claim.
+- Re-audited the pinned v1.0.0 checker against Linux 6.12 source. The manual setresuid and sys_read hooks are mandatory because automatic LSM hooks are unsupported at >=6.8. The exec hook must use execveat + post_execve_common names. No hook implementation has been merged yet.
+- Still open: complete BakaSU source integration and all required manual hooks; CONFIG_KSU-enabled compile; KSU Manager/root-shell test; production beryllium config; live DT/DTBO/reserved-memory and display-handoff match; boot image/ramdisk compatibility; actual POCO logo -> bootanimation -> interactive homescreen hardware test; peripheral/stability/stutter measurements.
+- No README changes. No flashable package is approved. Do not report boot success without device evidence.
