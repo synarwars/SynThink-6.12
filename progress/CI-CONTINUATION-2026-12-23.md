@@ -124,3 +124,15 @@ README was not modified.
 - Commit `933eedfa410611f97ccbce5287c9a3aad12eb544`: corrected report line formatting.
 - Commit `7a54f8519003dbf884fac35f463c7a81bd58ee3d`: wired the audit into the full beryllium Actions build and artifact collection.
 - Awaiting full CI result for the updated main branch; do not mark this new gate passed until its artifact and job logs are inspected.
+
+
+## Run #88 artifact inspection and module-build follow-up
+
+- Run 51365007244 (run #88) completed SUCCESS on `main`, commit `d039c0a018012c60a96d06d53be01f0b811187a4`. Both `build` and `bakasu-source-preflight` passed. Artifact 17676456607 was downloaded and its reports and resolved `.config` were inspected directly.
+- Static boot audit passed for UFS, ext4/F2FS, fscrypt/inline crypto, Binder, SELinux, TSENS/LMH and pstore. The compiled DTB gate also passed for the Tianma and EBBG panel variants and the declared SDM845 peripheral handoff markers.
+- The resolved config shows several peripheral stacks as modules: CFG80211/MAC80211, BT_QCOMSMD, QCOM_IPA, SDM845 ASoC, CAMSS and Venus. The old workflow built only `Image Image.gz dtbs`, so those `=m` components were not compiled or staged in the artifact. This was a concrete CI packaging gap, not proof those features were absent from source.
+- Fixed that gap in `.github/workflows/beryllium-build-experiment.yml`: CI now runs the kernel `modules` target, stages modules with `modules_install`, records `MODULE-COUNT.txt` and `MODULE-INVENTORY.txt`, and uploads a `beryllium-modules.tar.gz` plus the staged module tree. Added host `kmod` dependency for module installation/depmod.
+- This module bundle is a build product only. It must be matched to the exact ROM kernel/module ABI, signing policy, vendor module list and firmware inventory before installation. Do not assume all generic defconfig modules belong on the target ROM or are loadable just because they compile.
+- Touchscreen report in run #88 still says FT8719 and NT36xxx are not integrated. The current DTB checks do not establish touch input. No physical device boot evidence exists for logo -> bootanimation -> homescreen.
+- Next CI run must validate the new module build and artifact packaging. If it fails, fix the actual compiler/install error before changing peripheral config. Do not mark modules, wireless/audio/camera, touch, charging or boot as complete from config-only evidence.
+- No README changes.
