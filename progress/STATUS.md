@@ -344,3 +344,16 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
   - Beryllium experimental build: run `51228194272`
   - Beryllium DTB checks: run `51228194268`
 - Both were IN_PROGRESS at the latest check. Do not mark the DTS correction build-verified until both relevant jobs complete successfully.
+
+
+## 2026-12-23 — Qualcomm SCM GPU aperture API backport
+
+- Added the missing secure-monitor API to the 6.12 Qualcomm SCM implementation:
+  - internal command ID `QCOM_SCM_MP_CP_SMMU_APERTURE_ID = 0x1b`;
+  - exported availability query `qcom_scm_set_gpu_smmu_aperture_is_available()`;
+  - exported operation `qcom_scm_set_gpu_smmu_aperture(context_bank)`, using the SCM MP service and the same four-argument descriptor as current upstream.
+- Added public declarations in `include/linux/firmware/qcom/qcom_scm.h`. This is a real SCM call plus availability check, not a KGSL stub or unconditional success path.
+- Source implementation follows current upstream Linux SCM implementation: https://github.com/torvalds/linux/blob/master/drivers/firmware/qcom/qcom_scm.c. The KGSL candidate's Linux 6.12 code can now resolve the API at compile time, subject to CI validation.
+- Commits: `5b9ad2c9456e926f0b48978418c72103b3ce913e` (command ID), `1c8709419f5dc5caffb596f8a31822fbfb506eb1` (implementation), `d8f2b0c9d23d8cd383c76609442ef791ab367ff0` (public declarations).
+- Runtime safety gate remains: the ROM secure firmware must advertise this SCM call. If unavailable, KGSL must not proceed as though the aperture was configured. No A630 GPU runtime, KGSL UAPI, or userspace graphics validation has been performed yet.
+- These changes do not enable KGSL in the production configuration and do not change the GPU DT binding.
