@@ -479,3 +479,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Added a fail-fast post-`olddefconfig` assertion for AUDIT, SECURITY, SECURITY_NETWORK, SELinux, SELinux bootparam, NET and INET before requesting `flask.h`. This prevents another misleading downstream missing-target failure.
 - Pending: rerun CI; confirm resolved .config and generated `out/security/selinux/flask.h`; then diagnose any actual BakaSU/compiler/linker errors. This is not a successful kernel build or device boot.
 - Boot acceptance remains POCO logo → bootanimation → interactive homescreen; no hardware pass has been demonstrated. No flashable image is approved. README untouched.
+
+
+## 2026-12-23 — SELinux header generation target correction
+- Run 51236105465 confirmed all post-`olddefconfig` security assertions passed, including `CONFIG_AUDIT=y`, `CONFIG_SECURITY_SELINUX=y`, `CONFIG_NET=y`, and `CONFIG_INET=y`. BakaSU v1.0.0 source preflight also passed.
+- The remaining failure was the workflow's direct top-level goal `security/selinux/flask.h`: although `security/selinux/Makefile` defines the generated header rule, invoking that subdirectory target from the top-level Kbuild did not descend into the security directory.
+- Replaced the invalid direct goal with a deterministic sequence: build host tools via `make ... scripts`, verify `out/scripts/selinux/genheaders/genheaders`, invoke that exact Linux SELinux generator to create both `out/security/selinux/flask.h` and `out/security/selinux/av_permissions.h`, and assert both files are non-empty before parallel kernel/BakaSU compilation.
+- This corrects the CI orchestration; it does not establish a successful kernel build, BakaSU runtime root, or hardware boot. Run #40 failed at the invalid target; run #41 is expected from this commit. README untouched.
