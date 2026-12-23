@@ -117,6 +117,10 @@ def require_status(source: str, node_name: str, expected: str) -> str:
         )
     return block
 
+def require_text(block: str, node_name: str, text: str):
+    if text not in block:
+        raise SystemExit(f"{node_name}: missing required property/text: {text}")
+
 expected_panels = {
     "sdm845-xiaomi-beryllium-tianma.dtb": "novatek,nt36672a",
     "sdm845-xiaomi-beryllium-ebbg.dtb": "ebbg,ft8719",
@@ -158,12 +162,36 @@ for dtb in dtbs:
     ):
         if marker not in source:
             raise SystemExit(f"{dtb.name}: compiled DTB missing peripheral handoff marker: {marker}")
+    # Validate board identity and the display power/reset handoff as well as
+    # panel compatible. A syntactically valid DTB with the wrong board IDs or
+    # missing panel rails/reset can stop the device before Android bootanimation.
+    for board_marker in (
+        'qcom,board-id = <0x45 0x0>',
+        'qcom,msm-id = <0x141 0x20001>',
+        '"xiaomi,beryllium"',
+        '"qcom,sdm845"',
+    ):
+        if board_marker not in source:
+            raise SystemExit(f"{dtb.name}: missing beryllium board identity marker: {board_marker}")
+
     panel = require_status(source, "panel@0", "okay")
     expected = expected_panels.get(dtb.name)
     if expected and f'"{expected}"' not in panel:
         raise SystemExit(
             f"{dtb.name}: panel@0 does not declare expected compatible {expected}"
         )
+    for panel_property in (
+        "vddio-supply",
+        "vddpos-supply",
+        "vddneg-supply",
+        "backlight",
+        "reset-gpios",
+        "remote-endpoint",
+    ):
+        require_text(panel, "panel@0", panel_property)
+    require_text(source, "dsi@ae94000", "data-lanes = <0x0 0x1 0x2 0x3>")
+    require_status(source, "dsi@ae94000", "okay")
+    require_status(source, "display-subsystem@ae00000", "okay")
     # These fixed carveouts are boot/display/firmware handoff-critical.
     # Validate the compiled DTB because a syntactically valid DTS can still
     # reserve the wrong physical RAM range and break bootloader handoff.
