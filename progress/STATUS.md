@@ -685,3 +685,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - No driver or DTS enablement was made; SE14 stays disabled pending live FDT validation of pinmux, rails, IRQ and reset polarity. This is deliberate to avoid a boot-time probe regression.
 - BakaSU source-level post-exec wrapper concern was corrected in commits `575a565`, `6515c2d`, and `8c75e53`: the exact v1.0.0 wrapper `ksu_handle_post_execveat` is valid and calls the internal common helper.
 - Remaining: implement and compile minimal NT36xxx; validate live SE14; resolve GPU owner and boot ABI; physical cold boot through bootanimation and homescreen.
+
+## 2026-12-23 — reserved-memory validation added
+
+- Added a compiled-DTB check for five fixed beryllium carveouts: GPU firmware memory (0x8c415000/0x2000), continuous splash framebuffer (0x9d400000/0x2400000), ramdump framebuffer (0xaf000000/0x1000000), ramoops (0xb0000000/0x400000), and RMTFS (0xf6301000/0x200000).
+- Validator checks exact 64-bit address/size tuples and rejects overlap among these fixed regions. This extends static boot/display/firmware handoff checks; it does not establish that all reserved memory matches every bootloader firmware allocation.
+- Code commits: `4caf83fc10bd9f77a72eae4c5bfa79d92c38b4f3` (initial check), `2e16e33f3f36a2e4020480c40183c70e2218c4dc` (regex correction).
+- CI triggered by the script change is pending. Do not mark this validation as passed until the current main run completes successfully.
+- Remaining high-risk work: GPU DRM/KGSL ownership, minimal NT36xxx port and live SE14 evidence, ROM-matched boot packaging, and physical boot acceptance. No flashable image is approved; bootanimation/homescreen remain unverified.
