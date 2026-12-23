@@ -45,3 +45,9 @@ No flashable image is approved. See PORT-STATUS.md for current progress. Keep th
 - For a device stuck before Android starts adb, boot to recovery and collect `/sys/fs/pstore` from recovery instead; if recovery cannot expose it, use a serial console or a recovery-provided kernel log. Record the exact ROM build, boot image backup, DTB/DTBO, kernel artifact SHA256, and last visible stage.
 - Acceptance is not merely `sys.boot_completed=1`: confirm bootanimation was shown, SurfaceFlinger/display is stable, touch works, and launcher reaches an interactive homescreen. Repeat cold boots and inspect pstore/logcat for panics, watchdog resets, and driver probe failures.
 - This collector is a diagnostic aid only. No POCO F1 hardware boot has been performed by CI or by this repository automation.
+
+
+## DTB selection for the supplied MP v2.1 ROM
+- The working boot image contains five appended FDT candidates. The matching MP v2.1 candidate is index 4 with `qcom,board-id=<69 0>` and `qcom,msm-id=<321 0x20001>`; this matches the 6.12 beryllium common DTS.
+- The EBBG and Tianma 6.12 DTS targets both inherit the same common board/MSM IDs. Do not append both as if they were uniquely selectable by board ID. For this user's captured working ROM, the active DSI graph points to Tianma NT36672A, so the first test boot image must carry only the Tianma DTB. Keep EBBG as a separate hardware-variant artifact until a verified unique selection mechanism or per-panel package is established.
+- The live `ro.boot.dtb_idx` value `-1347440721` is `0xafafafaf` unsigned and is not treated as a valid index. Do not infer selection from it.
