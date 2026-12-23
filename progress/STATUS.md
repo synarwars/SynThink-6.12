@@ -210,3 +210,9 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - All five embedded 4.9 FDT candidates were decoded: board IDs are 0x3c (P0), 0x3d (P1), 0x3e (P2), and 0x45 (MP); the matching candidate 4 is board ID 0x45 / 69 and MSM ID 0x141 / 0x20001.
 - Both current 6.12 EBBG and Tianma DTS variants inherit common board ID 69 / MSM ID 321,0x20001. Do not append both to one boot image and assume the bootloader can distinguish them. For this user's MP v2.1 / active Tianma hardware, package only the Tianma DTB for the first boot experiment; keep EBBG as a separate variant until unique selection is proven.
 - Added this constraint to `docs/BOOT-VALIDATION.md`; no boot image packaging has been performed yet.
+
+
+### Boot-critical bus/storage built-in config
+- Audited the base ARM64 defconfig and found `CONFIG_SCSI_UFS_QCOM=m`, `CONFIG_I2C_QCOM_GENI=m`, and `CONFIG_PHY_QCOM_QMP=m`. For this device, UFS is the root storage path, and `i2c@a98000` is explicitly `qcom,geni-i2c` (touchscreen bus). Leaving these as modules is unsafe when the ROM ramdisk does not carry matching 6.12 modules.
+- Promoted `QCOM_GENI_SE`, `I2C_QCOM_GENI`, `I2C_QUP`, `SCSI_UFSHCD`, `SCSI_UFSHCD_PLATFORM`, `SCSI_UFS_QCOM`, `PHY_QCOM_QMP`, and `INPUT_EVDEV` to built-in in the beryllium fragment. The new config audit/build must confirm Kconfig retains all requested values.
+- This specifically addresses UFS root-device availability and the GENI I2C transport for touch. It does not replace the still-missing NT36xxx/FTS vendor touchscreen drivers.
