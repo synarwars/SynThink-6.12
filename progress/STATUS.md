@@ -1175,3 +1175,11 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Fixed both probe workflows to checkout submodules, retained isolated `CONFIG_FB=y` for the fbdev notifier compatibility adapter, and gated compilation on successful source fetch and header preparation.
 - Current reruns: NT36xxx [51320053970](https://github.com/synarwars/SynThink-6.12/actions/runs/51320053970), FocalTech [51320053954](https://github.com/synarwars/SynThink-6.12/actions/runs/51320053954). Both are pending; no driver compile result is claimed.
 - The failure was in the probe environment, not a touchscreen driver compile error. The first confirmed driver-level blocker remains the obsolete `drm/drm_notifier.h` include, now handled by the guarded adapter before the next compile attempt.
+
+
+## 2026-12-23 — latest serialized touchscreen attempts
+
+- The first post-submodule runs [51320053970](https://github.com/synarwars/SynThink-6.12/actions/runs/51320053970) and [51320053954](https://github.com/synarwars/SynThink-6.12/actions/runs/51320053954) were cancelled during dependency installation by newer main-branch pushes; they did not reach header preparation or driver compilation.
+- The current latest serialized attempts are [NT36xxx 51320189210](https://github.com/synarwars/SynThink-6.12/actions/runs/51320189210) and [FocalTech 51320189450](https://github.com/synarwars/SynThink-6.12/actions/runs/51320189450). At this checkpoint both are running; the compile stage has not yet been reached.
+- Current main beryllium build [51320189400](https://github.com/synarwars/SynThink-6.12/actions/runs/51320189400) has passed BakaSU submodule verification and is installing the LLVM build dependencies; the full kernel build remains pending.
+- Keep cancelled attempts distinct from source/compile failures. Do not claim touchscreen or kernel boot success until the current attempts and hardware acceptance gates complete.
