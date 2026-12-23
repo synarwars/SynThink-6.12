@@ -158,11 +158,6 @@ for dtb in dtbs:
     ):
         if marker not in source:
             raise SystemExit(f"{dtb.name}: compiled DTB missing peripheral handoff marker: {marker}")
-    for node in ("uart@a84000", "usb@a6f8800"):
-        # Node labels/addresses can differ across upstream DTS revisions;
-        # don't guess aliases here. The explicit compatible/firmware markers
-        # above are the stable checks for this board's peripheral handoff.
-        pass
     panel = require_status(source, "panel@0", "okay")
     expected = expected_panels.get(dtb.name)
     if expected and f'"{expected}"' not in panel:
