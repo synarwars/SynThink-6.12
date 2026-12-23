@@ -62,3 +62,5 @@
 - `ramoops@b0000000`: `reg = <0 0xb0000000 0 0x400000>` (4 MiB). Properties: `record-size=0x40000`, `console-size=0x40000`, `ftrace-size=0x40000`, `pmsg-size=0x200000`, `ecc-size=0`. No `no-map` or `reusable` flag is present on this node.
 - The framebuffer region ends at `0xb0000000`, exactly where ramoops begins; the two reservations are adjacent and non-overlapping.
 - The earlier 16 KiB interpretation was incorrect: `od -tx4` displayed the big-endian size cell byte-swapped on the little-endian host. The actual FDT bytes decode to 4 MiB.
+
+- Candidate 4 bootloader match IDs decode to `qcom,board-id = <69 0>` and `qcom,msm-id = <321 0x20001>`, exactly matching the current 6.12 beryllium common DTS board-selection properties. The live property `ro.boot.dtb_idx=-1347440721` is `0xafafafaf` as an unsigned 32-bit value; it is not treated as a valid FDT index without bootloader-specific evidence.
