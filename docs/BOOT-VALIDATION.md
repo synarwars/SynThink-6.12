@@ -117,3 +117,10 @@ The first full experimental build on the stricter validator revision successfull
 - The `ksu_handle_post_execveat` symbol in SynThink `fs/exec.c` is the correct wrapper exposed by the exact pinned BakaSU v1.0.0 source. It delegates to `ksu_handle_post_execve_common`; do not rename the kernel call to the internal common function.
 - The call is placed at the shared `out_ret` label before `putname(filename)`. BakaSU source preflight/build passed in run [51281459624](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624).
 - This resolves the source-level name mismatch concern only. Runtime BakaSU and all physical boot acceptance stages remain open.
+
+## 2026-12-23 — touchscreen port risk gate
+
+- The existing 6.12 Novatek driver targets NT11205, not beryllium NT36672. The Chimera NT36xxx source is an older vendor driver using legacy GPIO/regulator/notifier APIs; do not copy it unchanged.
+- First port is scoped to I2C, power/reset, IRQ, multitouch and suspend/resume. Firmware updater, proc diagnostics and MP test interfaces are deferred.
+- SE14 remains disabled until live ROM FDT confirms pinmux, regulator names, IRQ trigger and reset polarity. Touchscreen port audit: `progress/NT36XXX-PORT-AUDIT.md`.
+- This is a touch stability prerequisite, not a reason to enable unverified hardware nodes before boot-chain validation.
