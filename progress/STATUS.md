@@ -259,3 +259,16 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Main build run [51222686933](https://github.com/synarwars/SynThink-6.12/actions/runs/51222686933) is still IN_PROGRESS at the resolve-config/build step; no kernel artifact is available yet.
 - BakaSU source preflight in run 51222686933 completed SUCCESS and checked out immutable v1.0.0 SHA `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`; all ten audited manual hooks remain MISSING. BakaSU stays disabled; this is not root support.
 - Current source/config build SHA: `0d50c432a4838602ab3276f2814579e106b05890`. Documentation/progress-only commits after it do not alter the build inputs.
+
+### Working Linux 4.9 KGSL runtime baseline — 2026-12-23
+- User-provided live sysfs/device evidence confirms `/dev/kgsl-3d0` exists as character device major 234, minor 0.
+- `/sys/class/kgsl/kgsl-3d0` is populated and links to `/sys/devices/platform/soc/5000000.qcom,kgsl-3d0`; platform driver `kgsl-3d` is bound to that device. This confirms the working Linux 4.9 ROM has a registered and bound KGSL platform driver, not merely a GPU DT node.
+- Runtime `gpu_model`: `Adreno630v2`.
+- Runtime `gpu_available_frequencies`: 844000000, 710000000, 596000000, 520000000, 414000000, 342000000, 257000000, 144000000 Hz.
+- Runtime `gpuclk` at capture: 257000000 Hz (257 MHz); this is a point-in-time current frequency, not the maximum.
+- Runtime devfreq governor: `msm-adreno-tz`.
+- Runtime `gpubusy` returned `50020 1000597`; if interpreted as busy-time/total-time counters, this sample is approximately 5.0%. Preserve raw values; do not treat as a benchmark or infer counter units without source confirmation.
+- The queried `version` attribute produced no output; no KGSL version string is established by this capture.
+- Earlier empty dmesg grep remains inconclusive; absence of matching log lines does not negate the bound driver and live sysfs interface.
+- This is now the concrete 4.9 runtime ABI/behavior reference for the 6.12 Adreno/KGSL port. It strengthens the graphics compatibility blocker: 6.12 must provide compatible KGSL char-device/ioctl/mmap and expected sysfs/devfreq behavior for the proprietary Adreno userspace. DRM/MSM presence alone is not equivalent.
+- Still not established: actual GL/Vulkan rendering test, frequency transition test, thermal throttling behavior, firmware/GMU health, and equivalent runtime behavior on SynThink 6.12.
