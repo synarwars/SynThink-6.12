@@ -52,3 +52,11 @@ This does not yet integrate the driver. The legacy source includes firmware-upda
 - Removed `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y` from the beryllium fragment. Inspection of `drivers/input/touchscreen/novatek-nvt-ts.c` confirms it is an NT11205 driver for an Acer tablet, not the vendor NT36xxx controller identified on this POCO F1.
 - Added `scripts/check-beryllium-touch-config.py` and a mandatory CI step. It fails if the unrelated NT11205 driver is accidentally selected and emits an explicit report that NT36xxx and FT8719 support are still blocked.
 - This is a correctness fix, not a touchscreen implementation. The next implementation step is porting the exact Chimera NT36xxx and FocalTech vendor drivers and resolving Linux 6.12 API/build errors before enabling either.
+
+
+## 2026-12-23 — NT36xxx source-fetch CI correction
+
+- The first compatibility probe [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) did not reach compilation: GitHub upload-pack rejected fetching the pinned SHA directly (`not our ref`). The generated report misleadingly showed zero compiler errors because no compiler log existed; that run is a source-fetch failure, not a compatibility result.
+- Verified via the upstream GitHub commit API that `main` currently resolves to the intended immutable source SHA `ac5535a4959e7dd0047d8e9568e028db0fd3b07c`.
+- Corrected the workflow to fetch the advertised `refs/heads/main` ref, print the actual SHA, assert it equals the pin, then checkout that fetched ref. This avoids fetching an unadvertised SHA while retaining immutability through the SHA equality gate.
+- The correction is committed in `d4640e0b1075642060a8f535bd47b5c6cd3f619f`; the path-filtered workflow will rerun. Driver port and Linux 6.12 compilation remain pending until that CI completes.
