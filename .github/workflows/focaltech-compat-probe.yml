@@ -1,0 +1,87 @@
+name: FocalTech FT8719 Linux 6.12 compatibility probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/focaltech-compat-probe.yml'
+      - 'docs/TOUCHSCREEN-PORT.md'
+
+permissions:
+  contents: read
+
+jobs:
+  focaltech-compat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      FTS_SOURCE_SHA: ac5535a4959e7dd0047d8e9568e028db0fd3b07c
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LLVM and kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 bc bison flex libssl-dev libelf-dev
+      - name: Fetch pinned beryllium FocalTech source
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
+          git -C "$RUNNER_TEMP/chimera" sparse-checkout init --cone
+          git -C "$RUNNER_TEMP/chimera" sparse-checkout set drivers/input/touchscreen/focaltech_touch
+          git -C "$RUNNER_TEMP/chimera" fetch --depth=1 origin "$FTS_SOURCE_SHA"
+          git -C "$RUNNER_TEMP/chimera" checkout --detach "$FTS_SOURCE_SHA"
+          test "$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)" = "$FTS_SOURCE_SHA"
+          test -s "$RUNNER_TEMP/chimera/drivers/input/touchscreen/focaltech_touch/focaltech_i2c.c"
+          mkdir -p "$RUNNER_TEMP/focaltech"
+          cp -a "$RUNNER_TEMP/chimera/drivers/input/touchscreen/focaltech_touch/." "$RUNNER_TEMP/focaltech/"
+          printf 'Source repository: xMikkkaa/chimera_kernel_beryllium\nSource commit: %s\n' "$FTS_SOURCE_SHA" > focaltech-source.txt
+      - name: Prepare Linux 6.12 ARM64 headers
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          make O=out ARCH=arm64 LLVM=1 defconfig
+          scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
+          make O=out ARCH=arm64 LLVM=1 olddefconfig
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
+      - name: Compile FocalTech core and FT8719 test code
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          cd "$RUNNER_TEMP/focaltech"
+          cat > Makefile <<'EOF'
+          obj-m += focaltech_core.o focaltech_ex_fun.o focaltech_ex_mode.o focaltech_flash.o focaltech_gesture.o focaltech_esdcheck.o focaltech_i2c.o focaltech_point_report_check.o
+          obj-m += focaltech_flash/
+          EOF
+          make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/focaltech" KBUILD_MODPOST_WARN=1 modules V=1 2>&1 | tee "$GITHUB_WORKSPACE/focaltech-compat.log"
+      - name: Summarize compatibility blockers
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          log = Path("focaltech-compat.log").read_text(errors="replace") if Path("focaltech-compat.log").exists() else ""
+          errors = [x.strip() for x in log.splitlines() if re.search(r"(error:|fatal error:|No rule to make target|undefined reference)", x, re.I)]
+          report = [
+            "FocalTech FT8719 Linux 6.12 compatibility probe",
+            "Purpose: compile-only port assessment; no driver is integrated or enabled.",
+            f"Compiler errors/blockers: {len(errors)}",
+            *errors[:100],
+            "",
+            "A successful object/module build does not validate I2C binding, firmware update, IRQ, reset, regulators, suspend/resume, gestures or touch on hardware."
+          ]
+          Path("FOCALTECH-COMPAT-REPORT.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: focaltech-ft8719-linux-6.12-compatibility
+          path: |
+            focaltech-source.txt
+            focaltech-compat.log
+            FOCALTECH-COMPAT-REPORT.txt
+            ${{ runner.temp }}/focaltech/*.o
+            ${{ runner.temp }}/focaltech/*.ko
+          if-no-files-found: warn
