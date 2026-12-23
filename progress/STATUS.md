@@ -184,3 +184,9 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 ### Bootloader board-selection cross-check
 - Matching FDT candidate 4 contains `qcom,board-id=<69 0>` and `qcom,msm-id=<321 0x20001>`; these match the existing 6.12 common DTS root properties exactly.
 - Live `ro.boot.dtb_idx=-1347440721` converts to unsigned `0xafafafaf`; do not interpret it as a selected-DTB index without bootloader-specific evidence. AOSP documents that a valid `androidboot.dtb_idx` is the zero-based index selected by the bootloader; the observed sentinel-like value is not assumed to be one.
+
+
+### Active Tianma panel driver config
+- Audited Linux 6.12 `drivers/gpu/drm/panel/Kconfig`: `DRM_PANEL_NOVATEK_NT36672A` exists and requires GPIOLIB, OF, DRM_MIPI_DSI and BACKLIGHT_CLASS_DEVICE.
+- Added `CONFIG_GPIOLIB=y`, `CONFIG_BACKLIGHT_CLASS_DEVICE=y`, and `CONFIG_DRM_PANEL_NOVATEK_NT36672A=y` to the beryllium fragment. The service overlay already requests MSM DSI, DPU and the SDM845 10 nm DSI PHY.
+- This is based on the active Tianma NT36672A node in the matching 4.9 MP v2.1 FDT. CI must confirm Kconfig retains these options and builds the panel driver; hardware display and bootanimation remain unverified.
