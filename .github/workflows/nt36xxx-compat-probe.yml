@@ -16,6 +16,8 @@ jobs:
   nt36xxx-compat:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      NVT_SOURCE_SHA: ac5535a4959e7dd0047d8e9568e028db0fd3b07c
     steps:
       - uses: actions/checkout@v4
       - name: Install LLVM and kernel build dependencies
@@ -28,8 +30,9 @@ jobs:
           git clone --filter=blob:none --no-checkout https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
           git -C "$RUNNER_TEMP/chimera" sparse-checkout init --cone
           git -C "$RUNNER_TEMP/chimera" sparse-checkout set drivers/input/touchscreen/nt36xxx
-          git -C "$RUNNER_TEMP/chimera" fetch --depth=1 origin main
-          git -C "$RUNNER_TEMP/chimera" checkout --detach origin/main
+          git -C "$RUNNER_TEMP/chimera" fetch --depth=1 origin "$NVT_SOURCE_SHA"
+          git -C "$RUNNER_TEMP/chimera" checkout --detach "$NVT_SOURCE_SHA"
+          test "$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)" = "$NVT_SOURCE_SHA"
           test -f "$RUNNER_TEMP/chimera/drivers/input/touchscreen/nt36xxx/nt36xxx.c"
           mkdir -p "$RUNNER_TEMP/nt36xxx"
           cp -a "$RUNNER_TEMP/chimera/drivers/input/touchscreen/nt36xxx/." "$RUNNER_TEMP/nt36xxx/"
