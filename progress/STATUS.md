@@ -440,3 +440,15 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - DTB compile run 51233016157 SUCCESS.
 - KGSL composite-object compile/link run 51233023726 SUCCESS; artifact 17621885047. Still not an integrated KGSL driver or runtime proof.
 - Full Beryllium build run 51232844671 remains IN_PROGRESS in the combined config/build step at this update. No result is claimed until that step finishes.
+
+
+## 2026-12-23 — BakaSU build blocker isolated and CI ordering corrected
+
+- Full beryllium build run [51232844671](https://github.com/synarwars/SynThink-6.12/actions/runs/51232844671) completed FAILURE during BakaSU compilation. The pinned submodule checkout, Kconfig resolution, BakaSU version detection, and its Manual Hook/static-symbol checker all passed. The first compiler errors are missing generated SELinux header `flask.h` in BakaSU translation units that include SELinux policy headers.
+- Root cause: Linux 6.12 generates `security/selinux/flask.h` through the SELinux Kbuild target, but the BakaSU objects are compiled earlier in the parallel driver build and do not depend on that generated header. This is a generated-header build-order issue; it is not a missing manual hook and not evidence of a BakaSU API mismatch.
+- Updated `.github/workflows/beryllium-build-experiment.yml` to explicitly build `security/selinux/flask.h` after configuration and before the parallel Image/Image.gz/DTB build, then assert the generated file exists. Workflow fix commit is recorded by the GitHub Actions push; a new main-branch build is triggered by this workflow change.
+- The failed run did produce an artifact containing preliminary Image/DTB outputs, but it is explicitly not a successful complete build and is not for flashing. Do not use it as a release artifact.
+- BakaSU is now past source preflight and compile-time hook checks, but root is NOT yet build-verified until the next full link succeeds; Manager install and `su` remain device tests.
+- KGSL remains an isolated composite-object probe only; NVT NT36xxx remains unported and disabled pending correct live-FDT electrical details. No production KGSL/touch binding has been enabled.
+- No boot.img/AnyKernel package is approved. No physical boot test exists: POCO logo handoff, bootanimation, and interactive homescreen all remain unverified. Do not flash current experimental artifacts.
+- README was not modified.
