@@ -792,3 +792,27 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Hardware test UFS mounts, display handoff, USB/ADB, thermal zones, audio, radio, charging and camera after a safe baseline boot.
 
 No physical boot evidence is available. The acceptance target remains POCO logo -> bootanimation -> interactive homescreen; CI success alone is not a boot pass. README untouched.
+
+
+## 2026-12-23 — expanded peripheral DTB handoff validation
+
+### Code change
+- Extended `scripts/validate-beryllium-artifacts.py` to fail if the compiled beryllium DTB loses any of these board-specific handoff declarations: WCN3990 Bluetooth compatible, SDM845 sound-card compatible, ADSP/CDSP firmware names, modem MBA/modem firmware names, IPA firmware name, Venus firmware name and Adreno 630 ZAP firmware name.
+- The check is deliberately limited to compiled-DTB declarations. It does not claim those blobs are present in the ROM vendor partition, that remoteproc/IPA probes successfully, or that Android services can use them.
+- Commits: `7300eac954cc97f9bbef6ba6229dcd4c21ee2e77` (validator additions), `961f87c37d7f68c32d3293e8ccda99dd16d46030` (removed a non-operative placeholder from the validator).
+
+### CI currently running
+- Full beryllium build run [51289080200](https://github.com/synarwars/SynThink-6.12/actions/runs/51289080200), head `961f87c37d7f68c32d3293e8ccda99dd16d46030`: build and BakaSU preflight jobs started; checkout was still in progress at the last poll. Final validator result is pending.
+- KGSL compatibility probe [51289080099](https://github.com/synarwars/SynThink-6.12/actions/runs/51289080099) is also running. It remains compile/link-only and must not be confused with runtime GPU proof.
+- Do not mark this validator extension complete until run 51289080200 passes.
+
+### Still open
+- No safe beryllium boot image has been assembled against the exact ROM boot header, cmdline, ramdisk and active DTB handoff. No hardware boot proof exists.
+- The NT36672 touchscreen port is not implemented; NT11205 remains unrelated and must not be enabled as a substitute.
+- GPU production ownership (DRM/MSM vs KGSL) remains unresolved; KGSL production stays disabled.
+- Firmware availability in the target ROM and module/userspace compatibility for Wi-Fi, Bluetooth, audio, modem, IPA and Venus remain unverified.
+- Camera sensor/module mapping remains unknown. No generic camera driver enablement is justified.
+- SE14 remains disabled pending live pinmux, IRQ, reset polarity and rail verification.
+- No overclock or speculative service/driver enablement before a bootable baseline.
+
+README untouched. Hardware acceptance remains POCO logo -> Android bootanimation -> interactive homescreen, then repeated cold boot and pstore/logcat review.
