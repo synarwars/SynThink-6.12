@@ -1,47 +1,28 @@
 #!/usr/bin/env python3
-"""Adapt legacy beryllium touchscreen blank notifications for Linux 6.12 fbdev."""
+"""Adapt the legacy NVT notifier payload type to the Linux 6.12 DRM panel bridge."""
 from __future__ import annotations
 import argparse
 from pathlib import Path
 
-def replace_exact(text: str, old: str, new: str, expected: int, label: str) -> str:
-    count = text.count(old)
-    if count != expected:
-        raise SystemExit(f"{label}: expected {expected} occurrence(s), found {count}")
-    return text.replace(old, new)
-
 def patch_nvt(path: Path) -> None:
     text = path.read_text()
-    text = replace_exact(text, "#include <drm/drm_notifier.h>\n", "#include <linux/fb.h>\n", 1, "NVT notifier include")
-    text = replace_exact(text, "#include <drm/drm_panel.h>\n", "", 1, "NVT panel include")
-    for old, new, count in (
-        ("DRM_EARLY_EVENT_BLANK", "FB_EARLY_EVENT_BLANK", 1),
-        ("DRM_EVENT_BLANK", "FB_EVENT_BLANK", 1),
-        ("DRM_BLANK_POWERDOWN", "FB_BLANK_POWERDOWN", 1),
-        ("DRM_BLANK_UNBLANK", "FB_BLANK_UNBLANK", 2),
-        ("drm_register_client", "fb_register_client", 1),
-        ("drm_unregister_client", "fb_unregister_client", 2),
-        ("\t\t\t\tdrm_panel_reset_skip_enable(true);\n", "", 1),
-        ("\t\t\t\tdrm_panel_reset_skip_enable(false);\n", "", 1),
-    ):
-        text = replace_exact(text, old, new, count, f"NVT {old}")
-    if "drm_" in text and "drm_notifier" in text:
-        raise SystemExit("NVT notifier patch left an obsolete DRM notifier reference")
+    old = "struct fb_event *evdata = data;"
+    count = text.count(old)
+    if count != 1:
+        raise SystemExit(f"NVT notifier payload: expected one fb_event cast, found {count}")
+    text = text.replace(old, "struct drm_notify_data *evdata = data;")
+    if "#include <drm/drm_notifier.h>" not in text:
+        raise SystemExit("NVT source is missing the DRM panel notifier header")
+    if "drm_panel_reset_skip_enable" not in text:
+        raise SystemExit("NVT source lost gesture-aware panel reset coordination")
     path.write_text(text)
 
 def patch_fts(path: Path) -> None:
     text = path.read_text()
-    text = replace_exact(text, "#include <drm/drm_notifier.h>\n", "#include <linux/fb.h>\n", 1, "FTS notifier include")
-    for old, new, count in (
-        ("struct drm_notify_data *evdata", "struct fb_event *evdata", 1),
-        ("DRM_EVENT_BLANK", "FB_EVENT_BLANK", 1),
-        ("DRM_BLANK_UNBLANK", "FB_BLANK_UNBLANK", 1),
-        ("DRM_BLANK_POWERDOWN", "FB_BLANK_POWERDOWN", 1),
-        ("drm_register_client", "fb_register_client", 1),
-        ("drm_unregister_client", "fb_unregister_client", 1),
-    ):
-        text = replace_exact(text, old, new, count, f"FTS {old}")
-    path.write_text(text)
+    if "#include <drm/drm_notifier.h>" not in text:
+        raise SystemExit("FocalTech source is missing the DRM panel notifier header")
+    if "struct drm_notify_data *evdata" not in text:
+        raise SystemExit("FocalTech notifier payload does not match the DRM panel notifier ABI")
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -54,7 +35,7 @@ def main() -> None:
     else:
         source = args.source_dir / "focaltech_core.c"
         patch_fts(source)
-    print(f"PASS: {args.driver} legacy display-blank notifier adapted to Linux 6.12 fbdev API: {source}")
+    print(f"PASS: {args.driver} notifier uses the Linux 6.12 DRM panel notifier ABI: {source}")
 
 if __name__ == "__main__":
     main()
