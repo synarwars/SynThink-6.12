@@ -111,6 +111,27 @@
 			no-map;
 		};
 
+		/*
+		 * Preserve the downstream ramdump framebuffer and ramoops
+		 * reservations observed in the working beryllium MP v2.1 DT.
+		 * ramdump framebuffer ends exactly where ramoops begins.
+		 */
+		ramdump_fb_mem: framebuffer@af000000 {
+			compatible = "removed-dma-pool";
+			reg = <0 0xaf000000 0 0x1000000>;
+			no-map;
+		};
+
+		ramoops@b0000000 {
+			compatible = "ramoops";
+			reg = <0 0xb0000000 0 0x400000>;
+			record-size = <0x40000>;
+			console-size = <0x40000>;
+			ftrace-size = <0x40000>;
+			pmsg-size = <0x200000>;
+			ecc-size = <0>;
+		};
+
 		rmtfs_mem: memory@f6301000 {
 			compatible = "qcom,rmtfs-mem";
 			reg = <0 0xf6301000 0 0x200000>;
