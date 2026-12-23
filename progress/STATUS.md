@@ -736,3 +736,30 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Config/service audit run [51285170832](https://github.com/synarwars/SynThink-6.12/actions/runs/51285170832) completed successfully after the LMh fragment change; both config merge and service-enabled audit steps passed. Artifacts: `beryllium-config-audit` and `beryllium-services-experiment`.
 - Final artifact build run [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136) is still running at the LLVM/ccache installation step; the resolved-config build and new LMh/thermal/USB/DTB validator have not run yet. Do not mark the LMh change build-verified until this run completes.
 - KGSL compatibility run [51285191186](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191186) is independently progressing through header preparation. It remains a compile/link probe, not a production driver activation.
+
+
+## 2026-12-23 — LMh, thermal/USB validator and compatibility CI completed
+
+### Completed and verified
+- Main experimental build [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136) completed SUCCESS at source commit `7c558da5d4836bd56473571420e64940131dc8b9`. The `Resolve configuration and build` step, artifact upload and remaining build steps all completed successfully.
+- This run exercised the final validator revision: built-in thermal/TSENS/QFPROM/CPUFreq-HW and USB gadget configuration assertions, compiled-DTB checks for both SDM845 LMh nodes, plus the existing Image/Image.gz and reserved-memory checks.
+- Experimental artifact [17643490500](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136/artifacts/17643490500) was uploaded as `beryllium-experiment-not-for-flashing`. Artifact digest: `sha256:9948a3741834339c29ef026cf2d763a8a6172a6bd959fbc149e38295fa67e667`.
+- KGSL compile/link probe [51285191186](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191186) completed SUCCESS. It built the full kernel, generated `Module.symvers`, passed external KGSL MODPOST and final module verification. Artifact [17643312014](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191186/artifacts/17643312014) contains the compatibility-probe report. This remains compile/link-only evidence, not production GPU enablement or runtime proof.
+- Config/service audit [51285170832](https://github.com/synarwars/SynThink-6.12/actions/runs/51285170832) passed as separately recorded.
+
+### CI caveat
+- The `bakasu-source-preflight` job in run 51285191136 was cancelled before checkout, while the kernel build job succeeded. It was explicitly re-run using GitHub's single-job rerun endpoint; the rerun result must be checked before marking that job passed. Previous successful preflight [51283402261](https://github.com/synarwars/SynThink-6.12/actions/runs/51283402261) remains valid for its earlier source revision.
+
+### Still open / not verified
+- No physical boot has been performed for this artifact. POCO logo -> Android bootanimation -> interactive homescreen remains unverified. No boot.img/AnyKernel package is approved for flashing.
+- The external KGSL module probe does not settle the DRM/MSM versus KGSL production ownership or Android KGSL UAPI. Keep production KGSL disabled.
+- Minimal NT36672 touchscreen port and live SE14 pinmux/rail/IRQ/reset evidence remain pending. Do not enable the unrelated NT11205 driver as a substitute.
+- Exact ROM ramdisk/header/cmdline/DTB handoff, panel bootloader splash transition and recovery/rollback route remain required before a controlled hardware boot test.
+- Wi-Fi/modem, audio, camera, USB host/dual-role, charging, suspend/resume and stutter performance still require device validation.
+
+### Next work order
+1. Check the rerun of the cancelled BakaSU preflight job.
+2. Continue source-level audits and port work only where the live ROM FDT/electrical facts are known; keep SE14 and KGSL production disabled until their gates are satisfied.
+3. Compare exact boot header/cmdline/ramdisk and active Tianma DTB handoff before creating any test boot image.
+4. Preserve recovery and the known-good boot image; only then arrange a controlled device test with pstore/serial/logcat capture at logo, bootanimation and homescreen.
+- README remains untouched.
