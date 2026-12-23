@@ -36,6 +36,8 @@ CONFIG_GPIOLIB=y
 CONFIG_BACKLIGHT_CLASS_DEVICE=y
 CONFIG_DRM_PANEL_NOVATEK_NT36672A=y
 # Keep root-storage and touchscreen I2C transport built into the boot kernel.
+# Compile the NT36672-family driver, but keep its SE14 DT node disabled pending live pinmux validation.
+CONFIG_TOUCHSCREEN_NT36XXX=y
 CONFIG_QCOM_GENI_SE=y
 CONFIG_I2C_QCOM_GENI=y
 CONFIG_I2C_QUP=y
