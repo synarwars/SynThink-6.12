@@ -43,3 +43,21 @@ No experimental artifact is approved for flashing. A successful CI build does no
 - Config/service audit [51285170832](https://github.com/synarwars/SynThink-6.12/actions/runs/51285170832) passed after the LMh fragment change. This confirms the config merge and service-overlay audit only.
 - Full build and compiled-DTB validation [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136) is still at toolchain installation; the new `CONFIG_QCOM_LMH=y` resolved-config assertion and LMh DT-node checks have not yet been exercised.
 - KGSL probe [51285191186](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191186) is preparing kernel headers; it does not activate KGSL in the production experiment.
+
+
+## CI outcome — 2026-12-23
+
+The stale "pending" CI notes above are superseded by the final run results:
+
+- Full experimental beryllium build [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136) passed at commit `7c558da5d4836bd56473571420e64940131dc8b9`. The final artifact validator ran as part of the successful build, including the resolved built-in thermal/TSENS/QFPROM/CPUFreq-HW and USB checks, both LMh DT-node assertions, and the previously established panel/boot-critical DTB and reserved-memory checks.
+- Artifact [17643490500](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136/artifacts/17643490500) is an experimental build only and is not approved for flashing.
+- KGSL compatibility probe [51285191186](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191186) passed full-kernel build, Module.symvers, external module MODPOST and module verification. It does not prove the module can probe on beryllium or work with Android graphics userspace.
+- The BakaSU preflight job in the main build run was cancelled before checkout and is being retried separately. Do not mark that individual job complete until its rerun reports success.
+
+The component inventory remains unchanged in these important areas:
+- LMh is now requested built-in and its config/DTB assertions have passed CI; actual thermal mitigation still needs hardware validation.
+- KGSL production remains disabled pending a single-owner DRM/KGSL architecture decision and userspace ABI validation.
+- SE14 remains disabled; the NT36672 minimal driver is not yet ported. Existing NT11205 driver is not a substitute.
+- Wi-Fi/peripheral firmware and remaining hardware paths are still not fully audited.
+
+Physical boot acceptance is still open: POCO logo -> bootanimation -> interactive homescreen has not been demonstrated. Keep experimental artifacts off-device until boot image/ramdisk/DTB matching and a recovery route are established.
