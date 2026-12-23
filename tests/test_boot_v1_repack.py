@@ -21,6 +21,17 @@ REPACK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(REPACK)
 
 class BootV1RepackTest(unittest.TestCase):
+    def test_rejects_non_android_base(self):
+        with self.assertRaisesRegex(ValueError, "not an Android boot image"):
+            REPACK.unpack_header(b"not-a-boot-image")
+
+    def test_rejects_non_avb_vbmeta(self):
+        with tempfile.TemporaryDirectory() as td:
+            invalid = Path(td) / "vbmeta.img"
+            invalid.write_bytes(b"not-vbmeta")
+            with self.assertRaisesRegex(ValueError, "no AVB0 header"):
+                REPACK.verify_vbmeta(invalid)
+
     def test_preserves_rom_header_ramdisk_and_cmdline(self):
         ramdisk = b"synthetic-rom-ramdisk:" + bytes(range(256)) * 32
         cmdline = REPACK.EXPECTED_CMDLINE.encode("ascii")
