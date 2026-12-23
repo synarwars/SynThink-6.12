@@ -328,3 +328,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Rechecked run 51222686933: both `build` and `bakasu-source-preflight` jobs are completed SUCCESS. The earlier line describing it as in progress was stale and is superseded by this correction.
 - Rechecked run 51227445946: source fetch and header preparation passed; the isolated KGSL module compile failed on the missing SCM aperture APIs described above.
 - Latest documentation sync commits: status failure record `8ab7635c442073ae64fb8fe3bf57dafc5332cfb5`; KGSL port plan blocker record `8f33c4ee73f2ac9ae3aefa6054b8685bc0f10a96`. This status correction is the next main-branch commit.
+
+## 2026-12-23 — DT ramoops reservation corrected
+
+- Found a concrete mismatch in `sdm845-xiaomi-beryllium-common.dtsi`: SynThink-6.12 had reserved 4 MiB at `0xb0000000` for ramoops, while the user's captured working Linux 4.9 MP v2.1 FDT reserves only `0x4000` (16 KiB) at that address.
+- The old 6.12 sub-buffer sizes (record 256 KiB, console 256 KiB, ftrace 256 KiB, pmsg 2 MiB) could not fit inside the known-good 16 KiB reservation. This risks overlapping memory outside the ramoops region or failing ramoops initialization depending on parser/driver behavior.
+- Corrected the 6.12 DTS to use the matching 16 KiB reservation and 4 KiB record, console and pmsg buffers; removed the oversized ftrace buffer. Change: commit `9f7283121fb358eb323a03ab920a0e3d211a582b`.
+- This is a boot-diagnostics/reserved-memory safety correction based on the user's live 4.9 FDT evidence. It does not prove the rest of the memory map is boot-safe.
+- The beryllium experimental build workflow should run from this DTS push. Await DTB compilation and artifact validation before treating the change as build-verified.
+- README was not modified.
