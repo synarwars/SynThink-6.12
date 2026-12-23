@@ -298,3 +298,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - No stutter, GPU thermal, suspend/resume, camera, audio, modem/Wi-Fi, USB/charging or long-run stability measurements on 6.12.
 - Do not flash the current experimental Image/DTB artifact as a finished kernel. Do not claim homescreen until actual device evidence confirms it.
 - README was not modified.
+
+### KGSL 6.12 compatibility probe added
+- Added `.github/workflows/kgsl-compat-probe.yml` (commit `08d0d65e7b391d90792dd42cba4f2bcbb1477a06`). It fetches Qualcomm KGSL at immutable SHA `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`, verifies the A630 target and upstream-compat Kconfig option, prepares SynThink 6.12 headers, and attempts an isolated external-module build. It does not add KGSL to the shipping kernel or alter the GPU DT binding.
+- No Actions run for this new workflow was visible in the first run-list check; probe result is therefore PENDING, not passed. Inspect the Actions page for `KGSL Linux 6.12 compatibility probe` and use its log artifact to drive API fixes.
+- The probe is deliberately isolated: do not enable KGSL in the production fragment or change the current DRM/MSM DT binding until compilation, dependencies and single-driver ownership are resolved.
+- New port document: `docs/KGSL-6.12-PORT-PLAN.md`. Updated `docs/ADRENO-ABI-BOOT-RISK.md` and `docs/TOUCHSCREEN-PORT.md` with the user's live runtime evidence and exact next steps.
+- Recent documentation commits: KGSL plan `474b30b590f7c6cc84f836527f489b8af6a15a52`; Adreno baseline/candidate `0490aab36eeabd0eee6c5f9300cae317bb658c9a`; NVT input evidence `818f84a62dd43556b37774bc1bb0446f54eedfc1`; status sync `9bd1d2a02dedcd2a7fa013cb46a5b0080c84fd41`; probe workflow `08d0d65e7b391d90792dd42cba4f2bcbb1477a06`.
+- No kernel driver code was imported, no production GPU/touch config was changed, and no boot image was packaged in this step. This avoids introducing an uncompiled KGSL or touch driver into the only active branch.
+- README was not modified.
