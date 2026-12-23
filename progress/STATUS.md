@@ -247,3 +247,8 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Upstream DRM/MSM is not a drop-in KGSL UAPI. Therefore enabling the Tianma panel and DRM DPU/DSI is necessary but not sufficient to guarantee SurfaceFlinger/bootanimation. This is now a high-risk blocker for the requested logo→bootanimation→homescreen acceptance.
 - Added `docs/ADRENO-ABI-BOOT-RISK.md` with sources and port plan. Next: confirm `/dev/kgsl-3d0` and KGSL logs on the working 4.9 device, then assess porting a compatible SDM845/Adreno 630 KGSL implementation to 6.12 without binding both KGSL and DRM/MSM to the same GPU node.
 - Do not claim bootanimation or homescreen until vendor EGL/HWC and SurfaceFlinger are validated on device.
+
+
+### Adreno 630 DTB comparison
+- The matching 4.9 FDT's GPU node is `/soc/qcom,kgsl-3d0@5000000`, compatible `qcom,kgsl-3d0` / `qcom,kgsl-3d`, status `ok`, chip ID `0x06030001`, base `0x05000000`; it includes the KGSL SMMU at `0x05040000`, `qcom,kgsl-hyp` PAS ID 13 with `a630_zap`, and GPU reserved region at `0x8c415000`.
+- 6.12 currently enables upstream `qcom,adreno-630.2` / DRM MSM with GMU and ZAP firmware path, but not KGSL's proprietary UAPI. Hardware driver presence is not equivalent to vendor EGL compatibility.
