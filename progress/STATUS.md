@@ -17,9 +17,9 @@ Target: POCO F1 (beryllium), Android ROM with known-good Linux 4.9.337-Chimera b
 - Added `scripts/append-beryllium-dtb.py` and wired it into CI in commit `46506243e5971bce71dc6fa7ba9ea17b08588f17`. It generates one-DTB payloads in the observed ROM format: `Image.gz-dtb` (Tianma primary), `Image.gz-dtb-tianma`, and `Image.gz-dtb-ebbg`.
 
 ### Latest completed CI
-- Full build [51312022597](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022597) passed the appended-DTB assembler and updated artifact validator; BakaSU source preflight also passed.
+- Full build [51312022597](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022597) passed the appended-DTB assembler and updated artifact validator; BakaSU source preflight also passed. The log confirms Image (40,862,208 bytes), Image.gz (15,505,335 bytes), Tianma Image.gz-dtb (15,610,043 bytes; SHA-256 a142e4acb2585b523b50c356bd1a1303324f67d6c76076c51a40d8f468d97d49), and EBBG Image.gz-dtb (15,610,019 bytes; SHA-256 cb23c6fff790bed913cc3fba52e5882982705e79e3939963236e03b24fc3d435) were generated and validated.
 - Artifact [17654406287](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022597/artifacts/17654406287) SHA-256: `212b1da7e750222f1509d2d36c62e69d723a7a25849c231c2ae2e59b7c36c8b0`. It contains raw/compressed kernel, both DTBs, and three appended-DTB payloads.
-- KGSL probe [51312022545](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022545) passed full kernel build, Module.symvers, external module compile, MODPOST and .ko link.
+- KGSL probe [51312022545](https://github.com/synarwars/SynThink-6.12/actions/runs/51312022545) passed full kernel build, Module.symvers, external module compile, MODPOST and .ko link. The pinned candidate is Qualcomm KGSL commit 9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473; this remains isolated external-module validation, not production integration or runtime proof.
 - Boot-base reference audit [51312452610](https://github.com/synarwars/SynThink-6.12/actions/runs/51312452610) passed. None of the SynThink-5.4 release boot images matches the exact live-ROM ramdisk, so they are not substituted.
 - Next step is a controlled physical boot test of the locally repacked candidate while preserving the original boot/recovery path.
 
@@ -35,7 +35,7 @@ Target: POCO F1 (beryllium), Android ROM with known-good Linux 4.9.337-Chimera b
 ### Immediate engineering order
 1. Complete current CI validation and fix any failing board/display assertions before changing device configuration.
 2. Resolve GPU driver ownership using the target ROM's actual KGSL UAPI and graphics userspace.
-3. Controlled-test the locally repacked header-v1 candidate with the original boot image and recovery path ready for rollback; collect pstore/serial/logcat at each boot stage.
+3. Reproduce the locally inspected header-v1 repack as a deterministic CI artifact from the exact ROM boot base and the validated Tianma payload; assert preserved header fields, ramdisk/cmdline hashes, and 64 MiB partition bound before considering a controlled device test.
 4. Verify firmware/module/userspace coverage for each peripheral without enabling speculative drivers.
 5. Perform controlled hardware boot tests with pstore/serial/logcat and record each stage independently.
 6. Only after stable homescreen boot, measure scrolling stutter, CPU/GPU behavior and thermal limits before tuning.
