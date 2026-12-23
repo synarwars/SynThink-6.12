@@ -171,3 +171,15 @@ No physical boot result is available. POCO logo -> bootanimation -> interactive 
 
 
 The BakaSU source-preflight job in run [51285191136](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136) was rerun and completed SUCCESS (job `158433147849`); report artifact [17643478420](https://github.com/synarwars/SynThink-6.12/actions/runs/51285191136/artifacts/17643478420). This is source/preflight CI evidence only. Device-side Manager detection and `su` remain untested and are not boot acceptance criteria.
+
+
+## 2026-12-23 — peripheral handoff audit
+
+The beryllium common DTS enables UFS, MDSS/DSI, GPU/GMU, USB peripheral, Wi-Fi, Bluetooth, WCD9340/sound, PMI8998 charger/WLED, ADSP/CDSP, modem, IPA and Venus source nodes. The current validator checks only a subset of these. This is a source-level inventory, not runtime proof.
+
+Before the first controlled boot:
+- Keep UFS, display, memory carveouts, thermal and USB gadget checks as mandatory boot gates.
+- Do not assume Wi-Fi, Bluetooth, audio, modem, IPA or Venus are usable merely because their DTS nodes are enabled; verify matching config, firmware files, secure loading and Android vendor service compatibility.
+- Camera sensor/module coverage is not established; do not add generic camera enables without exact hardware and ROM evidence.
+- USB is explicitly peripheral mode for ADB-first diagnostics; host/OTG is a separate validation item.
+- No physical boot pass is recorded. The required stages remain POCO logo, bootanimation and interactive homescreen, with pstore/dmesg/logcat evidence.
