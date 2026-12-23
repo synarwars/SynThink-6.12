@@ -216,3 +216,8 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Audited the base ARM64 defconfig and found `CONFIG_SCSI_UFS_QCOM=m`, `CONFIG_I2C_QCOM_GENI=m`, and `CONFIG_PHY_QCOM_QMP=m`. For this device, UFS is the root storage path, and `i2c@a98000` is explicitly `qcom,geni-i2c` (touchscreen bus). Leaving these as modules is unsafe when the ROM ramdisk does not carry matching 6.12 modules.
 - Promoted `QCOM_GENI_SE`, `I2C_QCOM_GENI`, `I2C_QUP`, `SCSI_UFSHCD`, `SCSI_UFSHCD_PLATFORM`, `SCSI_UFS_QCOM`, `PHY_QCOM_QMP`, and `INPUT_EVDEV` to built-in in the beryllium fragment. The new config audit/build must confirm Kconfig retains all requested values.
 - This specifically addresses UFS root-device availability and the GENI I2C transport for touch. It does not replace the still-missing NT36xxx/FTS vendor touchscreen drivers.
+
+
+### Display backlight dependency
+- The active Tianma panel DT uses the PMI8998 WLED backlight provider. Linux 6.12 Kconfig exposes `BACKLIGHT_QCOM_WLED` for PMI8998, but the generic ARM64 defconfig did not request it.
+- Added `CONFIG_BACKLIGHT_QCOM_WLED=y` to the beryllium fragment so the display brightness path is built-in rather than relying on a module absent from the legacy ramdisk.
