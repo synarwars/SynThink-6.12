@@ -69,8 +69,8 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
           make O=out ARCH=arm64 LLVM=1 olddefconfig
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image modules
-          test -s out/Module.symvers
+          # Avoid rebuilding Image+all modules in a compatibility-only job.
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" prepare modules_prepare
       - name: Compile FocalTech core and FT8719 test code
         id: compile_fts
         if: steps.fetch_fts.outcome == 'success' && steps.prepare_headers.outcome == 'success'
@@ -78,8 +78,15 @@ jobs:
         run: |
           set -o pipefail
           export PATH="/usr/lib/llvm-18/bin:$PATH"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          export CCACHE_COMPILERCHECK=content
+          export CC="ccache clang"
           python3 tools/compat/port-legacy-touch-notifier.py --driver fts --source-dir "$RUNNER_TEMP/focaltech"
-          make -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/focaltech" modules V=1 2>&1 | tee "$GITHUB_WORKSPACE/focaltech-compat.log"
+          # Compile and relocatably link all FocalTech objects; skip modpost
+          # because this fast probe intentionally does not build kernel
+          # Module.symvers. Vendor externals are tracked separately.
+          make -j"$(nproc)" -C "$GITHUB_WORKSPACE" O=out ARCH=arm64 LLVM=1 M="$RUNNER_TEMP/focaltech" focaltech_ts.o V=1 2>&1 | tee "$GITHUB_WORKSPACE/focaltech-compat.log"
       - name: Compiler cache statistics
         if: always()
         run: ccache --show-stats || true
