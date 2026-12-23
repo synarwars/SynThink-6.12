@@ -1167,3 +1167,11 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - Re-run after adapter: NT36xxx [51319735662](https://github.com/synarwars/SynThink-6.12/actions/runs/51319735662) and FocalTech [51319772481](https://github.com/synarwars/SynThink-6.12/actions/runs/51319772481) are in progress; no compile pass claimed yet. Runtime screen-blank notification behavior must be verified on target ROM because fbdev event delivery is not guaranteed by a DRM-only display stack.
 - KGSL revalidation [51319083749](https://github.com/synarwars/SynThink-6.12/actions/runs/51319083749) completed SUCCESS after workflow serialization: secure SCM gate, full kernel build, Module.symvers, external KGSL MODPOST and final .ko link all passed. Still compile/link only.
 - Current blockers remain: touch driver API compile, hardware-specific IRQ/reset/pinctrl/rail mapping, firmware loading, KGSL sole-driver ownership/UAPI runtime, Android first-stage boot, bootanimation and homescreen. README unchanged.
+
+
+## 2026-12-23 — touchscreen probe dependency correction
+
+- The first notifier-adapter reruns [51319735662](https://github.com/synarwars/SynThink-6.12/actions/runs/51319735662) and [51319772481](https://github.com/synarwars/SynThink-6.12/actions/runs/51319772481) did not reach driver compilation. Their Kconfig preparation failed because the external probe checkout omitted the KernelSU submodule required by `drivers/kernelsu/Kconfig`.
+- Fixed both probe workflows to checkout submodules, retained isolated `CONFIG_FB=y` for the fbdev notifier compatibility adapter, and gated compilation on successful source fetch and header preparation.
+- Current reruns: NT36xxx [51320053970](https://github.com/synarwars/SynThink-6.12/actions/runs/51320053970), FocalTech [51320053954](https://github.com/synarwars/SynThink-6.12/actions/runs/51320053954). Both are pending; no driver compile result is claimed.
+- The failure was in the probe environment, not a touchscreen driver compile error. The first confirmed driver-level blocker remains the obsolete `drm/drm_notifier.h` include, now handled by the guarded adapter before the next compile attempt.
