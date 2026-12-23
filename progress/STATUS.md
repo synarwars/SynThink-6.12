@@ -117,3 +117,13 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - No README changes. No flashable package is approved. Do not report boot success without device evidence.
 
 - CI workflow review found and corrected a report-formatting escape in the new preflight step (commit 5a8db725fb72e655971719402e4ee37ce3ce89c1). A fresh main-branch CI run is expected; inspect its report artifact and final conclusion before treating this audit as validated.
+
+
+## 2026-12-23 — CI result and source-trigger hardening
+- Main CI run 51218291459 completed SUCCESS: both `bakasu-source-preflight` and `build` jobs passed. Artifacts: BakaSU preflight 17615261923 and experimental kernel output 17614858720.
+- Read the preflight job log: all nine currently audited syscall/file hooks are MISSING. BakaSU is therefore not integrated; `CONFIG_KSU` remains disabled. The successful preflight means only the pinned v1.0.0 source checkout and report generation succeeded.
+- Added the missing input-event manual-hook marker to the preflight audit (`drivers/input/input.c:ksu_handle_input_handle_event`).
+- Expanded the main CI path filter to run when kernel, fs, input, include, or Qualcomm beryllium DTS sources change. This prevents source-level integration commits from bypassing the build workflow.
+- Commit `ccd460d8ee8ac1308d16100cbe262b9ff2ca7cb9` contains the CI trigger and input-hook audit update; a new main CI run is triggered by this commit.
+- Still open: actual BakaSU source import/Kbuild wiring; all manual hook implementations and checker pass; KSU-enabled build; Manager/root-shell verification; production config and vendor ABI; matched boot image/ramdisk/DTB/DTBO; hardware validation through POCO logo, bootanimation and homescreen. Do not flash current experimental artifact.
+- No README changes.
