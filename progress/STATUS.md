@@ -337,3 +337,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - This is a boot-diagnostics/reserved-memory safety correction based on the user's live 4.9 FDT evidence. It does not prove the rest of the memory map is boot-safe.
 - The beryllium experimental build workflow should run from this DTS push. Await DTB compilation and artifact validation before treating the change as build-verified.
 - README was not modified.
+
+
+### CI triggered by the ramoops DTS fix
+- Push `9f7283121fb358eb323a03ab920a0e3d211a582b` automatically started:
+  - Beryllium experimental build: run `51228194272`
+  - Beryllium DTB checks: run `51228194268`
+- Both were IN_PROGRESS at the latest check. Do not mark the DTS correction build-verified until both relevant jobs complete successfully.
