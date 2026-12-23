@@ -28,7 +28,7 @@ lines += [
     "PENDING: port and compile both vendor drivers, then validate I2C probe/IRQ/reset/rails on hardware.",
     "NOTE: this guard prevents a false-positive config; it does not provide touchscreen support.",
 ]
-report = "\\n".join(lines) + "\\n"
+report = "\n".join(lines) + "\n"
 print(report, end="")
 parser = argparse.ArgumentParser()
 parser.add_argument("--output", type=Path)
