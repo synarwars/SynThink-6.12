@@ -124,3 +124,9 @@ The first full experimental build on the stricter validator revision successfull
 - First port is scoped to I2C, power/reset, IRQ, multitouch and suspend/resume. Firmware updater, proc diagnostics and MP test interfaces are deferred.
 - SE14 remains disabled until live ROM FDT confirms pinmux, regulator names, IRQ trigger and reset polarity. Touchscreen port audit: `progress/NT36XXX-PORT-AUDIT.md`.
 - This is a touch stability prerequisite, not a reason to enable unverified hardware nodes before boot-chain validation.
+
+## 2026-12-23 — fixed reserved-memory DTB checks
+
+- The artifact validator now checks exact compiled-DTB ranges for GPU firmware carveout, bootloader continuous-splash framebuffer, ramdump framebuffer, ramoops and RMTFS, and checks that these tracked fixed ranges do not overlap.
+- Expected tuples: GPU `0x8c415000 + 0x2000`; splash `0x9d400000 + 0x2400000`; ramdump framebuffer `0xaf000000 + 0x1000000`; ramoops `0xb0000000 + 0x400000`; RMTFS `0xf6301000 + 0x200000`.
+- This is a static compiled-DTB gate, not proof of bootloader handoff or complete memory-map equivalence. CI run after the change is pending; no boot success is claimed.
