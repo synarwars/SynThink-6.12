@@ -147,3 +147,14 @@ The validator also rejects overlap among these five tracked ranges. This is not 
 The separate KGSL compile/link compatibility probe [51283402219](https://github.com/synarwars/SynThink-6.12/actions/runs/51283402219) passed full kernel build, Module.symvers generation, external module MODPOST and final module link. This does not resolve the DRM/MSM versus KGSL production ownership conflict and is not runtime GPU evidence.
 
 **Hardware acceptance is still pending.** No test has yet demonstrated the complete sequence POCO logo -> Android bootanimation -> interactive homescreen. No experimental artifact is approved for flashing. A test image must preserve the known-good ROM ramdisk/boot metadata and have a verified recovery route before a controlled device test.
+
+
+## 2026-12-23 — thermal and boot-service configuration gates
+
+The inactive-component audit found SDM845 LMh was only inherited as a module from generic arm64 defconfig. The beryllium fragment now requests built-in `CONFIG_QCOM_LMH=y`. The artifact validator now requires resolved built-in thermal/TSENS/QFPROM/CPUFreq-HW and USB gadget settings, and verifies both SDM845 LMh nodes in each compiled beryllium DTB.
+
+The final revision's CI is pending; the earlier run was cancelled before checkout/build and is not a validation result. The exact source-level inventory is in `progress/INACTIVE-COMPONENTS-AUDIT.md`.
+
+The NT11205 Novatek driver is not a match for the beryllium NT36672 touchscreen and remains disabled as a substitute. SE14 stays disabled until its live mux, rails, IRQ and reset are verified. KGSL production remains disabled until GPU ownership and Android userspace ABI are resolved.
+
+No physical boot result is available. POCO logo -> bootanimation -> interactive homescreen remains an unverified acceptance gate; experimental artifacts are not approved for flashing.
