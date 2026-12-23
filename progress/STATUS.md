@@ -196,3 +196,12 @@ No README changes.
 4. Keep device boot work gated on the exact known-good ROM boot header, ramdisk/fstab/cmdline, DTB/DTBO, reserved-memory and vendor ABI. Only hardware evidence can close logo → bootanimation → homescreen gates.
 
 No README changes. Mainline is not modified by this isolated BakaSU work.
+
+
+## 2026-12-23 — CI Action update
+
+- Updated `.github/workflows/beryllium-build-experiment.yml` in commit `88c4128cab7c57ef6d6f85c9dcc0c790a20657d5`.
+- Added a separate `bakasu-source-preflight` job. It fetches BakaSU v1.0.0 by immutable SHA `5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac`, verifies the checkout and required source/checker files, and uploads a readiness report that explicitly distinguishes source availability from kernel hook integration.
+- Added the isolated work branch to the workflow push trigger. This commit triggered Actions run `51217604775`: https://github.com/synarwars/SynThink-6.12/actions/runs/51217604775
+- At the time of this update, the main kernel `build` job had started and the BakaSU preflight job was queued. Final CI result is pending.
+- This workflow change does not yet enable `CONFIG_KSU` or insert manual hooks. It is a reproducible pinned-source CI preflight alongside the existing experimental kernel build, not a working BakaSU kernel build. No flashable artifact or device boot claim is made.
