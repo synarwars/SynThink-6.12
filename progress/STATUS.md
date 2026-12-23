@@ -1094,3 +1094,13 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - NT36xxx corrected probe [51318411704](https://github.com/synarwars/SynThink-6.12/actions/runs/51318411704) is currently fetching the pinned source; compilation has not yet started.
 - FocalTech earlier run [51318411580](https://github.com/synarwars/SynThink-6.12/actions/runs/51318411580) was triggered before the latest fetch/report correction and is still in progress. The corrected workflow will trigger again from the new commit.
 - Both touch drivers remain disabled/unintegrated until their real Linux 6.12 compile results and device-specific IRQ/reset/regulator/firmware review pass. No claim of working touch or homescreen is made.
+
+
+## 2026-12-23 — GPU and touchscreen port continuation
+
+- Qualcomm KGSL compatibility run [51318062914](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062914) completed successfully. It passed the explicit SCM GPU-aperture API/availability gate, full Linux 6.12 kernel build and Module.symvers generation, external KGSL MODPOST, and final AArch64 `msm_kgsl.ko` link. Artifact: [17656291517](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062914/artifacts/17656291517). This remains compile/link evidence only; no KGSL runtime probe, device node, EGL/Vulkan, or SurfaceFlinger test has passed.
+- Touchscreen source-pin audit found a one-character SHA mismatch in both legacy-driver probes. The actual Chimera `main` head is `ac5535a4959e7dd0047d8e9568e028db0fd3b07b`; workflows and this source reference have been corrected to that immutable SHA.
+- New corrected Novatek probe: [51318817426](https://github.com/synarwars/SynThink-6.12/actions/runs/51318817426); corrected FocalTech probe: [51318817288](https://github.com/synarwars/SynThink-6.12/actions/runs/51318817288). Both were queued at this update; neither is counted as a compile result yet.
+- Earlier failed touchscreen runs stopped at source SHA verification before compiling. They are source-fetch failures, not Linux 6.12 driver API compile failures. Do not interpret their zero compiler-error counts as successful builds.
+- Vendor NT36xxx and FocalTech FT8719 source remain isolated compile candidates; neither is integrated/enabled in the production kernel config. Device-tree pinctrl/IRQ/reset/rail mapping, firmware availability, runtime probe, suspend/resume, gestures and touch tests remain open.
+- README unchanged.
