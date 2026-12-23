@@ -919,3 +919,34 @@ README untouched.
 - Verify actual ROM firmware/module/userspace compatibility for Wi-Fi, Bluetooth, audio, modem, IPA, Venus/video and charger; map camera sensors/modules; test USB host/OTG separately from the current peripheral-mode ADB path.
 - Measure thermal behavior, CPU/GPU scheduling/frequency and scrolling stutter after a baseline boot; no performance tuning/overclock is approved before stable hardware measurements.
 - Physical acceptance remains POCO logo -> Android bootanimation -> interactive homescreen, then stable display/touch and repeat cold boots with pstore/logcat review. No device boot evidence exists. Artifact remains NOT FOR FLASHING. README untouched.
+
+
+## 2026-12-23 — ROM boot-chain evidence and CI continuation
+
+### Captured boot-chain facts (from the supplied archive)
+- Archive SHA checks passed for all three images: `boot.img` SHA-256 `daeabf584cbb0ee332927d84781feed61e5bb18fa76f607f8eb7272ee56064ff`; `dtbo.img` `2daeb1f36095b44b318410b3f4e8b5d989dcc7bb023d1426c492dab0a3053e74`; `vbmeta.img` `3b6cff9b5651357af3f46e7bb786af75e09c7b32f4697f9909b74259bf6780e2`.
+- Device context is POCO F1 / beryllium, running `4.9.337-Chimera-V4`; verified boot is green and vbmeta device state is locked.
+- Boot partition image is 64 MiB and uses Android boot header v1, 4096-byte pages, kernel load address `0x8000`, ramdisk load address `0x01000000`, kernel payload size `0x00f8a7c9`, and gzip ramdisk size `0x0014c8f4`. The ROM cmdline includes `androidboot.boot_devices=soc/1d84000.ufshc` and the captured serial console/earlycon arguments.
+- The kernel payload is gzip followed by five contiguous appended FDT blobs. The fifth FDT is the matching MP v2.1 candidate: board ID `69/0x45`, MSM ID `321/0x141` + `0x20001`, model `Xiaomi Technologies, Inc. Beryllium MP v2.1`.
+- The 8 MiB DTBO image is entirely zero-filled; do not assume any active DTBO overlays. The 128 KiB vbmeta image has AVB0 magic. Do not modify vbmeta or claim an unlocked flashing path while the supplied device state remains locked.
+- The original gzip cpio ramdisk decompresses to 3,030,432 bytes and contains 19 entries including `init` and `fstab.qcom`. Fstab first-stage mounts `system`, `cust` as `system_ext`, and `vendor`; all are ext4. The boot-device path is UFS. Preserve the original ramdisk and command line for any controlled repack.
+
+### Latest CI outcomes
+- Run [51307393534](https://github.com/synarwars/SynThink-6.12/actions/runs/51307393534) passed the full Linux 6.12 build plus external Qualcomm KGSL MODPOST and module link. This is compile/link evidence only.
+- Run [51309870799](https://github.com/synarwars/SynThink-6.12/actions/runs/51309870799) independently passed the same KGSL compile/link probe.
+- Build [51309871031](https://github.com/synarwars/SynThink-6.12/actions/runs/51309871031) compiled Image/Image.gz but failed at DTB validation because the parser used over-specific board-id text matching. The downloaded compiled DTBs were independently parsed: both contain board ID `0x45,0` and MSM ID `0x141,0x20001`. This was a validator/parser issue, not missing identity in the DTBs.
+- Updated `scripts/validate-beryllium-artifacts.py` to parse numeric cells instead of exact formatting. The first correction had an escaping error, now corrected in commit `7785ecc5281438558120052939502f6d5d27e9c9`. Fresh main build [51310588131](https://github.com/synarwars/SynThink-6.12/actions/runs/51310588131) and KGSL probe [51310588169](https://github.com/synarwars/SynThink-6.12/actions/runs/51310588169) are queued/running; do not mark the corrected validator passed until the build completes.
+
+### Source/release review
+- Reviewed the Chimera beryllium MP v2.1 DTS source: it identifies the same MP v2.1 family and board ID 69; P0/P1/P2 DTS variants use board IDs 60/61/62. The supplied boot image's appended list includes those board variants and the matching MP v2.1 entry.
+- Reviewed Chimera V5-PGO-Thin-LTO and V5 release asset inventories: they provide NSE, SE and Dynamic ZIPs at OC805/820/835/844. These are Linux 4.9 reference packages, not safe Linux 6.12 artifacts to transplant.
+- SynThink-6.12 currently has no published GitHub Releases. BakaSU v1.0.0 official release is present and its pinned source preflight continues to pass.
+
+### Next implementation steps
+1. Finish run 51310588131 and keep the compiled-DTB validation fail-closed.
+2. Add a reproducible `Image.gz-dtb` assembly step using the ROM-observed gzip-plus-appended-FDT format. Generate separate Tianma and EBBG variants because both share board ID 69 and cannot be assumed uniquely selectable when concatenated together; use the previously captured Tianma active-panel evidence for the primary candidate.
+3. Build a boot-header-v1 inspection/repack validator that preserves the original ramdisk, cmdline, page size and load addresses and verifies partition-size bounds. Keep AVB/vbmeta untouched.
+4. Resolve KGSL production ownership/UAPI before attempting Android graphics bring-up; compile probe success does not provide `/dev/kgsl-3d0` or vendor EGL compatibility.
+5. Continue peripheral, touch, thermal and stutter work after a safe baseline boot path is established.
+
+README remains untouched. No flashable ZIP or boot image is approved; physical POCO logo -> bootanimation -> homescreen is not yet verified.
