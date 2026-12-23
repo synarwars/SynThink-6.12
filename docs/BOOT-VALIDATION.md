@@ -183,3 +183,10 @@ Before the first controlled boot:
 - Camera sensor/module coverage is not established; do not add generic camera enables without exact hardware and ROM evidence.
 - USB is explicitly peripheral mode for ADB-first diagnostics; host/OTG is a separate validation item.
 - No physical boot pass is recorded. The required stages remain POCO logo, bootanimation and interactive homescreen, with pstore/dmesg/logcat evidence.
+
+
+## 2026-12-23 — additional peripheral handoff gates
+
+The compiled-DTB validator now requires the board's Bluetooth WCN3990, SDM845 sound-card, ADSP/CDSP, modem, IPA, Venus and Adreno 630 ZAP firmware-name declarations to survive DTB compilation. This guards against accidental DTS regressions in firmware handoff declarations. It does not prove that the ROM contains the firmware files, that the drivers probe, or that vendor services work.
+
+The change is being tested in build run [51289080200](https://github.com/synarwars/SynThink-6.12/actions/runs/51289080200). Until it passes, this new gate is pending. Exact ROM boot-image metadata/ramdisk matching and physical boot evidence remain mandatory. Never treat a CI-built Image as proof of POCO logo -> bootanimation -> homescreen.
