@@ -136,6 +136,7 @@ jobs:
           if missing:
               raise SystemExit(1)
           PY
+          export KCFLAGS="-I$GITHUB_WORKSPACE/out/security/selinux"
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image Image.gz dtbs
           test -s out/arch/arm64/boot/Image
           python3 scripts/validate-beryllium-artifacts.py
