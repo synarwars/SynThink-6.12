@@ -106,3 +106,21 @@ README was not modified. This file records CI evidence and remaining work only.
 - No physical boot evidence yet for POCO logo -> Android bootanimation -> interactive homescreen. No artifact is approved for flashing.
 
 README was not modified.
+
+
+## Cross-subsystem boot-readiness work — 2026-12-23
+
+- Added `scripts/check-beryllium-boot-config.py`. It audits the resolved `out/.config` for boot-critical Android prerequisites: initramfs/devtmpfs, ext4 + F2FS, Binder/BinderFS, SELinux/network prerequisites, UFS host/platform/QCOM support, fscrypt + inline encryption crypto, TSENS/LMH thermal protection, and pstore.
+- Wired this static gate into `.github/workflows/beryllium-build-experiment.yml` immediately after `olddefconfig`; its report is included in the CI artifact as `BOOT-CONFIG-AUDIT.txt`. The gate fails when a required option is missing; ROM-dependent optional stacks are reported for review rather than enabled blindly.
+- This is deliberately broader than display: it checks storage/data decryption, Android IPC/security, thermal safety and crash diagnostics. It does not claim those services are runtime-working.
+- Source review of `sdm845-xiaomi-beryllium-common.dtsi`: UFS controller + PHY are enabled with device regulator/reset references; USB DWC3 is currently configured as `peripheral` (ADB/device mode, not proof of OTG host); Wi-Fi, WCN3990 Bluetooth, audio, modem, IPA and Venus nodes reference firmware under `qcom/sdm845/beryllium/`. The installed ROM firmware set and actual driver probe still need runtime validation.
+- Both panel DTB variants enable their panel nodes (Tianma NT36672A and EBBG FT8719). That only establishes source/DTB structure, not panel power-on or Android display service startup.
+- Important unresolved boot-chain item: kernel Image/DTB compilation does not build or validate the target ROM's boot image header, ramdisk, fstab, cmdline, vendor modules or init service dependencies. The separate boot-base reference audit exists but must be tied to the exact target ROM baseline before a release artifact can be approved.
+- No hardware evidence yet confirms the required sequence POCO logo -> Android bootanimation -> interactive homescreen. All current kernel artifacts remain experimental/not-for-flashing.
+
+## Current CI changes pending verification
+
+- Commit `e797dc2979e7dbf008d1a1273a817da6d480f24b`: introduced the boot-critical config audit script.
+- Commit `933eedfa410611f97ccbce5287c9a3aad12eb544`: corrected report line formatting.
+- Commit `7a54f8519003dbf884fac35f463c7a81bd58ee3d`: wired the audit into the full beryllium Actions build and artifact collection.
+- Awaiting full CI result for the updated main branch; do not mark this new gate passed until its artifact and job logs are inspected.
