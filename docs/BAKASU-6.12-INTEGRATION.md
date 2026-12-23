@@ -1,6 +1,6 @@
 # BakaSU integration plan — Linux 6.12 / beryllium
 
-Status: NOT INTEGRATED; v1.0.0 is pinned and source-specific hook requirements are being prepared. Implementation and device verification are pending.
+Status: SOURCE-INTEGRATED AND BUILD-VERIFIED; runtime verification is pending. The pinned v1.0.0 submodule is wired into the build, the beryllium fragment enables built-in KSU Manual Hook, and the main build completed with the BakaSU objects and hook checker. Manager detection, root-shell behavior and boot stability remain unverified on hardware.
 
 ## Source pin and method
 - BakaSU repository: https://github.com/Baka-SU/BakaSU
@@ -85,3 +85,12 @@ A successful compile is not evidence of root operation or device bootability.
 - Correction: the pinned v1.0.0 source DOES expose `ksu_handle_post_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags, int *retval)`, which delegates internally to `ksu_handle_post_execve_common`. The existing SynThink `fs/exec.c` declaration and call to `ksu_handle_post_execveat` therefore match the pinned public manual-hook wrapper. The earlier concern that the kernel must call `ksu_handle_post_execve_common` directly was incorrect.
 - The pinned checker requires the `ksu_handle_execveat` marker and rejects obsolete whole-word `ksu_handle_execve` / `ksu_handle_post_execve` names; it does not independently assert the post-hook marker. SynThink's own preflight currently checks `ksu_handle_post_execveat`, and the source call is present at the shared `out_ret` label before `putname(filename)`, covering the function's normal return paths after the early IS_ERR guard.
 - BakaSU source preflight and compilation passed in run [51281459624](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624). This closes the previously raised name-mismatch concern for the pinned wrapper, but runtime support remains unverified until device boot, Manager detection and `su` tests pass.
+
+
+## 2026-12-23 — current main build and hook-site audit
+
+- Main run [51283402261](https://github.com/synarwars/SynThink-6.12/actions/runs/51283402261) completed successfully after the reserved-memory validator correction. The BakaSU preflight and kernel build jobs both passed.
+- Rechecked the current main source call sites: setresuid in `kernel/sys.c`; init-rc read in `fs/read_write.c`; execveat and post-execveat in `fs/exec.c`; faccessat in `fs/open.c`; stat/newfstat/fstat64 return hooks in `fs/stat.c`; and sys_reboot in `kernel/reboot.c`.
+- The input event hook is not a direct call in `drivers/input/input.c`; the current config explicitly selects BakaSU's automatic input-handler hook via `CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y`. Keep this distinction explicit in future audits.
+- The current build's successful completion is compile/checker evidence only. It does not establish that the kernel boots, that BakaSU Manager recognizes it, or that `su` works under the ROM's SELinux policy.
+- Remaining runtime gates: POCO logo -> bootanimation -> interactive homescreen, Manager detection, root-shell test, SELinux enforcing, app launch/input, and reboot behavior. Do not label BakaSU support production-ready until these pass on device.
