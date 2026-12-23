@@ -7,6 +7,10 @@ on:
     paths:
       - '.github/workflows/focaltech-compat-probe.yml'
       - 'docs/TOUCHSCREEN-PORT.md'
+      - 'kernel/**'
+      - 'drivers/input/**'
+      - 'include/**'
+      - 'arch/arm64/**'
 
 permissions:
   contents: read
@@ -24,14 +28,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang-18 lld-18 llvm-18 bc bison flex libssl-dev libelf-dev
       - name: Fetch pinned beryllium FocalTech source
+        id: fetch_fts
         run: |
           set -euo pipefail
           git clone --filter=blob:none --no-checkout https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$RUNNER_TEMP/chimera"
           git -C "$RUNNER_TEMP/chimera" sparse-checkout init --cone
           git -C "$RUNNER_TEMP/chimera" sparse-checkout set drivers/input/touchscreen/focaltech_touch
-          git -C "$RUNNER_TEMP/chimera" fetch --depth=1 origin main
-          test "$(git -C "$RUNNER_TEMP/chimera" rev-parse FETCH_HEAD)" = "$FTS_SOURCE_SHA"
-          git -C "$RUNNER_TEMP/chimera" checkout --detach "$FTS_SOURCE_SHA"
+          git -C "$RUNNER_TEMP/chimera" fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main
+          fetched="$(git -C "$RUNNER_TEMP/chimera" rev-parse refs/remotes/origin/main)"
+          echo "Fetched Chimera main: $fetched"
+          test "$fetched" = "$FTS_SOURCE_SHA"
+          git -C "$RUNNER_TEMP/chimera" checkout --detach refs/remotes/origin/main
           test "$(git -C "$RUNNER_TEMP/chimera" rev-parse HEAD)" = "$FTS_SOURCE_SHA"
           test -s "$RUNNER_TEMP/chimera/drivers/input/touchscreen/focaltech_touch/focaltech_i2c.c"
           mkdir -p "$RUNNER_TEMP/focaltech"
@@ -46,6 +53,7 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 olddefconfig
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
       - name: Compile FocalTech core and FT8719 test code
+        if: steps.fetch_fts.outcome == 'success'
         continue-on-error: true
         run: |
           set -o pipefail
@@ -67,6 +75,7 @@ jobs:
           report = [
             "FocalTech FT8719 Linux 6.12 compatibility probe",
             "Purpose: compile-only port assessment; no driver is integrated or enabled.",
+            "Source fetch step: ${{ steps.fetch_fts.outcome }}",
             f"Compiler errors/blockers: {len(errors)}",
             *errors[:100],
             "",
