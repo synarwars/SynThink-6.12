@@ -112,3 +112,16 @@
 - Compare the actual working ROM boot image, DTBO, vendor drivers and init configuration with this port. Working boot image and hardware boot logs are still needed.
 - BakaSU remains pending; no integration or manager verification has been completed.
 - POCO logo -> bootanimation -> interactive homescreen remains unverified. Do not flash experimental artifacts as a validated boot image.
+
+## 2026-12-23 — known-good boot reference
+### Completed
+- Inspected user-supplied 4.9 boot image locally; see [KNOWN-GOOD-4.9.md](KNOWN-GOOD-4.9.md). Image is not published.
+- Confirmed reference ramdisk first-stage mounts use physical system, cust (/system_ext) and vendor partitions.
+- Build runs 51199703318 and 51199723567 completed successfully; the latter includes the manifest workflow. Compilation is not a boot test.
+- Identified a DT comparison gap: the reference has ramoops at 0xb0000000 (4 MiB); the upstream beryllium common DTS lacks a matching node. Do not copy the address without checking the full memory map.
+
+### Pending
+- Compare the actual booted DT/DTBO and vendor interfaces with 6.12, including reserved memory and display.
+- Establish a compatible boot image and test on hardware through POCO logo, bootanimation and interactive homescreen. No successful 6.12 boot is confirmed.
+- BakaSU integration and manager verification remain pending.
+- No flashable image is approved yet.
