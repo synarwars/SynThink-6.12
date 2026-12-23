@@ -1234,3 +1234,21 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - No CI result proves POCO logo -> Android bootanimation -> interactive homescreen. Preserve the exact known-good ROM boot header/ramdisk/cmdline and keep experimental artifacts not for flashing until device evidence exists.
 - Open: resolve FocalTech vendor externals, runtime touch controller identity/IRQ/reset/rails/firmware, GPU single-driver ownership, BakaSU runtime, full peripheral verification, boot-stage test, and post-boot stutter/thermal measurements.
 - README remains untouched.
+
+
+## 2026-12-23 — latest touchscreen compatibility CI checkpoint
+
+### Completed
+- Novatek NT36xxx compatibility probe [51340322721](https://github.com/synarwars/SynThink-6.12/actions/runs/51340322721) passed after the fast header-preparation path; the pinned Chimera source was fetched and its composite driver object linked. Artifact: [17666191839](https://github.com/synarwars/SynThink-6.12/actions/runs/51340322721/artifacts/17666191839).
+- FocalTech FT8719/FT5452 compatibility probe [51340770175](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770175) passed after correcting the temporary source-port script. Artifact: [17666322264](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770175/artifacts/17666322264).
+- FocalTech report confirms 11 objects produced, including both nested firmware-upgrade objects and successful relocatable link of focaltech_ts.o.
+- Removed the optional legacy Visionox-only dsi_get_display_name() gate from the temporary FocalTech port copy. Neither beryllium panel DTS sets focaltech,check-display-name; no fake DSI provider was added. Inspection of the linked object confirms the three previously identified vendor externals (dsi_get_display_name, upgrade_func_ft8719, upgrade_func_ft5452) are no longer undefined.
+- The earlier failed FTS run [51340342274](https://github.com/synarwars/SynThink-6.12/actions/runs/51340342274) was a port-script regex matching defect, not a C compile failure; the corrected run above is authoritative.
+
+### Still open / not claimed
+- These are external compile + relocatable-link probes only. They do not run full kernel MODPOST against the final Module.symvers, do not integrate either driver into the in-tree Kconfig/Makefile, and do not prove I2C probe, IRQ, reset, regulators, firmware update, gestures, suspend/resume or multitouch on hardware.
+- Current SynThink beryllium DTS still has no active I2C14 touchscreen node/pinctrl configuration. The Chimera MP source contains both Novatek and FocalTech nodes, but they share the same GPIO31/32 and power resources; do not blindly enable both on one physical handset. Use observed controller/panel variant evidence to select a safe node before activation.
+- No new full beryllium kernel build was triggered by these tools/compat probe-only changes. The last full kernel build remains [51321405777](https://github.com/synarwars/SynThink-6.12/actions/runs/51321405777) SUCCESS; it proves Image/DTB build and artifact validation only.
+- No 6.12 physical boot evidence exists. POCO logo → Android bootanimation → interactive homescreen remains unverified; no experimental artifact is approved for flashing.
+
+README remains untouched.
