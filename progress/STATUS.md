@@ -636,3 +636,11 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Commits: initial gate `4a89edd428c64b387674dff160a94ea7332f6bc6`; regex/decoder validation correction `e8991b6048666107125c73b27b3c92895f04fe1b`. CI triggered by the initial commit: KGSL probe [51280775027](https://github.com/synarwars/SynThink-6.12/actions/runs/51280775027) started; the main experimental build [51280774966](https://github.com/synarwars/SynThink-6.12/actions/runs/51280774966) was cancelled by the subsequent push and must be rerun against the final validator revision.
 - The new checks are static DTB/config gates, not proof of runtime display or boot. The shared GPU driver ownership issue remains open; the checks intentionally do not claim GPU runtime readiness.
 - Pending: verify final validator CI; resolve GPU DRM/KGSL ownership; validate SE14 live FDT and port NT36xxx; audit full vendor boot ABI/ramdisk/boot header; perform actual cold boot through bootanimation and interactive homescreen. No flashable image approved; README untouched.
+
+ 
+## 2026-12-23 — validator CI failure fixed
+
+- Investigated experimental build run [51280831700](https://github.com/synarwars/SynThink-6.12/actions/runs/51280831700). The kernel itself completed linking and produced Image/Image.gz; BakaSU compile/config steps had passed. The job failed only because the validator looked for `scripts/dtc/dtc` while the out-of-tree build correctly placed the generated host tool at `out/scripts/dtc/dtc`.
+- Fixed the validator to invoke the built output-tree dtc and updated the manifest check description. Commit: `cf6c7a80a0a2d9681b241a718dcfc634c2f0e22d`.
+- ccache on the failed run: 4,728 hits / 4,738 cacheable calls (99.79%); 10 misses. This confirms the restored cache is now effective on the same build configuration.
+- CI must rerun against this fix. Do not treat the earlier run as a completed boot-gate pass. The kernel build was successful but artifact validation failed; DTB node checks have not yet passed.
