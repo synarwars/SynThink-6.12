@@ -8,6 +8,10 @@ on:
       - '.github/workflows/nt36xxx-compat-probe.yml'
       - 'arch/arm64/configs/synthink_beryllium*.fragment'
       - 'docs/TOUCHSCREEN-PORT.md'
+      - 'kernel/**'
+      - 'drivers/input/**'
+      - 'include/**'
+      - 'arch/arm64/**'
 
 permissions:
   contents: read
@@ -53,6 +57,7 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 olddefconfig
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 prepare modules_prepare
       - name: Compile legacy NT36xxx driver against Linux 6.12
+        if: steps.fetch_nvt.outcome == 'success'
         continue-on-error: true
         run: |
           set -o pipefail
@@ -69,6 +74,7 @@ jobs:
           report = [
             "NT36xxx Linux 6.12 compatibility probe",
             "Purpose: compile-only port assessment; no driver is integrated or enabled.",
+            f"Source fetch step: { '${{ steps.fetch_nvt.outcome }}' }",
             f"Compiler errors/blockers: {len(errors)}",
             *errors[:100],
             "",
