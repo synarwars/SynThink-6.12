@@ -134,3 +134,24 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Documented recovery-side pstore collection for failures before Android adb starts, and explicit acceptance criteria beyond the POCO logo: bootanimation, stable display/touch and interactive homescreen.
 - CI path filters now include all `scripts/**` changes, so updates to validation/evidence tooling trigger the beryllium workflow.
 - Hardware boot remains untested; this tooling cannot itself prove a successful boot.
+
+
+## 2026-12-23 — user boot baseline and CI repair
+
+### New device evidence (user-supplied; Linux 4.9 working ROM)
+- Re-verified uploaded `boot-known-good.img` locally: 64 MiB, SHA-256 `daeabf584cbb0ee332927d84781feed61e5bb18fa76f607f8eb7272ee56064ff`; Android boot magic, header v1, page size 4096, kernel 16,295,881 bytes, ramdisk 1,362,164 bytes.
+- User confirmed DTBO symlink resolves to `/dev/block/sde37`, partition size 8 MiB. Full partition dump and 4 KiB header sample are entirely zero; the full dump SHA-256 is `2daeb1f36095b44b318410b3f4e8b5d989dcc7bb023d1426c492dab0a3053e74`. This is an empty partition image, not a valid DTBO payload. Do not fabricate an overlay or conclude the bootloader requires none.
+- Live device reports Beryllium MP v2.1 / SDM845, Arrow-v13.1-EXTENDED Android 13; boot partition is `/dev/block/sde45`, 64 MiB. Ramoops node is at base `0xb0000000`, size `0x4000` (16 KiB; decoded from the four big-endian DT cells). Pstore is mounted and empty at capture time.
+- Corrected the previous 4 MiB ramoops size transcription in `docs/KNOWN-GOOD-4.9.md`; actual captured DT property encodes 16 KiB. This must not be enlarged or relocated without full live memory-map evidence.
+
+### CI result and repair
+- Actions run [51219069517](https://github.com/synarwars/SynThink-6.12/actions/runs/51219069517): kernel `build` job SUCCESS and experimental artifact `17615820693` uploaded; BakaSU preflight FAILED due to an extra shell continuation backslash before the input-hook marker. This is a workflow syntax error, not a kernel compile failure.
+- Fixed the continuation in `.github/workflows/beryllium-build-experiment.yml`; the fix triggers a new main-branch CI run. Verify both jobs and the preflight artifact before marking this workflow repair complete.
+- BakaSU remains unintegrated: this job only checks pinned v1.0.0 source and hook markers. Do not enable KSU or claim root support yet.
+
+### Still open — boot path
+- The user-provided DTBO block partition is zero-filled. Exact bootloader-selected DTB and overlay behavior still need confirmation from the live flattened tree and bootloader evidence; the observed `ro.boot.dtb_idx=-1347440721` is not interpreted yet.
+- The prior report of five embedded FDT candidates in the 4.9 kernel image must be independently parsed and mapped to the beryllium board/panel before using any as 6.12 device tree input. Do not assume every FDT candidate is a valid board match.
+- No 6.12 boot image/AnyKernel package is approved and no hardware boot has been performed. POCO logo -> bootanimation -> interactive homescreen remains the mandatory acceptance path.
+- Next: inspect the repaired CI run; parse/identify all DTBs in the known-good image and compare against live device tree + upstream 6.12 beryllium DTS; complete device config and vendor ABI review before image assembly.
+- README remains untouched.
