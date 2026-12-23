@@ -49,6 +49,27 @@ def add_gpio_compat(text: str) -> str:
 def patch_proc_ops(text: str, label: str, old: str, new: str) -> str:
     return once(text, old, new, label)
 
+def convert_named_proc_fops(path: Path, names: tuple[str, ...]) -> None:
+    text = path.read_text()
+    for name in names:
+        pattern = re.compile(
+            r"static const struct file_operations " + re.escape(name) + r" = \\{(.*?)\\n\\};",
+            re.S,
+        )
+        matches = list(pattern.finditer(text))
+        if len(matches) != 1:
+            raise SystemExit(f"{path.name}:{name}: expected one file_operations table, found {len(matches)}")
+        match = matches[0]
+        body = match.group(1).replace(".owner = THIS_MODULE,\\n", "")
+        for old_field, new_field in ((".open", ".proc_open"), (".read", ".proc_read"),
+                                     (".write", ".proc_write"), (".llseek", ".proc_lseek"),
+                                     (".release", ".proc_release")):
+            body = re.sub(r"(?m)(^\\s*)" + re.escape(old_field) + r"(?=\\s*=)", r"\\1" + new_field, body)
+        replacement = "static const struct proc_ops " + name + " = {" + body + "\\n};"
+        text = text[:match.start()] + replacement + text[match.end():]
+    path.write_text(text)
+
+
 def patch_remove_signature(text: str, start: str, end: str, new_start: str, label: str) -> str:
     begin = text.find(start)
     finish = text.find(end, begin + len(start))
@@ -96,6 +117,8 @@ def patch_nvt(path: Path) -> None:
     if "struct file_operations" in ext_text:
         raise SystemExit("NVT ext proc_ops conversion left legacy file_operations")
     ext_proc.write_text(ext_text)
+    convert_named_proc_fops(path.parent / "nt36xxx_mp_ctrlram.c",
+                            ("nvt_selftest_fops", "nvt_selftest_ops"))
     path.write_text(text)
 
 def patch_fts(path: Path) -> None:
@@ -111,6 +134,7 @@ def patch_fts(path: Path) -> None:
     text = patch_proc_ops(text, "FTS firmware proc_ops",
         "static const struct file_operations fts_fw_version_ops = {\n\t.read = fts_fw_version_read,\n};",
         "static const struct proc_ops fts_fw_version_ops = {\n\t.proc_read = fts_fw_version_read,\n};")
+    convert_named_proc_fops(path.parent / "focaltech_ex_fun.c", ("fts_proc_fops",))
     text = once(text,
         "static int fts_ts_probe(struct i2c_client *client, const struct i2c_device_id *id)",
         "static int fts_ts_probe(struct i2c_client *client)", "FTS I2C probe signature")
