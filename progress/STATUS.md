@@ -20,7 +20,7 @@ Target: POCO F1 (beryllium), Android ROM using the user's known-good Linux 4.9.3
 ## Not done / not verified
 - No valid flashable boot.img or AnyKernel ZIP has been approved.
 - No hardware boot pass: POCO logo -> bootanimation -> interactive homescreen is still untested. Static POCO logo hang is not ruled out.
-- Exact working ROM DTB/DTBO and booted live DT comparison is incomplete, including reserved-memory/ramoops and display handoff.
+- DTBO partition is zero-filled; bootloader handoff selection remains unverified. The matching MP v2.1 FDT candidate, active Tianma display and ramoops/ramdump reservations have been identified and ported into 6.12; compiled-DTB and runtime registration checks remain pending.
 - Device config/vendor ABI, first-stage init, storage, display, touch, GPU, audio, camera, Wi-Fi/modem, USB, charging, thermal and suspend require validation.
 - BakaSU is not yet integrated. No CONFIG_KSU build, Manual Hook patch validation, Manager install or root test has been completed.
 - Stutter/smoothness has not been measured on-device.
@@ -142,7 +142,7 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Re-verified uploaded `boot-known-good.img` locally: 64 MiB, SHA-256 `daeabf584cbb0ee332927d84781feed61e5bb18fa76f607f8eb7272ee56064ff`; Android boot magic, header v1, page size 4096, kernel 16,295,881 bytes, ramdisk 1,362,164 bytes.
 - User confirmed DTBO symlink resolves to `/dev/block/sde37`, partition size 8 MiB. Full partition dump and 4 KiB header sample are entirely zero; the full dump SHA-256 is `2daeb1f36095b44b318410b3f4e8b5d989dcc7bb023d1426c492dab0a3053e74`. This is an empty partition image, not a valid DTBO payload. Do not fabricate an overlay or conclude the bootloader requires none.
 - Live device reports Beryllium MP v2.1 / SDM845, Arrow-v13.1-EXTENDED Android 13; boot partition is `/dev/block/sde45`, 64 MiB. Ramoops node is at base `0xb0000000`, size `0x400000` (4 MiB; decoded from the four big-endian DT cells). Pstore is mounted and empty at capture time.
-- Corrected the previous 4 MiB ramoops size transcription in `docs/KNOWN-GOOD-4.9.md`; actual captured DT property encodes 16 KiB. This must not be enlarged or relocated without full live memory-map evidence.
+- Earlier 16 KiB interpretation was wrong: `od -tx4` displayed big-endian cells byte-swapped. The exact matching FDT decodes ramoops size as 4 MiB.
 
 ### CI result and repair
 - Actions run [51219069517](https://github.com/synarwars/SynThink-6.12/actions/runs/51219069517): kernel `build` job SUCCESS and experimental artifact `17615820693` uploaded; BakaSU preflight FAILED due to an extra shell continuation backslash before the input-hook marker. This is a workflow syntax error, not a kernel compile failure.
