@@ -144,3 +144,10 @@ The isolated CI probe previously stopped after producing the composite `msm_kgsl
 
 
 CI note: the first attempt to strengthen this gate contained malformed YAML due to an automated partial replacement and produced no executable jobs (runs 51240441638, 51240460905, 51240467493). The workflow was replaced in full in commit `e0c4b74c3874fe7a7493f47314c86c8b37d3e003`. The next valid run is required before claiming MODPOST or final `.ko` success.
+
+
+## 2026-12-23 — cancelled full-build attempt and retry
+
+The corrected strict validation workflow run [51240508286](https://github.com/synarwars/SynThink-6.12/actions/runs/51240508286) passed checkout, toolchain/dependency installation, pinned KGSL source verification, and SynThink 6.12 header preparation. GitHub cancelled the job during the full `Image modules` kernel build while compiler jobs were still active. No compiler error was reported before cancellation. Therefore the external KGSL MODPOST and final `msm_kgsl.ko` checks were skipped; this run is inconclusive, not a KGSL compile failure or pass.
+
+The cancelled job was re-run as a new attempt. Current retry job ID: `158307239960`, status at documentation time: in progress. Its terminal logs must be inspected before changing the compatibility verdict. The previous composite-object success remains the only confirmed KGSL compile/link milestone; external-module MODPOST, final `.ko`, production integration, secure firmware availability, GPU binding and runtime remain open.
