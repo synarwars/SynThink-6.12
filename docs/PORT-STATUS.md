@@ -175,3 +175,10 @@ No experimental artifact is approved for flashing. Do not claim bootanimation or
 - Image/Image.gz and both panel DTBs passed the artifact validator. Artifact [17647626258](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127/artifacts/17647626258) is NOT FOR FLASHING.
 - Open: ROM-matched boot image assembly, live SE14/touch validation, DRM/KGSL single-owner architecture, vendor firmware/userspace matrix, camera mapping, USB OTG, charging and thermal/performance measurements.
 - Physical boot acceptance is still not demonstrated: POCO logo -> bootanimation -> interactive homescreen. No README changes.
+
+
+## 2026-12-23 — touchscreen config correction
+
+- Removed the unrelated upstream NT11205 Novatek driver from the beryllium config. Its source identifies an Acer Iconia One 7 controller and cannot stand in for POCO F1's vendor NT36xxx.
+- Added a CI guard/report at `scripts/check-beryllium-touch-config.py`; it blocks accidental re-enablement and keeps the missing NT36xxx/FT8719 ports visible as blockers.
+- Touchscreen remains unsupported in this build until the correct vendor drivers are ported, compiled and runtime-tested. No claim of working touch is made.
