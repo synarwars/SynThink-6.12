@@ -110,7 +110,7 @@ def require_reserved_region(source: str, node_name: str, expected_start: int, ex
 def require_u32_cells(source: str, property_name: str, expected: tuple[int, ...]):
     """Parse numeric DT properties independent of dtc whitespace/formatting."""
     match = re.search(
-        r"(?m)^\\s*" + re.escape(property_name) + r"\\s*=\\s*<([^>]+)>\\s*;",
+        r"(?m)^\s*" + re.escape(property_name) + r"\s*=\s*<([^>]+)>\s*;",
         source,
     )
     if not match:
