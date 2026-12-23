@@ -83,3 +83,10 @@ An earlier note incorrectly interpreted the live FDT cell bytes as a 16 KiB rese
 - KGSL compatibility probe [51265072249](https://github.com/synarwars/SynThink-6.12/actions/runs/51265072249) passed full kernel `Image modules`, generated `Module.symvers`, external KGSL MODPOST and final module checks. This is compile/link evidence only.
 - Its ccache statistics were 119 hits / 9,914 cacheable calls (1.20%), with 9,795 misses. The kernel build stage took about 56 minutes. Treat this as a low-hit baseline; repeat-build acceleration is not yet demonstrated.
 - Boot gates are unchanged and not passed: no ROM-matched boot image is approved and no hardware evidence confirms bootanimation or interactive homescreen. Keep experimental artifacts off-device until the boot chain and rollback route are validated.
+
+ 
+## 2026-12-23 — compiled DTB and resolved-config gates
+
+The experimental artifact validator now decodes each built beryllium DTB and requires enabled UFS host/PHY, MDSS, DSI, the panel, GPU and GMU nodes; checks that the Tianma and EBBG DTBs carry their expected panel compatible; and requires SE14 I2C to remain disabled until its live pinmux/IRQ/reset/rail data are verified. It also checks that UFS/QMP/GENI/DRM/DSI/panel drivers resolve built-in and rejects a KGSL config enabled alongside the current DRM/MSM device ownership. This is a static pre-boot gate only; it cannot prove panel initialization, GPU runtime, Android init, bootanimation or homescreen.
+
+The first triggered main experimental build was cancelled by a subsequent validator correction. Re-run CI against the final validator commit before treating these checks as passed. Do not flash the artifact until a ROM-matched boot image and recovery path are verified.
