@@ -78,3 +78,7 @@ CONFIG_KSU_MANUAL_HOOK=y
 # CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK is not set
 # CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK is not set
 CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y
+
+# SDM845 requires the Qualcomm Limits Management Hardware driver built-in.
+# Keep CPU thermal mitigation available during early boot; do not leave it as a module.
+CONFIG_QCOM_LMH=y
