@@ -30,6 +30,11 @@ for fragment in fragments:
 if missing:
     raise SystemExit("Resolved config does not satisfy requested settings:\n" + "\n".join(missing))
 
+# The upstream novatek-nvt-ts driver is for NT11205 (Acer), not beryllium NT36xxx.
+# Never accept it as evidence of working touch; vendor NT36xxx/FT8719 ports are pending.
+if "CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y" in resolved:
+    raise SystemExit("Unrelated NT11205 touchscreen driver must not be enabled for beryllium")
+
 try:
     with gzip.open(compressed, "rb") as stream:
         decompressed = stream.read()
@@ -277,7 +282,6 @@ required_boot_config = (
     "CONFIG_DRM_MSM_DSI=y",
     "CONFIG_DRM_PANEL_NOVATEK_NT36672A=y",
     "CONFIG_DRM_PANEL_EBBG_FT8719=y",
-    "CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y",
     "CONFIG_THERMAL=y",
     "CONFIG_THERMAL_OF=y",
     "CONFIG_CPU_THERMAL=y",
