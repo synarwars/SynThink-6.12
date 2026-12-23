@@ -42,7 +42,7 @@ These vendor drivers are not yet ported into SynThink-6.12. Do not confuse the m
 
 ## 2026-12-23 — Linux 6.12 compatibility work initiated
 
-A dedicated CI probe now fetches the original beryllium NT36xxx implementation from the Chimera source at immutable commit `ac5535a4959e7dd0047d8e9568e028db0fd3b07c`, prepares the SynThink Linux 6.12 ARM64 headers and attempts a compile-only external-module build. The run is tracked at [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780).
+A dedicated CI probe now fetches the original beryllium NT36xxx implementation from the Chimera source at immutable commit `ac5535a4959e7dd0047d8e9568e028db0fd3b07b`, prepares the SynThink Linux 6.12 ARM64 headers and attempts a compile-only external-module build. The run is tracked at [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780).
 
 This does not yet integrate the driver. The legacy source includes firmware-update, proc/MP diagnostics and gesture code plus older kernel interfaces; those paths must be audited and ported rather than blindly enabled. The workflow collects compiler blockers as an artifact even if the legacy compile fails. Next steps are to fix compile errors, minimize or modernize unsafe legacy interfaces, then add a separate FT8719 port probe. Neither driver is hardware-validated, and touch must not be claimed functional.
 
@@ -57,11 +57,11 @@ This does not yet integrate the driver. The legacy source includes firmware-upda
 ## 2026-12-23 — NT36xxx source-fetch CI correction
 
 - The first compatibility probe [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) did not reach compilation: GitHub upload-pack rejected fetching the pinned SHA directly (`not our ref`). The generated report misleadingly showed zero compiler errors because no compiler log existed; that run is a source-fetch failure, not a compatibility result.
-- Verified via the upstream GitHub commit API that `main` currently resolves to the intended immutable source SHA `ac5535a4959e7dd0047d8e9568e028db0fd3b07c`.
+- Verified via the upstream GitHub commit API that `main` currently resolves to the intended immutable source SHA `ac5535a4959e7dd0047d8e9568e028db0fd3b07b`.
 - Corrected the workflow to fetch the advertised `refs/heads/main` ref, print the actual SHA, assert it equals the pin, then checkout that fetched ref. This avoids fetching an unadvertised SHA while retaining immutability through the SHA equality gate.
 - The correction is committed in `d4640e0b1075642060a8f535bd47b5c6cd3f619f`; the path-filtered workflow will rerun. Driver port and Linux 6.12 compilation remain pending until that CI completes.
 
 
 ## 2026-12-23 — probe fetch failure diagnosed and corrected
 
-The first probe run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) failed before header preparation because Git could not fetch the pinned commit as a direct shallow ref (`not our ref`). This was a workflow source-fetch defect, not a compiler/API result. The upstream Chimera `main` branch API confirms that the pin `ac5535a4959e7dd0047d8e9568e028db0fd3b07c` is its current signed branch head. The workflow now fetches the branch into `refs/remotes/origin/main`, verifies the exact SHA, and checks out that fetched ref. A new run is required before reporting compile compatibility.
+The first probe run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) failed before header preparation because Git could not fetch the pinned commit as a direct shallow ref (`not our ref`). This was a workflow source-fetch defect, not a compiler/API result. The upstream Chimera `main` branch API confirms that the pin `ac5535a4959e7dd0047d8e9568e028db0fd3b07b` is its current signed branch head. The workflow now fetches the branch into `refs/remotes/origin/main`, verifies the exact SHA, and checks out that fetched ref. A new run is required before reporting compile compatibility.
