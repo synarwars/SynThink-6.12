@@ -35,11 +35,11 @@ Status: NOT INTEGRATED; v1.0.0 is pinned and source-specific hook requirements a
 - Confirmed `kernel/reboot.c` has `SYSCALL_DEFINE4(reboot, ...)`; this is the required syscall entry point.
 - BakaSU v1.0.0 `kernel/tools/manual_hook_check.mk` requires hook names in `kernel/sys.c`, `fs/read_write.c`, `fs/exec.c`, `fs/open.c`, `fs/stat.c`, and `kernel/reboot.c`; it rejects legacy `ksu_handle_execve`/`ksu_handle_post_execve` names.
 - Matched key hook APIs against the pinned v1.0.0 source:
-  - `ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)`
-  - `ksu_handle_post_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags, int *retval)`
+  - `ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)` is the pre-exec hook.
+  - The pinned v1.0.0 integration reference uses `ksu_handle_post_execve_common(int *fd, const char **filename, void *argv, void *envp, int *flags, int *retval)` for the post-exec path; do not assume a `ksu_handle_post_execveat` API. Verify the exact common-hook call and filename lifetime against the v1.0.0 source before patching.
   - `ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_ptr)`
   - `ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr)`
-  - `ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_ptr)` when the compat stat64 ABI is enabled.
+  - `ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_ptr)`; the pinned v1.0.0 checker searches for this hook name in `fs/stat.c` unconditionally, while the actual call site must be guarded to match the architecture's available stat64 ABI.
   - For non-SUSFS Manual Hook mode, `ksu_handle_faccessat` and `ksu_handle_stat` take user filename pointers (not `struct filename **`).
   - `ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg)` is implemented in the pinned `kernel/supercall/supercall.c`.
 - The pre/post exec hook must wrap `do_execveat_common`; post hook must run on every exit path at the shared return label before the filename is released. The reboot hook must be inserted into `SYSCALL_DEFINE4(reboot, ...)`, not restart helpers.
