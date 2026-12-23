@@ -62,6 +62,12 @@ CONFIG_CRYPTO_CTS=y
 CONFIG_CRYPTO_HMAC=y
 CONFIG_CRYPTO_SHA512=y
 
+# Android SELinux is required by the ROM userspace and BakaSU policy integration.
+CONFIG_SECURITY=y
+CONFIG_SECURITY_NETWORK=y
+CONFIG_SECURITY_SELINUX=y
+CONFIG_SECURITY_SELINUX_BOOTPARAM=y
+
 # BakaSU v1.0.0 built-in root support; legacy/non-GKI requires Manual Hook.
 CONFIG_KALLSYMS_ALL=y
 CONFIG_KSU=y
