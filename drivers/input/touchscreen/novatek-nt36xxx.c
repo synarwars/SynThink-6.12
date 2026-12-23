@@ -18,7 +18,6 @@
 #include <linux/of.h>
 #include <linux/pm.h>
 
-#define NT36XXX_FW_I2C_ADDR	0x01
 #define NT36XXX_EVENT_MAP_FWINFO	0x78
 #define NT36XXX_FWINFO_LEN	17
 #define NT36XXX_POINT_DATA_LEN	65
@@ -34,8 +33,7 @@ struct nt36xxx_ts {
 	u16 max_y;
 };
 
-static int nt36xxx_read(struct i2c_client *client, u16 addr,
-			u8 *data, size_t len)
+static int nt36xxx_read(struct i2c_client *client, u8 *data, size_t len)
 {
 	struct i2c_msg msg[2];
 	int ret, retry;
@@ -43,12 +41,12 @@ static int nt36xxx_read(struct i2c_client *client, u16 addr,
 	if (!data || len < 2 || len > U16_MAX)
 		return -EINVAL;
 
-	msg[0].addr = addr;
+	msg[0].addr = client->addr;
 	msg[0].flags = 0;
 	msg[0].len = 1;
 	msg[0].buf = data;
 
-	msg[1].addr = addr;
+	msg[1].addr = client->addr;
 	msg[1].flags = I2C_M_RD;
 	msg[1].len = len - 1;
 	msg[1].buf = data + 1;
@@ -73,8 +71,7 @@ static int nt36xxx_read_fw_info(struct nt36xxx_ts *ts)
 	u16 x, y;
 	int ret;
 
-	ret = nt36xxx_read(ts->client, NT36XXX_FW_I2C_ADDR,
-			   info, sizeof(info));
+	ret = nt36xxx_read(ts->client, info, sizeof(info));
 	if (ret)
 		return ret;
 
@@ -114,8 +111,7 @@ static irqreturn_t nt36xxx_irq_thread(int irq, void *data)
 	unsigned int i;
 	int ret;
 
-	ret = nt36xxx_read(ts->client, NT36XXX_FW_I2C_ADDR,
-			   point_data, sizeof(point_data));
+	ret = nt36xxx_read(ts->client, point_data, sizeof(point_data));
 	if (ret)
 		return IRQ_HANDLED;
 
