@@ -141,7 +141,7 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 ### New device evidence (user-supplied; Linux 4.9 working ROM)
 - Re-verified uploaded `boot-known-good.img` locally: 64 MiB, SHA-256 `daeabf584cbb0ee332927d84781feed61e5bb18fa76f607f8eb7272ee56064ff`; Android boot magic, header v1, page size 4096, kernel 16,295,881 bytes, ramdisk 1,362,164 bytes.
 - User confirmed DTBO symlink resolves to `/dev/block/sde37`, partition size 8 MiB. Full partition dump and 4 KiB header sample are entirely zero; the full dump SHA-256 is `2daeb1f36095b44b318410b3f4e8b5d989dcc7bb023d1426c492dab0a3053e74`. This is an empty partition image, not a valid DTBO payload. Do not fabricate an overlay or conclude the bootloader requires none.
-- Live device reports Beryllium MP v2.1 / SDM845, Arrow-v13.1-EXTENDED Android 13; boot partition is `/dev/block/sde45`, 64 MiB. Ramoops node is at base `0xb0000000`, size `0x4000` (16 KiB; decoded from the four big-endian DT cells). Pstore is mounted and empty at capture time.
+- Live device reports Beryllium MP v2.1 / SDM845, Arrow-v13.1-EXTENDED Android 13; boot partition is `/dev/block/sde45`, 64 MiB. Ramoops node is at base `0xb0000000`, size `0x400000` (4 MiB; decoded from the four big-endian DT cells). Pstore is mounted and empty at capture time.
 - Corrected the previous 4 MiB ramoops size transcription in `docs/KNOWN-GOOD-4.9.md`; actual captured DT property encodes 16 KiB. This must not be enlarged or relocated without full live memory-map evidence.
 
 ### CI result and repair
@@ -163,7 +163,7 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - The same DTB includes panel definitions for EBBG FT8716/FT8719 and Tianma NT36672A. This is a panel catalogue, not proof of which panel was active; active DSI selection still needs to be decoded from the live tree.
 - Added `scripts/extract-beryllium-boot-dtbs.py` for reproducible, read-only extraction and hashing of appended FDTs from Android boot v1 images. User image and extracted binary DTBs remain uncommitted.
 - Upstream 6.12 beryllium EBBG DTS declares `ebbg,ft8719`; Tianma DTS declares `tianma,fhd-video` and `novatek,nt36672a`. Common DTS defines reserved-memory entries but currently no matching ramoops node. Do not copy reserved-memory values or panel choice blindly; compare active live-tree references and full region layout first.
-- Corrected the ramoops size in docs to 16 KiB from the actual four-cell DT `reg` value; earlier 4 MiB text was a transcription error.
+- Corrected the ramoops size interpretation: `od -tx4` byte-swapped the big-endian cell on the little-endian host; the actual FDT and live DT decode to 4 MiB.
 
 
 ### Active display identification from matching DTB
@@ -172,3 +172,10 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Phandle `0x36d` resolves to `/soc/qcom,mdss_dsi_tianma_fhd_nt36672a_video`; model `TIANMA FHD NT36672A VIDEO PANEL`, type `dsi_video_mode`.
 - For the user's currently running ArrowOS/beryllium MP v2.1 reference, Tianma NT36672A is therefore the evidence-backed active display target. EBBG FT8716/FT8719 remains an alternate panel variant in the same DTB, not the active panel indicated by this node.
 - 6.12 already has a Tianma DTS entry with compatible `tianma,fhd-video` and `novatek,nt36672a`; keep both Tianma and EBBG DTBs built for hardware variants, but prioritize Tianma when matching this user's device. Still verify panel driver/probe and bootloader display handoff on hardware before any boot claim.
+
+
+### Reserved-memory fix applied to 6.12
+- Added the exact downstream `ramdump_fb_region@af000000` reservation (16 MiB, `removed-dma-pool`, `no-map`) and `ramoops@b0000000` reservation (4 MiB) to `sdm845-xiaomi-beryllium-common.dtsi`, matching the model-matched working FDT.
+- Matched ramoops buffer properties: record 256 KiB, console 256 KiB, ftrace 256 KiB, pmsg 2 MiB, ECC 0. The ramdump framebuffer region ends at the ramoops base; no overlap.
+- Enabled `CONFIG_PSTORE`, `CONFIG_PSTORE_CONSOLE`, `CONFIG_PSTORE_PMSG`, `CONFIG_PSTORE_RAM`, and `CONFIG_PSTORE_COMPRESS` in the preliminary beryllium config so 6.12 can expose crash evidence like the working 4.9 kernel.
+- These source/config changes are now on main and trigger a new compile/DTB validation run. This is not yet hardware validation; confirm the reserved-memory nodes survive the compiled DTB and that pstore registers on device.
