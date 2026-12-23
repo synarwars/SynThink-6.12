@@ -3,7 +3,7 @@
 Last checked: 2026-12-23 (UTC)
 Repository: https://github.com/synarwars/SynThink-6.12
 Current branch: main
-Current HEAD at checkpoint: 0387e13700b303096bc376c9fbcc33bd6a947d9f
+Current HEAD after progress update: d414688c0e8ddbae16f06fe57ef5747aadef1804
 Target: POCO F1 (beryllium), Android ROM using the user's known-good Linux 4.9.337-Chimera boot environment.
 
 ## Done and verified
@@ -41,3 +41,7 @@ Target: POCO F1 (beryllium), Android ROM using the user's known-good Linux 4.9.3
 Do not flash the current experimental artifact as a finished kernel. Compilation and DTB generation do not prove bootability. A release requires a successful hardware boot to homescreen and recovery/rollback readiness.
 
 Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md.
+
+
+### BakaSU implementation detail checked
+- The pinned BakaSU Manual Hook build check explicitly looks for hook call sites in kernel/sys.c (setresuid) and fs/exec.c (execveat). Enabling CONFIG_KSU and CONFIG_KSU_MANUAL_HOOK alone is insufficient; these hook points must be added/verified against this exact 6.12 source before the BakaSU build can pass. Do not enable optional auto-hook features without checking their required LSM/config dependencies.
