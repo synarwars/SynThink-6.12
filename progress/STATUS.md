@@ -823,3 +823,25 @@ README untouched. Hardware acceptance remains POCO logo -> Android bootanimation
 - The separate `build` job passed checkout and pinned BakaSU submodule verification. At the latest poll it was still installing LLVM/build dependencies; configuration, compile and the expanded DTB validator had not yet run.
 - KGSL probe [51289080099](https://github.com/synarwars/SynThink-6.12/actions/runs/51289080099) had passed checkout and dependency installation and was restoring its compiler cache; KGSL build/link stages remained pending.
 - This checkpoint is not a kernel build pass and not boot evidence.
+
+
+## 2026-12-23 — first NT36672-family touchscreen code port submitted to CI
+
+### Implemented in source
+- Added `drivers/input/touchscreen/novatek-nt36xxx.c`: isolated per-device state, raw I2C retry helper using the downstream firmware I2C address 0x01, firmware-info read/checksum and resolution handling, threaded IRQ path, ten-slot protocol-B multitouch reporting and managed input/IRQ allocation.
+- Added `CONFIG_TOUCHSCREEN_NT36XXX` Kconfig option and Makefile wiring.
+- Enabled `CONFIG_TOUCHSCREEN_NT36XXX=y` in the beryllium experimental fragment so CI compiles the driver.
+- Added validator requirement for the resolved config and workflow path trigger for touchscreen source changes.
+- Existing `novatek-nvt-ts.c` / NT11205 driver was not modified.
+
+### Safety boundary
+- The driver is compiled into the experimental kernel but is not bound to hardware: SE14 / I2C14 DT node remains disabled. This avoids touching a potentially shared SPI/UART mux or using unverified IRQ/reset polarity and rails.
+- This is the first minimal input-path port, not a complete downstream feature port. Firmware flashing, lockdown/config selection, proc/debug interfaces, ESD recovery, factory MP tests, panel notifier integration, suspend/resume and double-tap wake remain unported.
+- Firmware-info checksum failure falls back to beryllium's known 1080x2246 defaults; this does not independently identify the silicon. Before enabling the node, add/verify the exact NT36672 trim-ID and board firmware variant against live device evidence.
+- No DT node was added or enabled; no touch hardware test is claimed.
+
+### CI
+- New full build is triggered by the source/config/workflow commits. Record the run ID and final compile/validator result here after CI completes.
+- Acceptance before any DT enablement: driver compile, exact SE14 pinctrl + interrupt + reset + rail verification, verified chip/firmware identity, successful probe, ten-slot event validation, suspend/resume and wake testing, and cold-boot to Android homescreen.
+
+README untouched.
