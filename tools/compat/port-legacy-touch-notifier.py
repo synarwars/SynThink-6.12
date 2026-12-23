@@ -67,7 +67,7 @@ def patch_nvt(path: Path) -> None:
         "static int32_t nvt_ts_probe(struct i2c_client *client, const struct i2c_device_id *id)",
         "static int32_t nvt_ts_probe(struct i2c_client *client)", "NVT I2C probe signature")
     text = patch_remove_signature(text, "static int32_t nvt_ts_remove(struct i2c_client *client)",
-                                  "/* Novatek touchscreen driver suspend function.",
+                                  "static int32_t nvt_ts_suspend(struct device *dev)",
                                   "static void nvt_ts_remove(struct i2c_client *client)",
                                   "NVT I2C remove signature")
     text = once(text, 'class_create(THIS_MODULE, "touch")', 'class_create("touch")', "NVT class_create API")
@@ -92,7 +92,7 @@ def patch_fts(path: Path) -> None:
         "static int fts_ts_probe(struct i2c_client *client, const struct i2c_device_id *id)",
         "static int fts_ts_probe(struct i2c_client *client)", "FTS I2C probe signature")
     text = patch_remove_signature(text, "static int fts_ts_remove(struct i2c_client *client)",
-                                  "/* Name: fts_ts_suspend",
+                                  "static int fts_ts_suspend(struct device *dev)",
                                   "static void fts_ts_remove(struct i2c_client *client)",
                                   "FTS I2C remove signature")
     path.write_text(text)
