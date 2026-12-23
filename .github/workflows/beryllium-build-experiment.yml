@@ -112,6 +112,8 @@ jobs:
           key: ${{ runner.os }}-beryllium-clang18-${{ hashFiles('arch/arm64/configs/synthink_beryllium*.fragment') }}
           restore-keys: |
             ${{ runner.os }}-beryllium-clang18-
+      - name: Guard against wrong Novatek touchscreen driver
+        run: python3 scripts/check-beryllium-touch-config.py --output out/TOUCHSCREEN-PORT-GATE.txt
       - name: Resolve configuration and build
         run: |
           set -euo pipefail
@@ -172,6 +174,7 @@ jobs:
           path: |
             out/.config
             out/BUILD-MANIFEST.txt
+            out/TOUCHSCREEN-PORT-GATE.txt
             out/arch/arm64/boot/Image
             out/arch/arm64/boot/Image.gz
             out/arch/arm64/boot/Image.gz-dtb
