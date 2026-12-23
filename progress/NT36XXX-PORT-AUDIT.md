@@ -38,3 +38,11 @@ The first isolated driver implementation is now in `drivers/input/touchscreen/no
 The implementation intentionally avoids the legacy vendor driver's global singleton, old GPIO integer APIs, old DRM/fb notifier, proc/debug surfaces, firmware update worker and MP/ESD code. The existing NT11205 driver is untouched.
 
 **Important:** this is compile-only at present. SE14/I2C14 remains disabled, so this driver cannot probe on the phone yet. No live pinmux, IRQ trigger, reset polarity, rail contract or exact chip trim-ID has been validated. Do not enable the DT node or claim touch works until these are verified. Firmware flashing, suspend/resume and wake gestures remain pending.
+
+
+
+## 2026-12-23 — I2C address review correction
+
+A source review found and corrected an important addressing error in the initial minimal port. The beryllium touchscreen is the I2C client at address `0x62`; the value `0x78` is the firmware-info register selector. The earlier helper incorrectly passed `0x01` as the I2C slave address. Commit `4a2a9fc26ded416006b068e031040237f813d212` now uses `client->addr` for both messages and keeps the register byte in the transfer buffer.
+
+The correction is not yet covered by CI; a new full build must pass before this code is marked compile-verified. SE14 remains disabled and no touchscreen runtime behavior is claimed. The port still needs exact trim-ID and firmware-variant checks, board-specific power/reset sequencing, suspend/resume, ESD handling and gesture wake before any DT enablement.
