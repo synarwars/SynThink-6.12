@@ -1144,3 +1144,12 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - This was a CI harness dependency issue, not a touchscreen source/API compiler result. No compile pass or compile failure is claimed for either driver from those attempts.
 - Fixed both workflows to checkout submodules (`submodules: true`) before Kconfig preparation. Latest retry runs are NT36xxx [51319159057](https://github.com/synarwars/SynThink-6.12/actions/runs/51319159057) and FocalTech [51319167677](https://github.com/synarwars/SynThink-6.12/actions/runs/51319167677); source fetch, header preparation and compile outcomes are pending.
 - Do not enable either driver based on these CI setup retries. A successful Linux 6.12 compile is the next gate, followed by controlled hardware validation of I2C probe, IRQ, reset, regulators, suspend/resume and touch reporting.
+
+
+## 2026-12-23 — vendor touchscreen source now compiles far enough to expose DRM API gap
+
+- With the `KernelSU` submodule checked out, both pinned Chimera source fetches and Linux 6.12 header preparation succeeded in NT36xxx run [51319159057](https://github.com/synarwars/SynThink-6.12/actions/runs/51319159057) and FT8719 run [51319167677](https://github.com/synarwars/SynThink-6.12/actions/runs/51319167677).
+- Both driver compile attempts then stopped at the same first blocker: `fatal error: drm/drm_notifier.h: file not found` (NT36xxx `nt36xxx.c:34`; FocalTech `focaltech_core.c:39`). This header is a Chimera/vendor-only DRM blank notifier, absent from upstream Linux 6.12. No driver object or module was produced; these are compile failures, not passes.
+- The NVT path also calls the vendor-only `drm_panel_reset_skip_enable()`; merely copying the missing header or stubbing that call would leave display/touch coordination incomplete. Next port task is to replace the legacy notifier dependency with a deliberate Linux 6.12 display blank/unblank integration and preserve touch suspend/resume/gesture ordering, then rerun both compile probes.
+- The failed probe reports are uploaded with runs [51319159057](https://github.com/synarwars/SynThink-6.12/actions/runs/51319159057) and [51319167677](https://github.com/synarwars/SynThink-6.12/actions/runs/51319167677). Both drivers remain disabled and unintegrated.
+- Do not claim touch works or enable either driver until the port compiles cleanly and device-level IRQ/reset/regulator/gesture tests pass.
