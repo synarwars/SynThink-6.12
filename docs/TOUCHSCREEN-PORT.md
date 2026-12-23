@@ -72,3 +72,11 @@ The first probe run [51317844780](https://github.com/synarwars/SynThink-6.12/act
 - Probe run [51317844780](https://github.com/synarwars/SynThink-6.12/actions/runs/51317844780) did not compile the driver: the fetch step attempted an unavailable object SHA and exited `not our ref`. The previous empty error count was a reporting defect and is not a successful compile.
 - GitHub's live branch API confirms the Chimera `main` ref at `ac5535a4959e7dd0047d8e9568e028db0fd3b07b`. The workflow now uses the branch ref, verifies the fetched commit against this exact SHA, and the report fails closed if source fetch, header prep, or compilation does not complete and produce object files.
 - Re-run is triggered by the workflow correction. Driver remains unintegrated and disabled until a real compile and hardware validation pass.
+
+
+## 2026-12-23 — CI compatibility results
+
+- NT36xxx source compatibility probe [51323479853](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479853) passed the full external-module compile: 7 objects, zero compiler errors. This is not a physical I2C/touch test.
+- FocalTech FT8719 probe [51323479782](https://github.com/synarwars/SynThink-6.12/actions/runs/51323479782) compiled its translation units but failed MODPOST because three vendor externals have no provider in the current 6.12 link: `dsi_get_display_name`, `upgrade_func_ft8719`, `upgrade_func_ft5452`. Do not add dummy stubs: trace the actual vendor implementation and display API before deciding whether to port, replace or conditionally omit those paths.
+- Both compatibility workflows now use `prepare modules_prepare` and compile the composite object only, avoiding a second full kernel Image/modules build in each driver-only job. This fast stage validates C compilation and relocatable object linkage; it intentionally does not replace a full MODPOST/export check or device validation.
+- The next CI result must confirm the external-object target works and report any remaining undefined symbols separately.
