@@ -32,3 +32,17 @@ Do not mark bootanimation or homescreen as achieved until these runtime checks p
 ## GPU node cross-check
 - The matching 4.9 FDT exposes `/soc/qcom,kgsl-3d0@5000000`, compatible `qcom,kgsl-3d0` / `qcom,kgsl-3d`, status `ok`, chip ID `0x06030001`, register base `0x05000000`, and an explicit KGSL SMMU node at `0x05040000`. It also has `qcom,kgsl-hyp` with PAS ID 13 and firmware `a630_zap`, plus a reserved GPU region at `0x8c415000`.
 - The 6.12 common DTS currently enables the upstream `gpu@5000000` node (`qcom,adreno-630.2`, `qcom,adreno`) and the GMU/ZAP shader path `qcom/sdm845/beryllium/a630_zap.mbn`, but it has no KGSL node properties or KGSL driver. The DRM/MSM Adreno driver can bind to legacy `qcom,kgsl-3d0` DT compatibles for hardware support, but that does not create the proprietary KGSL character-device UAPI.
+
+## Live KGSL runtime baseline captured from the working ROM (2026-12-23)
+- `/dev/kgsl-3d0` exists as character device major 234, minor 0.
+- `/sys/class/kgsl/kgsl-3d0` is populated; platform driver `kgsl-3d` is bound to `5000000.qcom,kgsl-3d0`.
+- `gpu_model` is `Adreno630v2`; available frequencies are 844, 710, 596, 520, 414, 342, 257 and 144 MHz. Current `gpuclk` at capture was 257 MHz.
+- Devfreq governor is `msm-adreno-tz`; raw `gpubusy` sample is `50020 1000597` (counter units not independently confirmed).
+- This confirms the working 4.9 ROM's KGSL runtime path and expected observables; it does not establish GL/Vulkan correctness or 6.12 behavior.
+
+## Newer Qualcomm KGSL candidate reviewed
+- Reviewed Qualcomm-maintained `qualcomm-linux/kgsl`, branch `gfx-kernel.le.0.0`, pinned at observed branch-head commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`.
+- Its source declares an Adreno A630 target and contains A6xx/GMU plus KGSL core/ioctl/memory/sysfs pieces. It also has a `QCOM_KGSL_UPSTREAM` Kconfig option.
+- This source is not yet integrated or compiled against this Linux 6.12 tree. Its Kbuild expects Qualcomm platform configuration and dependencies; A630 target presence alone does not prove SDM845/Adreno630v2 compatibility.
+- Detailed isolated port order and acceptance checks: `docs/KGSL-6.12-PORT-PLAN.md`.
+- Do not switch the DTS or disable DRM/MSM until a compatibility build and single-driver binding plan are validated.
