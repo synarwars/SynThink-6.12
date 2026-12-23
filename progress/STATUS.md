@@ -676,3 +676,12 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Pinned checker requires `ksu_handle_execveat`, rejects obsolete whole-word `ksu_handle_execve` and `ksu_handle_post_execve`, and does not itself require a post-hook marker. SynThink preflight's extra post_execveat check is a useful additional guard.
 - Build/preflight CI [51281459624](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624) remains successful. BakaSU is compile-integrated; device runtime is still pending.
 - Remaining boot gates unchanged: resolve GPU runtime ownership; port and validate NT36xxx/SE14; match ROM boot chain; physically verify bootanimation and homescreen. No flashable package approved.
+
+## 2026-12-23 — NT36xxx 6.12 port audit added
+
+- Added `progress/NT36XXX-PORT-AUDIT.md` (commit `806d1ef534dbc1bc6454db71a36b91ae09eeeebc`) based on the exact Chimera beryllium downstream source blobs.
+- Confirmed existing 6.12 `novatek-nvt-ts.c` targets NT11205 and is not the NT36672 driver required by beryllium.
+- Identified legacy GPIO/regulator/notifier/input interfaces in downstream NT36xxx. The vendor directory also includes firmware update, proc and MP diagnostic components; first port should be a minimal I2C/power/reset/IRQ/multitouch/PM driver, not a blind copy of the entire directory.
+- No driver or DTS enablement was made; SE14 stays disabled pending live FDT validation of pinmux, rails, IRQ and reset polarity. This is deliberate to avoid a boot-time probe regression.
+- BakaSU source-level post-exec wrapper concern was corrected in commits `575a565`, `6515c2d`, and `8c75e53`: the exact v1.0.0 wrapper `ksu_handle_post_execveat` is valid and calls the internal common helper.
+- Remaining: implement and compile minimal NT36xxx; validate live SE14; resolve GPU owner and boot ABI; physical cold boot through bootanimation and homescreen.
