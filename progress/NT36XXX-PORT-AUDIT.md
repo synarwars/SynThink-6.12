@@ -64,3 +64,7 @@ The existing driver now has per-chip match data:
 The separate NT36XXX Kconfig/Makefile entry and custom source were removed; beryllium config and artifact validation now select/check `CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS=y`. This avoids two independent Novatek I2C drivers and prevents the incorrect standalone packet/firmware-info assumptions from becoming the hardware binding.
 
 **Still deliberately not enabled:** no `novatek,nt36672a-ts` child is added to SE14/I2C14. Live pinmux, IRQ trigger, reset polarity, I2C address and actual rail supply contract are not yet verified. Do not reuse generic `vcc/iovcc` regulator properties from the upstream reference without matching the beryllium board. The new consolidated code needs a fresh CI compile, then device-side parameter-ID, touch, suspend/resume and wake validation.
+
+
+### Consolidated driver CI
+Full build [51295839127](https://github.com/synarwars/SynThink-6.12/actions/runs/51295839127) is the current compile gate. BakaSU preflight passed; kernel build was installing LLVM at last poll. Prior runs were cancelled as later commits arrived; wait for run 60's final result.
