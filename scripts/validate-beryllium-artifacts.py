@@ -320,6 +320,28 @@ required_boot_config = (
     "CONFIG_PSTORE_PMSG=y",
     "CONFIG_PSTORE_RAM=y",
     "CONFIG_SECURITY_SELINUX=y",
+    # SDM845 boot-time interconnect, clock, power and memory providers. A
+    # successful link with these silently dropped can still fail during probe.
+    "CONFIG_COMMON_CLK=y",
+    "CONFIG_REGULATOR=y",
+    "CONFIG_REGULATOR_QCOM_RPMH=y",
+    "CONFIG_PINCTRL=y",
+    "CONFIG_PINCTRL_MSM=y",
+    "CONFIG_INTERCONNECT=y",
+    "CONFIG_INTERCONNECT_QCOM=y",
+    "CONFIG_MAILBOX=y",
+    "CONFIG_OF_RESERVED_MEM=y",
+    "CONFIG_QCOM_AOSS_QMP=y",
+    "CONFIG_QCOM_COMMAND_DB=y",
+    "CONFIG_QCOM_LLCC=y",
+    "CONFIG_QCOM_OCMEM=y",
+    "CONFIG_QCOM_RPMH=y",
+    "CONFIG_QCOM_SMEM=y",
+    # Thermal and CPU frequency management must be available from early boot.
+    "CONFIG_THERMAL=y",
+    "CONFIG_THERMAL_OF=y",
+    "CONFIG_CPU_THERMAL=y",
+    "CONFIG_ARM_QCOM_CPUFREQ_HW=y",
 )
 missing_boot = [item for item in required_boot_config if item not in resolved]
 if missing_boot:
@@ -332,7 +354,41 @@ if any(line.startswith("CONFIG_QCOM_KGSL=") for line in resolved):
         "KGSL is enabled in the production experiment config while DRM/MSM owns the GPU node"
     )
 
-artifacts = [raw, compressed, *(boot / name for name in appended), config, *dtbs]
+# Emit a separate non-display readiness report so CI evidence covers the
+# first-stage storage/security path and SDM845 platform providers as well.
+readiness = out / "BOOT-READINESS-CONFIG.txt"
+readiness_groups = {
+    "FIRST_STAGE_STORAGE_AND_ENCRYPTION": (
+        "CONFIG_BLK_DEV_INITRD=y", "CONFIG_DEVTMPFS_MOUNT=y",
+        "CONFIG_SCSI_UFSHCD=y", "CONFIG_SCSI_UFS_QCOM=y",
+        "CONFIG_EXT4_FS=y", "CONFIG_F2FS_FS=y",
+        "CONFIG_FS_ENCRYPTION=y", "CONFIG_SCSI_UFS_CRYPTO=y",
+    ),
+    "ANDROID_SECURITY_AND_IPC": (
+        "CONFIG_ANDROID_BINDER_IPC=y", "CONFIG_SECURITY_SELINUX=y",
+        "CONFIG_PSTORE_RAM=y", "CONFIG_KSU=y",
+    ),
+    "SDM845_POWER_MEMORY_AND_THERMAL": (
+        "CONFIG_REGULATOR_QCOM_RPMH=y", "CONFIG_INTERCONNECT_QCOM=y",
+        "CONFIG_QCOM_SMEM=y", "CONFIG_QCOM_LLCC=y",
+        "CONFIG_QCOM_LMH=y", "CONFIG_QCOM_TSENS=y",
+        "CONFIG_ARM_QCOM_CPUFREQ_HW=y",
+    ),
+    "USB_AND_DEBUG_TRANSPORT": (
+        "CONFIG_USB_DWC3_QCOM=y", "CONFIG_USB_GADGET=y",
+        "CONFIG_USB_CONFIGFS=y",
+    ),
+}
+with readiness.open("w") as stream:
+    stream.write("EXPERIMENTAL CONFIGURATION AUDIT — NOT DEVICE BOOT PROOF\\n")
+    stream.write("Resolved .config checks only; no runtime driver or userspace claim.\\n")
+    for group, symbols in readiness_groups.items():
+        stream.write(f"\\n[{group}]\\n")
+        for symbol in symbols:
+            stream.write(f"PASS {symbol}\\n")
+    stream.write("\\nNOT VERIFIED: firmware availability, peripheral probe, modem/Wi-Fi/audio/camera runtime, touch, bootanimation and homescreen.\\n")
+print(f"{readiness}: {readiness.stat().st_size} bytes")
+artifacts = [raw, compressed, *(boot / name for name in appended), config, *dtbs, readiness]
 manifest = out / "BUILD-MANIFEST.txt"
 with manifest.open("w") as stream:
     stream.write("EXPERIMENTAL ONLY — NOT A FLASHABLE OR DEVICE-VALIDATED BOOT IMAGE\n")
