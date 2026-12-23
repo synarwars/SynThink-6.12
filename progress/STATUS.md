@@ -1,0 +1,43 @@
+# SynThink-6.12 — working progress
+
+Last checked: 2026-12-23 (UTC)
+Repository: https://github.com/synarwars/SynThink-6.12
+Current branch: main
+Current HEAD at checkpoint: 0387e13700b303096bc376c9fbcc33bd6a947d9f
+Target: POCO F1 (beryllium), Android ROM using the user's known-good Linux 4.9.337-Chimera boot environment.
+
+## Done and verified
+- Linux 6.12.123 source tree is present.
+- Upstream ARM64 LLVM baseline build passed (Actions run 51183580924); not a beryllium boot test.
+- Beryllium experimental Image and both panel DTBs compiled successfully (Actions run 51199723567, source commit 092237dfae8adfa22fb34e57c4410a49072cb1f2).
+- Image SHA-256: c3c07c595c8969168ace73101d586576a67077014619674095beaa296b24e8a1.
+- EBBG DTB SHA-256: cb1d936f525e46e5639a87efe9e0d67885347c1d25918608be1d636e7ccf3588.
+- Tianma DTB SHA-256: 4cb86f2687824529280a98c14cc34fd00c5082fc5c33a99768be5bdcbcc02d7c.
+- Build artifact (Image, .config, manifest, EBBG/Tianma DTBs): https://github.com/synarwars/SynThink-6.12/actions/runs/51199723567/artifacts/17609425859
+- User-supplied 4.9 reference boot image/ramdisk facts and physical system/vendor/cust mount behavior are documented in docs/KNOWN-GOOD-4.9.md. The image itself and private device data are not committed.
+- Both panel DTB variants exist in the upstream tree and were built; actual panel operation remains untested.
+
+## Not done / not verified
+- No valid flashable boot.img or AnyKernel ZIP has been approved.
+- No hardware boot pass: POCO logo -> bootanimation -> interactive homescreen is still untested. Static POCO logo hang is not ruled out.
+- Exact working ROM DTB/DTBO and booted live DT comparison is incomplete, including reserved-memory/ramoops and display handoff.
+- Device config/vendor ABI, first-stage init, storage, display, touch, GPU, audio, camera, Wi-Fi/modem, USB, charging, thermal and suspend require validation.
+- BakaSU is not yet integrated. No CONFIG_KSU build, Manual Hook patch validation, Manager install or root test has been completed.
+- Stutter/smoothness has not been measured on-device.
+
+## BakaSU plan
+- Use official Baka-SU/BakaSU source pinned at inspected commit ed005f8dd0eef218ec2b8b7f06a22004797a9c09 unless a newer tested pin is deliberately selected.
+- For this non-GKI kernel, use Manual Hook; do not enable Tracepoint Syscall Redirect as the default hook mode.
+- Integrate in a separate test build after the baseline device config is stable; verify compile, boot, Manager detection and su on device before declaring support.
+
+## Immediate next steps
+1. Compare known-good boot image header/ramdisk/fstab/cmdline and live DT/DTBO with the EBBG/Tianma 6.12 outputs.
+2. Complete and validate the real beryllium config with required Qualcomm services; diagnostic config is not production.
+3. Build a correctly matched boot image only after boot chain/DTB/DTBO comparison.
+4. Hardware test with serial/pstore/logcat capture; record each gate separately: POCO logo, bootanimation, homescreen, stable operation.
+5. Add BakaSU Manual Hook in an isolated build and verify Manager/root separately.
+
+## Safety / release gate
+Do not flash the current experimental artifact as a finished kernel. Compilation and DTB generation do not prove bootability. A release requires a successful hardware boot to homescreen and recovery/rollback readiness.
+
+Detailed technical record: ../docs/PORT-STATUS.md and ../docs/BOOT-VALIDATION.md.
