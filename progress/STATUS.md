@@ -538,3 +538,9 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - NVT NT36xxx remains audited but not ported/enabled. No touch driver or GPIO/power/pinctrl changes were made in this continuation.
 - Boot acceptance remains unproven: no verified ROM-matched boot image, no safe flash package, and no physical log evidence for POCO logo -> Android bootanimation -> interactive homescreen. Do not flash the current experimental artifacts or state that boot succeeds.
 - Work is confined to `main`; README remains untouched. Continue recording both completed and pending work in this directory.
+
+
+### Follow-up after documentation sync
+- Documentation update commit: `95733d5c700e39d84b1df3bb8fd7c2583fb8f641` (KGSL plan now records the cancellation and retry). This push also triggered a fresh KGSL workflow run [51250191909](https://github.com/synarwars/SynThink-6.12/actions/runs/51250191909).
+- Two validation attempts are currently active: retry of the cancelled earlier run [51240508286](https://github.com/synarwars/SynThink-6.12/actions/runs/51240508286), and the fresh main-commit run [51250191909](https://github.com/synarwars/SynThink-6.12/actions/runs/51250191909). Both have passed job setup; the retry is installing dependencies while the fresh run is checking out. Neither has reached the full kernel build yet. Use whichever run completes first as the strict MODPOST result; do not count duplicate attempts as separate passes.
+- Latest recorded source/doc HEAD at this note: `95733d5c700e39d84b1df3bb8fd7c2583fb8f641`. README untouched.
