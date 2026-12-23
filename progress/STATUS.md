@@ -1068,3 +1068,12 @@ This is a structurally validated boot.img candidate, not a device-validated kern
 - CI run [51318208575](https://github.com/synarwars/SynThink-6.12/actions/runs/51318208575) is queued. This is a compatibility probe only; it does not add or enable FTS in the shipping config or bind it to the device.
 - NT36xxx probe run [51317996500](https://github.com/synarwars/SynThink-6.12/actions/runs/51317996500), KGSL probe run [51318062914](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062914), and main experimental build run [51318062860](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062860) are active after the latest source updates. Their outcomes must be checked before changing driver ownership or declaring a compile pass.
 - README untouched. No hardware boot, bootanimation, homescreen, or runtime touch/GPU success is claimed.
+
+
+## 2026-12-23 — touchscreen source-fetch issue corrected
+
+- The first pinned NT36xxx probe [51317996500](https://github.com/synarwars/SynThink-6.12/actions/runs/51317996500) did not reach compilation: GitHub's upload-pack rejected fetching the commit SHA directly (`not our ref`). This was a source-fetch transport issue, not a Linux 6.12 compiler result.
+- Corrected both NT36xxx and FocalTech probe workflows to fetch the `main` ref and assert its fetched HEAD exactly equals the recorded immutable source SHA before checkout/compile. This preserves pinning while avoiding the unsupported direct-SHA fetch.
+- NT36xxx retry [51318297905](https://github.com/synarwars/SynThink-6.12/actions/runs/51318297905) is running; FocalTech retry [51318307940](https://github.com/synarwars/SynThink-6.12/actions/runs/51318307940) is queued. The earlier FocalTech run [51318208575](https://github.com/synarwars/SynThink-6.12/actions/runs/51318208575) is from the old fetch implementation and must not be treated as authoritative.
+- KGSL probe [51318062914](https://github.com/synarwars/SynThink-6.12/actions/runs/51318062914) has passed the new SCM aperture API/safety source gate and completed kernel header preparation; full kernel build and external KGSL module link are still running.
+- README remains untouched. No touch or GPU driver is promoted into production config based only on these compile probes.
