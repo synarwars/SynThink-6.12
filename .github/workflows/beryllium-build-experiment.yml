@@ -59,7 +59,7 @@ jobs:
             'kernel/reboot.c:ksu_handle_sys_reboot'; do
             file="${spec%%:*}"; symbol="${spec#*:}"
             if grep -q "$symbol" "$file"; then state=PRESENT; else state=MISSING; fi
-            printf '%-46s %s\\n' "$spec" "$state" >> "$report"
+            printf '%-46s %s\n' "$spec" "$state" >> "$report"
           done
           if grep -q 'MISSING' "$report"; then
             echo "Manual hooks are incomplete; BakaSU must remain disabled." >> "$report"
