@@ -644,3 +644,27 @@ Main HEAD immediately before this final progress sync: `4d3705b8fdb50b64ba23e8c4
 - Fixed the validator to invoke the built output-tree dtc and updated the manifest check description. Commit: `cf6c7a80a0a2d9681b241a718dcfc634c2f0e22d`.
 - ccache on the failed run: 4,728 hits / 4,738 cacheable calls (99.79%); 10 misses. This confirms the restored cache is now effective on the same build configuration.
 - CI must rerun against this fix. Do not treat the earlier run as a completed boot-gate pass. The kernel build was successful but artifact validation failed; DTB node checks have not yet passed.
+
+
+## 2026-12-23 — strict artifact validator and BakaSU-enabled CI result
+
+### Completed and verified
+- Main branch CI run [51281459624](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624) completed SUCCESS at source commit `cf6c7a80a0a2d9681b241a718dcfc634c2f0e22d`. Both `build` and `bakasu-source-preflight` jobs passed.
+- The compiled-artifact validator passed after the out-of-tree dtc path correction. It verified resolved config, Image/Image.gz consistency, and both compiled beryllium panel DTBs, including the required boot-critical node and compatible checks.
+- Image SHA-256: `2d7d1f7b63d52f81802deb7886a7649746ae3fb6df2d9bcc49cb5c6102d99434`.
+- Image.gz SHA-256: `c1cb71e6cca5e051cf126a501fd461b0d109f7a0ca8f6ab6b411047012d2a1bb`.
+- Tianma DTB SHA-256: `adbd18ddfa7f9a5258f11899b53c176e85af99c31de15fba6984d98ef888f610`.
+- EBBG DTB SHA-256: `847ee722e5df2d9b77d061cbacb81e7544cc2ec312cb531473f2c2ea24582fcd`.
+- Experimental artifact [17640721743](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459624/artifacts/17640721743) contains Image, Image.gz, resolved .config, manifest and both DTBs. It is explicitly not for flashing.
+- Build log confirms BakaSU/KSU objects were compiled into the kernel, including setuid hook and the KernelSU core. The config fragment enables `CONFIG_KSU=y`, Manual Hook and the input-handler hook. This supersedes earlier statements in this file that BakaSU source was wholly unintegrated.
+- Main build cache reported 4,728 hits / 4,738 cacheable calls (99.79%); the validator-path failure is resolved.
+- KGSL compatibility probe [51281459643](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459643) completed SUCCESS. The full kernel generated Module.symvers and the pinned external KGSL candidate passed MODPOST and .ko linking. Artifact [17641155719](https://github.com/synarwars/SynThink-6.12/actions/runs/51281459643/artifacts/17641155719). This is compile/link compatibility only, not production GPU binding or runtime proof.
+
+### Important remaining checks
+- BakaSU preflight currently checks for the legacy `ksu_handle_post_execveat` marker and reports success, while the pinned v1.0.0 API mapping in `docs/BAKASU-6.12-INTEGRATION.md` names `ksu_handle_post_execve_common`. The preflight is therefore not authoritative. Reconcile the actual call-site signature and post-exec return coverage against the exact pinned v1.0.0 source, then make the checker validate exact API names/signatures. Do not declare BakaSU fully validated from this CI alone.
+- KSU compilation passed, but BakaSU Manager detection, `su`, SELinux-enforcing behavior and runtime hooks remain untested on device.
+- GPU DRM/KGSL single-owner architecture remains unresolved. The external KGSL module link does not authorize enabling KGSL or changing the production GPU DT binding.
+- NT36xxx/NVT port and live SE14 pinmux/rail/IRQ/reset validation remain pending. Keep the I2C14 touch node disabled.
+- ROM-matched boot.img/ramdisk/header/cmdline/DTB arrangement and recovery route remain pending. No boot image or AnyKernel ZIP is approved.
+- No physical boot evidence exists for POCO logo -> Android bootanimation -> interactive homescreen. CI cannot prove this. Hardware test and pstore/serial/logcat evidence are mandatory before claiming boot success.
+- README untouched; all tracking remains in progress/docs.
