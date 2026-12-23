@@ -164,7 +164,7 @@ def patch_fts(path: Path) -> None:
     (path.parent / "Makefile").write_text(
         "obj-m += focaltech_ts.o\n"
         "focaltech_ts-y := focaltech_core_main.o focaltech_ex_fun.o focaltech_ex_mode.o focaltech_flash.o focaltech_gesture.o focaltech_esdcheck.o focaltech_i2c.o focaltech_point_report_check.o\n"
-        "obj-m += focaltech_flash/\n"
+        "focaltech_ts-y += focaltech_flash/focaltech_upgrade_ft8719.o focaltech_flash/focaltech_upgrade_ft5452.o\n"
     )
 def main() -> None:
     parser = argparse.ArgumentParser()
