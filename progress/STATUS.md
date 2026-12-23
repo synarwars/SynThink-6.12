@@ -1272,3 +1272,8 @@ README remains untouched.
 - Last full kernel build [51321405777](https://github.com/synarwars/SynThink-6.12/actions/runs/51321405777) passed Image/Image.gz, Tianma and EBBG DTB compilation, appended-DTB generation and artifact validation.
 - The current build config still has no integrated beryllium NT36xxx/FT8719 driver and the current DTS has no active SE14 touchscreen node. The successful external touch probes do not close this integration gap.
 - No physical 6.12 boot evidence exists. POCO logo, Android bootanimation and interactive homescreen are three separate acceptance stages; none may be marked passed from CI alone.
+
+
+### Latest rerun correction (same source pin, final probe script revision)
+- Novatek NT36xxx was rerun on final compatibility-script commit [6b070bf4](https://github.com/synarwars/SynThink-6.12/commit/6b070bf4bf6cfb753f7f82cc4df1f0bd4eb230c0): [CI 51340770395](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770395) SUCCESS; artifact [17665762271](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770395/artifacts/17665762271).
+- FocalTech on the same commit: [CI 51340770175](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770175) SUCCESS; artifact [17666322264](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770175/artifacts/17666322264).
