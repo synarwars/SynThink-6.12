@@ -97,6 +97,8 @@ EOF
   unzip -t "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" >/dev/null
   unzip -l "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'Image.gz-dtb'
   unzip -p "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" anykernel.sh | grep -q '^PATCH_VBMETA_FLAG=0;'
+  unzip -l "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'modules/msm_kgsl.ko'
+  unzip -p "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" anykernel.sh | grep -q 'insmod /vendor/lib/modules/msm_kgsl.ko'
   sha256sum "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" >> "${OUT_DIR}/SHA256SUMS"
   rm -rf "$stage"
 done
