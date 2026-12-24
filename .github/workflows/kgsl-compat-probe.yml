@@ -158,15 +158,15 @@ jobs:
           file "$RUNNER_TEMP/kgsl/msm_kgsl.o" "$RUNNER_TEMP/kgsl/msm_kgsl.ko" | tee -a kgsl-compat-probe.log
           echo "Full external-module MODPOST and .ko link passed against the generated kernel Module.symvers." | tee -a kgsl-compat-probe.log
           cat > kgsl-candidate-status.txt <<'EOF'
-KGSL candidate module compile/link: PASS
-Source: qualcomm-linux/kgsl @ 9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473
-Target: Linux 6.12 / ARM64 / SDM845
-This is an isolated external-module compatibility artifact only.
-It is NOT integrated into the boot kernel configuration or device tree.
-Do not flash or load until the KGSL/DRM GPU ownership, DT resources,
-SCM/SMMU, firmware, devfreq and Android KGSL UAPI paths are integrated
-and validated on the POCO F1.
-EOF
+          KGSL candidate module compile/link: PASS
+          Source: qualcomm-linux/kgsl @ 9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473
+          Target: Linux 6.12 / ARM64 / SDM845
+          This is an isolated external-module compatibility artifact only.
+          It is NOT integrated into the boot kernel configuration or device tree.
+          Do not flash or load until the KGSL/DRM GPU ownership, DT resources,
+          SCM/SMMU, firmware, devfreq and Android KGSL UAPI paths are integrated
+          and validated on the POCO F1.
+          EOF
 
       - name: Compiler cache statistics
         if: always()
