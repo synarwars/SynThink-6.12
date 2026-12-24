@@ -1,20 +1,9 @@
 name: KGSL Linux 6.12 compatibility probe
 
+# Legacy external-module probe is manual-only now that the production
+# beryllium workflow builds and validates the pinned KGSL module in-tree.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/KGSL-6.12-PORT-PLAN.md'
-      - '.github/workflows/kgsl-compat-probe.yml'
-      - 'arch/arm64/configs/synthink_beryllium*.fragment'
-      - 'drivers/gpu/**'
-      - 'drivers/firmware/qcom/qcom_scm.c'
-      - 'include/linux/firmware/qcom/qcom_scm.h'
-      - 'include/**'
-      - 'scripts/**'
-      - 'tools/compat/**'
-      - 'firmware/**'
 
 permissions:
   contents: read
