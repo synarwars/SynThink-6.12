@@ -186,6 +186,18 @@ for dtb in dtbs:
         "dsi@ae94000",
         "gpu@5000000",
         "gmu@506a000",
+        # Expand the DTB gate beyond display/GPU: first-stage USB, WLAN/IPA,
+        # modem/remote processors, and video codec must not silently inherit
+        # their upstream disabled state in any board/panel variant.
+        "usb@a6f8800",
+        "phy@88e2000",
+        "phy@88e8000",
+        "wifi@18800000",
+        "ipa@1e40000",
+        "remoteproc@4080000",
+        "remoteproc-adsp",
+        "remoteproc-cdsp",
+        "video-codec@aa00000",
     ):
         require_status(source, node, "okay")
 
