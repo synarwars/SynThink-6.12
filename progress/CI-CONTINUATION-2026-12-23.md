@@ -181,3 +181,14 @@ README was not modified.
 ### Release decision
 
 - Do not publish or flash a ZIP until the stricter boot-base audit identifies a matching base and the required vbmeta verification data is available, the boot image is repacked and verified, module/firmware dependencies are mapped to the target ROM, and device testing proves bootanimation and homescreen. A ZIP that merely writes an unvalidated kernel could hard-brick or strand the phone at the POCO logo.
+
+
+## Whole-system continuation — run #96 and Android Device Mapper follow-up (2026-12-24)
+
+- Full build run #96 (Actions ID 51526422945) completed SUCCESS on main at `08c8c14a17f8102398bcbf635847efef1bc5cd2e`; build and BakaSU preflight both passed. Elapsed workflow time: 30m 55s (06:25:34–06:56:29 UTC).
+- Artifact 17744913237 (95,925,376 bytes) was inspected directly. It contains Image/Image.gz, both Tianma/EBBG appended kernel+DTB payloads, both DTBs, audit reports and a compressed module bundle. The module inventory reports 1,269 staged modules. The resolved config confirms built-in DM core/crypt/verity/FEC/snapshot, USB DWC3 gadget and both USB PHYs, PMI8998 SMB2 charger, SELinux and BakaSU Manual Hook.
+- KGSL compatibility probe #62 (Actions ID 51526422762) completed SUCCESS. It verifies that the external KGSL candidate compiles/links against the generated kernel symbols; it is not yet integrated as the device's production GPU owner and does not validate Android userspace UAPI or runtime GPU startup.
+- Added Android Common 6.12 Device Mapper targets `dm-default-key` and `dm-bow` from AOSP kernel_common commit `105b5745f1d771060aa9fb7f75821f69bb2298fd`. Added their Kconfig/Makefile entries, enabled them built-in in the beryllium fragment, extended the boot-config and artifact gates, and added `drivers/md/**` to the Actions path filter so these source changes cannot bypass CI. These are compatibility candidates; the exact target ROM fstab/dm table still must confirm whether either target is actually requested.
+- Current hardware-critical blockers remain: production FTS FT8719 and Novatek NT36xxx are not integrated; GPU DRM/KGSL ownership and UAPI are unresolved; target ROM boot image/VBMeta pair is not verified; firmware and module ABI inventory is not matched to the ROM; runtime charger, USB, Wi-Fi, Bluetooth, audio, camera, modem, suspend/resume and thermal behavior are untested.
+- No physical device evidence proves POCO logo -> Android bootanimation -> interactive homescreen. The build artifact remains experimental/not-for-flashing. Do not create a ZIP that writes an unverified kernel into a guessed boot image; the boot-base audit found no exact matching boot image/VBMeta pair.
+- README was not modified.

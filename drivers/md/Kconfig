@@ -290,6 +290,25 @@ config DM_SNAPSHOT
 	help
 	 Allow volume managers to take writable snapshots of a device.
 
+config DM_BOW
+	tristate "Backup block device"
+	depends on BLK_DEV_DM
+	select DM_BUFIO
+	help
+	  This device-mapper target provides a backup-on-write log using
+	  free blocks identified by discard/trim operations.
+
+config DM_DEFAULT_KEY
+	tristate "Default-key target support"
+	depends on BLK_DEV_DM
+	depends on BLK_INLINE_ENCRYPTION
+	depends on FS_ENCRYPTION_INLINE_CRYPT
+	help
+	  Assigns a default inline encryption key to bios that are not
+	  already protected by fscrypt. Android may use this target when
+	  metadata encryption is configured through the device mapper.
+
+
 config DM_THIN_PROVISIONING
        tristate "Thin provisioning target"
        depends on BLK_DEV_DM

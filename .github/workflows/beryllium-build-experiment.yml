@@ -12,6 +12,7 @@ on:
       - 'fs/**'
       - 'drivers/Kconfig'
       - 'drivers/Makefile'
+      - 'drivers/md/**'
       - 'drivers/input/input.c'
       - 'drivers/input/touchscreen/**'
       - '.gitmodules'
