@@ -99,7 +99,7 @@ jobs:
           submodules: true
       - name: Import and port beryllium vendor touchscreen drivers
         env:
-          CHIMERA_TOUCH_SHA: ac5535a4959e7dd0047d8e9568e028db0fd3b07
+          CHIMERA_TOUCH_SHA: ac5535a4959e7dd0047d8e9568e028db0fd3b07b
         run: |
           set -euo pipefail
           src="$RUNNER_TEMP/chimera-touch"
