@@ -385,3 +385,16 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Patch commit: `8ab1f703ad6ee30c36710332f6135f1ba583b0ce`. This change is on `main`; it triggers a fresh full CI build. It is a source compatibility fix, not yet a passing build.
 - Next gates: verify the preparation script runs; compile and link built-in KGSL into vmlinux; pass independent KGSL MODPOST/link probe; produce and inspect panel-specific AnyKernel3 ZIPs; then device-test boot and all hardware paths. No new ZIP should be flashed until these gates pass.
 - README unchanged.
+
+
+## GPU link failure found and corrected — 2026-12-25
+
+- Rechecked full build run #120 (Actions ID `51656287715`, commit `db42fcfc`). The CoreSight API compatibility adapter passed its preparation step, but the full link failed at `vmlinux.o` with duplicate symbols between `drivers/gpu/msm/` KGSL and `drivers/gpu/drm/msm/adreno/` (`a6xx_gmu_*`, `a6xx_hfi_*`, `adreno_zap_shader_load`).
+- Root cause: removing `qcom,adreno` from DRM OF match tables did not remove the DRM Adreno object files from the `msm.o` composite. The earlier 'exclusive owner' statement was therefore premature.
+- Corrected `drivers/gpu/drm/msm/Makefile` to link only `$(msm-display-y)` into the MSM DRM composite. This keeps DPU/DSI display support but excludes the duplicate DRM Adreno GPU backend. KGSL remains the sole Adreno 630 implementation.
+- Hardened `tools/compat/prepare-kgsl-upstream.py` so CI enforces this object-level exclusion and fails if the old `$(adreno-y)` composite link returns. Existing OF-match checks remain.
+- Corrected the stale touchscreen fragment comment: the vendor NT36xxx and FT8719 sources are staged/compiled in CI, while device-specific runtime binding and panel behavior remain unverified.
+- Commits on `main`: `20d725dc` (DRM object link), `88d6ceb4` (fail-closed KGSL preparation guard), `89e40473` (touch status comment). README untouched.
+- The separate KGSL external-module probe #80 also failed before MODPOST because it builds the same kernel tree and hit the duplicate-symbol link. It is not evidence of a successful KGSL module.
+- Required next gate: rerun full build and probe on current main; verify `vmlinux` links, KGSL is built-in, DPU/DSI objects remain present, and no DRM Adreno A6xx objects enter the final composite. Even after CI passes, GPU firmware/GMU/SMMU, Android KGSL userspace ABI and actual device operation remain unverified.
+- No claim of bootanimation or homescreen success. No experimental image is approved for flashing.
