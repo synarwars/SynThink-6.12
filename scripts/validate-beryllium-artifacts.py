@@ -327,6 +327,30 @@ for panel_variant, seen in seen_matrix.items():
     if seen != BOARD_MATRIX:
         raise SystemExit(f"{panel_variant} board/MSM matrix incomplete: {sorted(seen)}")
 
+# Verify that both panel-specific display drivers retain their vendor command sequences.
+ebbg_driver = (root / "drivers/gpu/drm/panel/panel-ebbg-ft8719.c").read_text().lower()
+for marker in (
+    "ebbg_ft8719_on_cmds",
+    "ebbg_ft8719_off_cmds",
+    "mipi_dsi_generic_write",
+    "mipi_dsi_dcs_write_buffer",
+    "mipi_dsi_mode_video_hse",
+    "0xff, 0x87, 0x19, 0x01",
+    "0xca, 0x0f, 0x0f, 0x0f",
+    "0xd6, 0x7a, 0x79, 0x74",
+):
+    if marker not in ebbg_driver:
+        raise SystemExit(f"EBBG FT8719 vendor initialization sequence missing: {marker}")
+
+tianma_driver = (root / "drivers/gpu/drm/panel/panel-novatek-nt36672a.c").read_text()
+for marker in (
+    "tianma_fhd_video_on_cmds_1",
+    "tianma_fhd_video_on_cmds_2",
+    "tianma_fhd_video_off_cmds",
+):
+    if marker not in tianma_driver:
+        raise SystemExit(f"Tianma NT36672A panel command sequence missing: {marker}")
+
 # Boot-critical built-ins must survive Kconfig resolution, not merely appear
 # in the requested fragments.
 required_boot_config = (
