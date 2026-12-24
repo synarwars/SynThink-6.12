@@ -309,6 +309,10 @@
 	status = "okay";
 };
 
+&mdss_mdp {
+	status = "okay";
+};
+
 &mdss_dsi0 {
 	status = "okay";
 	vdda-supply = <&vreg_l26a_1p2>;
