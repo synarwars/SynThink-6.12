@@ -231,7 +231,14 @@ jobs:
               raise SystemExit(1)
           PY
           export KCFLAGS="-I$GITHUB_WORKSPACE/out/security/selinux"
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image Image.gz dtbs modules
+          set -o pipefail
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image Image.gz dtbs modules 2>&1 | tee out/build.log
+          # Keep the beryllium GPU/touch/storage code warning-clean. Do not
+          # suppress diagnostics globally: fail if these touched paths regress.
+          if grep -E 'drivers/gpu/msm.*warning:|drivers/input/touchscreen/(nt36xxx|focaltech_touch).*warning:|drivers/md/dm-bow\\.c.*warning:|include/generated/autoconf\\.h.*CONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR.*warning:' out/build.log; then
+            echo "ERROR: targeted KGSL, touchscreen, DM-BOW or generated-config compiler warning detected."
+            exit 1
+          fi
           test -s out/arch/arm64/boot/Image
           # KGSL must be emitted as a loadable module; DRM Adreno remains linked for its
           # own non-beryllium devices and registration code.
