@@ -289,6 +289,7 @@ for dtb in dtbs:
         require_text(panel, "panel@0", panel_property)
     require_u32_cells(source, "data-lanes", (0x0, 0x1, 0x2, 0x3))
     require_status(source, "dsi@ae94000", "okay")
+    require_status(source, "display-controller@ae01000", "okay")
     require_status(source, "display-subsystem@ae00000", "okay")
     # These fixed carveouts are boot/display/firmware handoff-critical.
     # Validate the compiled DTB because a syntactically valid DTS can still
@@ -337,6 +338,10 @@ required_boot_config = (
     "CONFIG_DRM_MSM=y",
     "CONFIG_DRM_MSM_DPU=y",
     "CONFIG_DRM_MSM_DSI=y",
+    "CONFIG_DRM_MSM_DSI_10NM_PHY=y",
+    "CONFIG_DRM_FBDEV_EMULATION=y",
+    "CONFIG_BACKLIGHT_CLASS_DEVICE=y",
+    "CONFIG_BACKLIGHT_QCOM_WLED=y",
     "CONFIG_DRM_PANEL_NOVATEK_NT36672A=y",
     "CONFIG_DRM_PANEL_EBBG_FT8719=y",
     "CONFIG_TOUCHSCREEN_NT36XXX=y",
