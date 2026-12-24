@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic regression test for the Android boot-header-v1 repacker.
 
-This test deliberately mocks vbmeta signature verification: it validates the
+This test mocks vbmeta cryptographic and descriptor verification; it validates
 container/repack invariants, not AVB cryptography or a real ROM image.
 """
 import gzip
@@ -43,8 +43,8 @@ class BootV1RepackTest(unittest.TestCase):
             0, 0, 0, REPACK.PAGE, 1
         )
         base[64:64 + len(cmdline)] = cmdline
-        struct.pack_into("<I", base, 1632, 0)  # recovery_dtbo_size
-        struct.pack_into("<I", base, 1644, 1648)  # v1 header_size
+        struct.pack_into("<I", base, 1632, 0)
+        struct.pack_into("<I", base, 1644, 1648)
         base[4096:4097] = b"K"
         ramdisk_off = 8192
         base[ramdisk_off:ramdisk_off + len(ramdisk)] = ramdisk
@@ -63,8 +63,8 @@ class BootV1RepackTest(unittest.TestCase):
                 "--kernel-payload", str(root / "payload"),
                 "--vbmeta", str(root / "vbmeta.img"), "--output", str(output)
             ]
-            with patch.object(REPACK, "verify_vbmeta", return_value=2), \
-                 patch.object(REPACK, "EXPECTED_RAMDISK_SHA256", hashlib.sha256(ramdisk).hexdigest()), \
+            with patch.object(REPACK, "verify_vbmeta", return_value=2), \\
+                 patch.object(REPACK, "verify_boot_hash_descriptor", return_value={"hash_algorithm":"sha256","image_size":1234,"digest":"00"}), \\
                  patch("sys.argv", argv), contextlib.redirect_stdout(io.StringIO()):
                 REPACK.main()
 
@@ -79,7 +79,7 @@ class BootV1RepackTest(unittest.TestCase):
             self.assertEqual(candidate[12:576], base[12:576])
             self.assertEqual(candidate[608:4096], base[608:4096])
             self.assertEqual(candidate[4096:4096 + len(payload)], payload)
-        print("PASS: synthetic header-v1 repack invariants; vbmeta verification was mocked")
+        print("PASS: synthetic header-v1 repack invariants; AVB verification was mocked")
 
 if __name__ == "__main__":
     unittest.main()
