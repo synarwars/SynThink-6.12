@@ -364,3 +364,14 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - README unchanged; work is on `main` and tracked in this progress directory.
 
 - Follow-up ownership audit before the new build: DRM has a second, independent Adreno platform-driver OF match table in `adreno_device.c`, in addition to the component matcher in `msm_drv.c`. Both would otherwise match the same `qcom,adreno` node. Removed that second match as well and extended the KGSL preparation gate to fail if either DRM match table claims the KGSL-owned node. This prevents a dual-probe race while retaining DRM DPU/DSI.
+
+
+## CI failure analysis — KGSL in-tree integration — 2026-12-25
+
+- Main build run 51650117589 failed in the `Resolve configuration and build` step. Its source preparation, pinned KGSL checkout, BakaSU source verification and touchscreen preparation steps passed, but the kernel compilation did not.
+- Exact compiler blocker in the pinned KGSL submodule: `drivers/gpu/msm/adreno_coresight.c:257` initializes a Linux 6.12 CoreSight callback with the old three-argument signature. The kernel's `enable` callback now expects four arguments, including `struct coresight_trace_id_map *`. Clang reports `-Wincompatible-function-pointer-types`; compilation stops at `adreno_coresight.o`.
+- Independent KGSL compatibility probe run 51650117533 failed at the same full-kernel compilation stage, before MODPOST and before the external KGSL module build. Its artifact upload found no module/log output. This is not a passing KGSL probe.
+- The latest main CI artifact 17794262167 is only a small failure-diagnostic artifact; it is not a kernel image or recovery ZIP. No new flashable package was produced by this failed run.
+- Current action: keep KGSL enabled only as an experimental integration under CI; fix the CoreSight API compatibility in the pinned-source preparation patch, rebuild the full kernel, and require both built-in object/link gates and the independent MODPOST probe to pass. Do not suppress the compiler diagnostic or remove CoreSight functionality blindly.
+- Remaining release blockers are unchanged: verified Beryllium ROM baseline, complete validated module/firmware matching, BakaSU runtime/manual-hook acceptance, panel-specific physical touch/panel validation, GPU firmware/GMU/SMMU/UAPI runtime, peripheral validation, and actual POCO logo -> bootanimation -> interactive homescreen evidence.
+- README unchanged; main branch only.
