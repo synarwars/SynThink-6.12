@@ -6,7 +6,6 @@ on:
     paths:
       - 'arch/arm64/configs/synthink_beryllium*.fragment'
       - '.github/workflows/beryllium-build-experiment.yml'
-      - 'progress/CI-CONTINUATION-2026-12-23.md'
       - 'scripts/**'
       - 'kernel/**'
       - 'fs/**'
