@@ -225,6 +225,34 @@ for dtb in dtbs:
             raise SystemExit(
                 f"{dtb.name}: root node does not declare expected board compatible {root_compatible}"
             )
+    if "tianma" in dtb.name.lower():
+        touch = require_status(source, "novatek@62", "okay")
+        require_text(touch, "novatek@62", 'compatible = "novatek,NVT-ts"')
+        require_u32_cells(touch, "reg", (0x62,))
+        for marker in (
+            "vddio-supply", "lab-supply", "ibb-supply",
+            "novatek,reset-tddi", "novatek,reset-gpio", "novatek,irq-gpio",
+            'novatek,fw-name = "novatek_nt36672_e10_hw01.fw"',
+            'novatek,fw-name = "novatek_nt36672_e10_hw02.fw"',
+            "pinctrl-0", "pinctrl-1",
+        ):
+            require_text(touch, "novatek@62", marker)
+        if re.search(r"(?m)^\s*focaltech@38\s*\{", source):
+            raise SystemExit("Tianma DTB must not contain the EBBG FocalTech touch node")
+    elif "ebbg" in dtb.name.lower():
+        touch = require_status(source, "focaltech@38", "okay")
+        require_text(touch, "focaltech@38", 'compatible = "focaltech,focal"')
+        require_u32_cells(touch, "reg", (0x38,))
+        for marker in (
+            "vddio-supply", "lab-supply", "ibb-supply",
+            "focaltech,reset-gpio", "focaltech,irq-gpio",
+            "focaltech,max-touch-number", "focaltech,display-coords",
+            "pinctrl-0", "pinctrl-1",
+        ):
+            require_text(touch, "focaltech@38", marker)
+        if re.search(r"(?m)^\s*novatek@62\s*\{", source):
+            raise SystemExit("EBBG DTB must not contain the Tianma Novatek touch node")
+
     for panel_property in (
         "vddio-supply",
         "vddpos-supply",
@@ -265,9 +293,9 @@ for dtb in dtbs:
     for node in ("lmh@17d70800", "lmh@17d78800"):
         node_block(source, node)
 
-    # SE14 is shared with SPI/UART; keep it disabled until the live pinmux,
-    # controller rails, IRQ and reset polarity are verified on the phone.
-    require_status(source, "i2c@a98000", "disabled")
+    # SE14 is enabled for the panel-specific touchscreen controller. Runtime
+    # bus ownership, GPIO polarity and rail sequencing still require phone tests.
+    require_status(source, "i2c@a98000", "okay")
 
 # Boot-critical built-ins must survive Kconfig resolution, not merely appear
 # in the requested fragments.
@@ -282,6 +310,10 @@ required_boot_config = (
     "CONFIG_DRM_MSM_DSI=y",
     "CONFIG_DRM_PANEL_NOVATEK_NT36672A=y",
     "CONFIG_DRM_PANEL_EBBG_FT8719=y",
+    "CONFIG_TOUCHSCREEN_NT36XXX=y",
+    "CONFIG_TOUCHSCREEN_FTS=y",
+    "CONFIG_TOUCHSCREEN_FTS_FT8719=y",
+    "CONFIG_FW_LOADER=y",
     "CONFIG_THERMAL=y",
     "CONFIG_THERMAL_OF=y",
     "CONFIG_CPU_THERMAL=y",
@@ -355,6 +387,17 @@ if missing_boot:
         "Boot-critical built-in config missing after Kconfig resolution:\n"
         + "\n".join(missing_boot)
     )
+
+touch_firmware = sorted((out / "touch-fw").glob("*.fw"))
+expected_touch_firmware = {
+    "novatek_nt36672_e10_hw01.fw",
+    "novatek_nt36672_e10_hw02.fw",
+}
+if {path.name for path in touch_firmware} != expected_touch_firmware:
+    raise SystemExit("Missing or unexpected embedded Novatek firmware outputs")
+for path in touch_firmware:
+    if path.stat().st_size == 0:
+        raise SystemExit(f"Empty touchscreen firmware: {path}")
 if any(line.startswith("CONFIG_QCOM_KGSL=") for line in resolved):
     raise SystemExit(
         "KGSL is enabled in the production experiment config while DRM/MSM owns the GPU node"
@@ -385,6 +428,10 @@ readiness_groups = {
         "CONFIG_QCOM_LMH=y", "CONFIG_QCOM_TSENS=y",
         "CONFIG_ARM_QCOM_CPUFREQ_HW=y",
     ),
+    "BERYLLIUM_TOUCHSCREEN": (
+        "CONFIG_TOUCHSCREEN_NT36XXX=y", "CONFIG_TOUCHSCREEN_FTS=y",
+        "CONFIG_TOUCHSCREEN_FTS_FT8719=y", "CONFIG_FW_LOADER=y",
+    ),
     "USB_AND_DEBUG_TRANSPORT": (
         "CONFIG_USB_DWC3_QCOM=y", "CONFIG_USB_GADGET=y",
         "CONFIG_USB_CONFIGFS=y",
@@ -399,12 +446,12 @@ with readiness.open("w") as stream:
             stream.write(f"PASS {symbol}\n")
     stream.write("\nNOT VERIFIED: firmware availability, peripheral probe, modem/Wi-Fi/audio/camera runtime, touch, bootanimation and homescreen.\n")
 print(f"{readiness}: {readiness.stat().st_size} bytes")
-artifacts = [raw, compressed, *(boot / name for name in appended), config, *dtbs, readiness]
+artifacts = [raw, compressed, *(boot / name for name in appended), config, *dtbs, *touch_firmware, readiness]
 manifest = out / "BUILD-MANIFEST.txt"
 with manifest.open("w") as stream:
     stream.write("EXPERIMENTAL ONLY — NOT A FLASHABLE OR DEVICE-VALIDATED BOOT IMAGE\n")
     stream.write("Target: Xiaomi POCO F1 (beryllium)\n")
-    stream.write("Checks: resolved config, Image.gz integrity, boot-critical DTB nodes, panel compatibles\n")
+    stream.write("Checks: resolved config, Image.gz integrity, boot-critical DTB nodes, panel compatibles, panel-specific touch nodes and embedded firmware\n")
     for path in artifacts:
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         stream.write(f"{digest}  {path}\n")

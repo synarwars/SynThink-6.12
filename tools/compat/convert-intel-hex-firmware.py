@@ -35,7 +35,10 @@ def convert(src: Path, dst: Path) -> None:
             if count != 2:
                 raise SystemExit(f"{src}:{line_no}: malformed extended linear address")
             upper = int.from_bytes(data, "big") << 16
-        elif kind not in (3, 5):
+        elif kind in (3, 5):
+            if count != 4:
+                raise SystemExit(f"{src}:{line_no}: malformed start-address record")
+        else:
             raise SystemExit(f"{src}:{line_no}: unsupported record type {kind}")
     if not eof or not memory:
         raise SystemExit(f"{src}: missing EOF or data")

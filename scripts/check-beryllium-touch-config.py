@@ -22,6 +22,15 @@ nvt = ROOT / "drivers/input/touchscreen/nt36xxx/nt36xxx_main.c"
 fts = ROOT / "drivers/input/touchscreen/focaltech_touch/focaltech_core_main.c"
 if not nvt.is_file() or not fts.is_file():
     raise SystemExit("Vendor source staging/6.12 port failed: NT36xxx or FT8719 source missing")
+
+fts_dir = ROOT / "drivers/input/touchscreen/focaltech_touch"
+for relative in (
+    "include/firmware/fw_ft8719_e10.i",
+    "include/firmware/fw_ft3518_e5.i",
+    "include/pramboot/FT8719_Pramboot_V0.5_20171221.i",
+):
+    if not (fts_dir / relative).is_file():
+        raise SystemExit("FocalTech embedded firmware/pramboot missing: " + relative)
 parent_k = (ROOT / "drivers/input/touchscreen/Kconfig").read_text()
 parent_m = (ROOT / "drivers/input/touchscreen/Makefile").read_text()
 for entry in (

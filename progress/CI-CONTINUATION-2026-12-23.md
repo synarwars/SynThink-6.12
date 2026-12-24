@@ -214,3 +214,17 @@ README was not modified.
 - Split controller nodes by panel variant: common DTSI now contains only shared I2C14 and GPIO31/32 pinctrl wiring; Tianma DTB contains only Novatek NT36xxx at 0x62; EBBG DTB contains only FocalTech FT8719 at 0x38. This prevents both drivers from competing for the same IRQ/reset GPIOs on one panel.
 - The next main-branch CI run must prove firmware conversion, touch gate, DTB compilation and both built-in driver object links before the integration is marked build-verified. Hardware probe/IRQ/firmware/touch/suspend-resume are still unverified.
 - No flashable ZIP has been created. The known locked/green AVB state and mismatched boot hash descriptor still prevent a safe boot-partition installer. README unchanged.
+
+
+## In-tree vendor touchscreen integration — 2026-12-24
+
+- Pinned vendor source: `xMikkkaa/chimera_kernel_beryllium` commit `ac5535a4959e7dd0047d8e9568e028db0fd3b07`.
+- Added the FocalTech FT8719 driver source, FT8719/FT5452 upgrade helpers and embedded firmware/pramboot files to `drivers/input/touchscreen/focaltech_touch/`.
+- Added the Novatek NT36xxx driver source and the NT36672 E10 hardware-revision Intel HEX firmware files to `drivers/input/touchscreen/nt36xxx/` and `firmware/`.
+- The Intel HEX converter now handles both type-02 Extended Segment Address and type-04 Extended Linear Address records, validates record checksums, and rejects conflicting overlaps. CI converts the two selected Novatek hardware revisions into binary firmware for `CONFIG_EXTRA_FIRMWARE`.
+- The main build workflow is being changed to port the committed in-tree sources directly instead of cloning the Chimera source during CI. This also makes the Kconfig source directories available to independent DTB, FTS, NVT and KGSL workflows.
+- Main build run #101 (`51544670162`, commit `9337e183`) passed vendor source import/port, firmware conversion and the touchscreen integration gate. The kernel compile step was still running when the build pipeline was moved to permanent in-tree sources; no compile conclusion is recorded from that run.
+- Current DTB coverage is still limited to the two panel variants and board ID `0x45`. The supplied known-good boot image contains five board-ID DTBs (`0x3c` with MSM IDs `0x20000` and `0x20001`, `0x3d`, `0x3e`, and `0x45`). The actual board ID selected on the user's device is not established by the evidence archive.
+- Hardware validation remains pending: controller I2C probe, power rails, GPIO/IRQ, firmware loading, touch reporting, gestures, and suspend/resume.
+- Flashable ZIP remains blocked: device evidence still reports a locked bootloader and green verified boot. Do not modify vbmeta or flash a boot image until AVB and board/panel DTB compatibility are resolved.
+- README unchanged.
