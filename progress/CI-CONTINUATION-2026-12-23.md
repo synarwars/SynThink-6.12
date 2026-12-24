@@ -375,3 +375,13 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Current action: keep KGSL enabled only as an experimental integration under CI; fix the CoreSight API compatibility in the pinned-source preparation patch, rebuild the full kernel, and require both built-in object/link gates and the independent MODPOST probe to pass. Do not suppress the compiler diagnostic or remove CoreSight functionality blindly.
 - Remaining release blockers are unchanged: verified Beryllium ROM baseline, complete validated module/firmware matching, BakaSU runtime/manual-hook acceptance, panel-specific physical touch/panel validation, GPU firmware/GMU/SMMU/UAPI runtime, peripheral validation, and actual POCO logo -> bootanimation -> interactive homescreen evidence.
 - README unchanged; main branch only.
+
+
+## KGSL CoreSight Linux 6.12 API compatibility patch — 2026-12-25
+
+- Rechecked latest main CI run 51653932760 (run 118): failed; the progress-only push retriggered the same kernel workflow and reproduced the KGSL CoreSight callback API incompatibility. No successful build/package exists from this run.
+- Inspected the pinned KGSL implementation and this tree's actual `include/linux/coresight.h`: Linux 6.12 `coresight_ops_source.enable` requires four parameters (`csdev`, `event`, `enum cs_mode`, `struct coresight_trace_id_map *`). The KGSL wrapper only provided the older three-parameter callback.
+- Updated `tools/compat/prepare-kgsl-upstream.py` to apply a guarded Linux 6.12 adapter that accepts the trace-ID map and passes the existing mode to the unchanged KGSL implementation. Existing 6.4-and-earlier and intermediate API branches are retained. The script fails closed if the expected wrapper changes or the adapter is absent/duplicated.
+- Patch commit: `8ab1f703ad6ee30c36710332f6135f1ba583b0ce`. This change is on `main`; it triggers a fresh full CI build. It is a source compatibility fix, not yet a passing build.
+- Next gates: verify the preparation script runs; compile and link built-in KGSL into vmlinux; pass independent KGSL MODPOST/link probe; produce and inspect panel-specific AnyKernel3 ZIPs; then device-test boot and all hardware paths. No new ZIP should be flashed until these gates pass.
+- README unchanged.
