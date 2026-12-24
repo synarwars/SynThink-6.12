@@ -208,6 +208,9 @@ typedef enum {
 extern struct nvt_ts_data *ts;
 
 /*---extern functions---*/
+struct seq_file;
+struct device_node;
+struct work_struct;
 extern int32_t CTP_I2C_READ(struct i2c_client *client, uint16_t address, uint8_t *buf, uint16_t len);
 extern int32_t CTP_I2C_WRITE(struct i2c_client *client, uint16_t address, uint8_t *buf, uint16_t len);
 extern int nvt_bootloader_reset(void);
