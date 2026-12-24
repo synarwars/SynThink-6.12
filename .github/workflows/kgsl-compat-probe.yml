@@ -78,6 +78,38 @@ jobs:
           grep -Fq 'Unable to set the SMMU aperture without the SCM call' "$kgsl_iommu"
           echo "PASS: SCM aperture API exports and KGSL secure-firmware availability gate verified."
           
+      - name: Port in-tree beryllium vendor touchscreen drivers
+        run: |
+          set -euo pipefail
+          test -s drivers/input/touchscreen/focaltech_touch/focaltech_core.c
+          test -s drivers/input/touchscreen/nt36xxx/nt36xxx.c
+          python3 tools/compat/port-legacy-touch-notifier.py --driver nvt --source-dir drivers/input/touchscreen/nt36xxx
+          python3 tools/compat/port-legacy-touch-notifier.py --driver fts --source-dir drivers/input/touchscreen/focaltech_touch
+          sed -i 's/obj-m += nt36xxx.o/obj-y += nt36xxx.o/' drivers/input/touchscreen/nt36xxx/Makefile
+          sed -i 's/obj-m += focaltech_ts.o/obj-y += focaltech_ts.o/' drivers/input/touchscreen/focaltech_touch/Makefile
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("drivers/input/touchscreen/focaltech_touch/focaltech_core_main.c")
+          s=p.read_text()
+          old='data->avdd = regulator_get(&data->client->dev, "avdd");'
+          assert s.count(old)==1
+          s=s.replace(old,'data->avdd = regulator_get_optional(&data->client->dev, "avdd");',1)
+          old='''\t\tret = PTR_ERR(data->avdd);
+          \t\tFTS_ERROR("get vddio regulator failed,ret=%d", ret);
+          \t\treturn ret;'''
+          new='''\t\tret = PTR_ERR(data->avdd);
+          \t\tif (ret == -ENODEV)
+          \t\t\tdata->avdd = NULL;
+          \t\telse
+          \t\t\treturn ret;'''
+          assert s.count(old)==1
+          s=s.replace(old,new,1)
+          s=s.replace('\t\t\tret = regulator_enable(data->avdd);','\t\t\tif (data->avdd)\n\t\t\t\tret = regulator_enable(data->avdd);')
+          s=s.replace('\t\t\tret = regulator_disable(data->avdd);','\t\t\tif (data->avdd)\n\t\t\t\tret = regulator_disable(data->avdd);')
+          s=s.replace('\tregulator_put(data->avdd);','\tif (data->avdd)\n\t\tregulator_put(data->avdd);')
+          p.write_text(s)
+          PY
+
       - name: Prepare SynThink 6.12 headers
         run: |
           set -euo pipefail

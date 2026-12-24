@@ -228,3 +228,21 @@ README was not modified.
 - Hardware validation remains pending: controller I2C probe, power rails, GPIO/IRQ, firmware loading, touch reporting, gestures, and suspend/resume.
 - Flashable ZIP remains blocked: device evidence still reports a locked bootloader and green verified boot. Do not modify vbmeta or flash a boot image until AVB and board/panel DTB compatibility are resolved.
 - README unchanged.
+
+
+## Verified in-tree touchscreen build — 2026-12-24
+
+- Main beryllium build run #102 (`51547517382`) completed SUCCESS on source commit `5d30041fa9edb5d94d3533b75024c733982239d3`.
+- Main build jobs: kernel build SUCCESS; BakaSU v1.0.0 source preflight SUCCESS.
+- Vendor touchscreen port gate SUCCESS. Both vendor drivers were compiled into the kernel as built-in objects:
+  - Novatek NT36xxx: `nt36xxx_main.o`, firmware update, ext-proc and MP-control objects; `drivers/input/touchscreen/nt36xxx/built-in.a` linked.
+  - FocalTech FT8719: `focaltech_core_main.o`, FT8719 and FT5452 upgrade helpers and other core objects compiled.
+- Resolved configuration reports `CONFIG_TOUCHSCREEN_NT36XXX=y`, `CONFIG_TOUCHSCREEN_FTS=y`, `CONFIG_TOUCHSCREEN_FTS_FT8719=y`, and `CONFIG_FW_LOADER=y`.
+- Artifact ID `17754820797`, 97,346,351 bytes, named `beryllium-experiment-not-for-flashing`. It contains Image, Image.gz, Tianma/EBBG Image.gz-dtb payloads, both DTBs, both Novatek firmware binaries, module bundle (1,269 modules), resolved config and audit reports.
+- Image.gz SHA256: `2c28ace37fc1a04df285743366e376494b6a2245817b376ef810ac3d5cd6084d`.
+- Tianma Image.gz-dtb SHA256: `170de13a37d2f063aeb63f1c60c23d6139b30decfda18ed9ca05c1431bab168a`.
+- EBBG Image.gz-dtb SHA256: `697a74aea93ccbd385cc046f192b245633bf76c92d43ae698d79badf8cd276c0`.
+- Build manifest explicitly labels the artifact experimental and not device-validated. Hardware I2C/IRQ/reset/firmware/touch/gesture/suspend-resume and Android bootanimation/homescreen remain unverified.
+- KGSL probe on the touchscreen commit failed before reaching KGSL MODPOST because that separate workflow did not apply the same Linux 6.12 touchscreen port transformations. The errors were in NT36xxx legacy proc_ops, GPIO/pinctrl includes, firmware API and I2C callbacks; this is a workflow setup gap, not evidence of KGSL failure. The KGSL workflow is being aligned with the main build port step before retry.
+- No flashable ZIP: provided device evidence still indicates locked bootloader/green AVB and an inconsistent boot hash descriptor. The current artifact deliberately does not patch or contain a boot ramdisk/AVB package.
+- README unchanged.
