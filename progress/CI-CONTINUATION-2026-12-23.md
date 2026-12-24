@@ -204,3 +204,13 @@ README was not modified.
 - Uploaded boot evidence identifies the target as POCO F1/beryllium, single-slot, with a 64 MiB boot partition. `Boot49/boot-known-good.img` exactly matches the captured `boot.img` SHA-256 `daeabf584cbb0ee332927d84781feed61e5bb18fa76f607f8eb7272ee56064ff`; the alternate `Boot49/boot.img` is a different image and must not be substituted. The captured device context reports bootloader locked and verifiedbootstate green; VBMeta flags alone are insufficient to authorize bypassing AVB or rewriting vbmeta.
 - The example AnyKernel3 installer uses `magiskboot` to dump/repack the currently installed boot partition and writes the repacked boot image. Its extra STRESS module changes CPU/GPU/memory/cpuset policy; that module is intentionally excluded from a SynThink-6.12 kernel-only installer.
 - README unchanged. No flashable ZIP has been produced or approved; no hardware bootanimation/homescreen evidence exists.
+
+## Touchscreen integration correction — 2026-12-24 (after run #100)
+
+- Run #99 (51543880836, commit ce26c33) stopped during vendor source import because the pinned Chimera commit SHA omitted its final b. Run #100 (51544152269, commit beb9f3c) corrected the immutable SHA; both FTS and NT36xxx Linux 6.12 API-port steps then passed.
+- Run #100 stopped in the firmware conversion step before kernel compilation. The Intel HEX files contain type-02 Extended Segment Address records; the converter previously ignored their segment base and detected a false overlapping-byte conflict at address 0x0.
+- Corrected the converter to process type-02 records as segment << 4, while retaining type-04 Extended Linear Address support. Checksum, duplicate-byte conflict and contiguous-address validation remain fail-closed.
+- Corrected the touch integration gate to check the post-port filenames (nt36xxx_main.c and focaltech_core_main.c), validate the converted firmware outputs, and verify that the Kconfig/Kbuild entries are present.
+- Split controller nodes by panel variant: common DTSI now contains only shared I2C14 and GPIO31/32 pinctrl wiring; Tianma DTB contains only Novatek NT36xxx at 0x62; EBBG DTB contains only FocalTech FT8719 at 0x38. This prevents both drivers from competing for the same IRQ/reset GPIOs on one panel.
+- The next main-branch CI run must prove firmware conversion, touch gate, DTB compilation and both built-in driver object links before the integration is marked build-verified. Hardware probe/IRQ/firmware/touch/suspend-resume are still unverified.
+- No flashable ZIP has been created. The known locked/green AVB state and mismatched boot hash descriptor still prevent a safe boot-partition installer. README unchanged.
