@@ -32,7 +32,7 @@ def locate_root_properties(blob: bytes):
         token = struct.unpack_from(">I", blob, pos)[0]
         pos += 4
         if token == 1:
-            nul = blob.find(b"\\0", pos, end)
+            nul = blob.find(b"\0", pos, end)
             if nul < 0:
                 raise ValueError("unterminated FDT node")
             pos = (nul + 4) & ~3
@@ -48,7 +48,7 @@ def locate_root_properties(blob: bytes):
             pos += 8
             if nameoff >= len(strings):
                 raise ValueError("bad property name offset")
-            nul = strings.find(b"\\0", nameoff)
+            nul = strings.find(b"\0", nameoff)
             if nul < 0:
                 raise ValueError("unterminated property name")
             name = strings[nameoff:nul].decode("ascii")

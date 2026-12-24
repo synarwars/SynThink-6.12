@@ -27,7 +27,7 @@ def parse_fdt(blob: bytes):
     def prop_name(offset):
         if offset >= len(strings):
             raise ValueError("DTB property-name offset out of range")
-        end = strings.find(b"\\0", offset)
+        end = strings.find(b"\0", offset)
         if end < 0:
             raise ValueError("unterminated DTB property name")
         return strings[offset:end].decode("ascii")
@@ -37,7 +37,7 @@ def parse_fdt(blob: bytes):
         token = struct.unpack_from(">I", blob, pos)[0]
         pos += 4
         if token == 1:
-            nul = blob.find(b"\\0", pos, end)
+            nul = blob.find(b"\0", pos, end)
             if nul < 0:
                 raise ValueError("unterminated DTB node name")
             stack.append(blob[pos:nul].decode("ascii"))
@@ -71,7 +71,7 @@ def u32_cells(value: bytes, name: str):
     return struct.unpack(">" + "I" * (len(value) // 4), value)
 
 def string_list(value: bytes):
-    return tuple(x.decode("ascii") for x in value.rstrip(b"\\0").split(b"\\0") if x)
+    return tuple(x.decode("ascii") for x in value.rstrip(b"\0").split(b"\0") if x)
 
 def validate_dtb(dtb: bytes, variant: str):
     nodes = parse_fdt(dtb)
