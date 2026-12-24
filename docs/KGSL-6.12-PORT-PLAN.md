@@ -166,3 +166,36 @@ One non-fatal unused-function warning remains in `kgsl_pwrctrl.h`. This proves c
 - This is important because compiling the external KGSL module alone would not prove the secure aperture path is guarded correctly. The workflow fails closed if the candidate drops the qcom_scm_is_available() / qcom_scm_set_gpu_smmu_aperture_is_available() gate or if the 6.12 kernel API/export is absent.
 - CI run [51317955671](https://github.com/synarwars/SynThink-6.12/actions/runs/51317955671) is executing this gate followed by full kernel Module.symvers generation and external KGSL MODPOST/link. Result pending; do not count it as passed yet.
 - This does not test whether the POCO F1 secure firmware advertises the SCM call. Hardware/firmware capability, GPU node ownership, KGSL probe/UAPI and EGL/Vulkan/SurfaceFlinger remain open.
+
+
+## 2026-12-25 — Beryllium downstream KGSL reference comparison
+
+The two user-requested reference trees were inspected directly:
+
+- Akedore-NEO: `umrsrn1318/akedore-neo`, source snapshot `7cfa731cf96c72ccd5310c4cf476ab4147db987b`.
+- NGK: `Pierre2324/NGK_android_kernel_xiaomi_sdm845`, branch `s-caf`.
+
+Both contain the downstream `drivers/gpu/msm` KGSL/Adreno architecture. Akedore's `drivers/gpu/msm/Kconfig` exposes `QCOM_KGSL`, Adreno TZ and GPU bandwidth governors; its Makefile links KGSL core, Adreno A6xx, GMU, IOMMU, ioctl, memory and devfreq code. NGK builds separate `msm_kgsl_core` and `msm_adreno` objects. These sources are valuable behavioral references for the Beryllium ROM but are not drop-in Linux 6.12 code.
+
+### Beryllium GPU DT differences that must be ported
+
+Akedore's `arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi` describes:
+- GPU platform node `qcom,kgsl-3d0@5000000`, compatible `qcom,kgsl-3d0` / `qcom,kgsl-3d`.
+- Three register windows, interrupt name `kgsl_3d0_irq`, Adreno chip ID `0x06030000`, power-level and bus-vote tables, and explicit GPU regulator/clock names.
+- KGSL SMMU node compatible `qcom,kgsl-smmu-v2` with user and secure context-bank children.
+- GMU node compatible `qcom,gpu-gmu` and PAS ID 13 ZAP firmware handoff `a630_zap`.
+
+Current SynThink 6.12 instead describes:
+- `gpu@5000000` as `qcom,adreno-630.2` / `qcom,adreno`.
+- GMU as `qcom,adreno-gmu-630.2` / `qcom,adreno-gmu`.
+- SMMU as `qcom,sdm845-smmu-v2` / `qcom,adreno-smmu` / `qcom,smmu-v2`, using the upstream binding and context IDs.
+
+The pinned Qualcomm candidate's KGSL platform match table accepts `qcom,kgsl-3d0`; its GMU driver accepts `qcom,gpu-gmu`; its KGSL MMU driver accepts `qcom,kgsl-smmu-v2` and `qcom,smmu-kgsl-cb`. This confirms that the present upstream GPU/GMU/SMMU nodes cannot simply be relabelled or enabled alongside KGSL. A separate mutually exclusive KGSL DT/config profile and display-only DRM/DPU behavior are required.
+
+### Current implementation boundary
+
+- The Qualcomm KGSL source can be compiled and linked as an external module against the SynThink 6.12 kernel's generated `Module.symvers` in the isolated probe.
+- The module is not yet built into the normal kernel, installed/loaded by the recovery ZIP, or bound by the current DTB.
+- Do not copy the older downstream `sdm845-gpu.dtsi` wholesale: it references legacy labels, power tables, clocks, regulators and SMMU context-bank properties that must be mapped to this tree's SDM845 providers and validated.
+- Do not set both `qcom,adreno` and `qcom,kgsl-3d0` on the same GPU node or let both drivers claim the same registers.
+- Required next steps: create a separate KGSL-enabled config/DTB build target; port the node and context-bank resources to the current provider labels; gate DRM's Adreno component while retaining DPU/KMS; build the KGSL module in the same kernel build; verify module load and `/dev/kgsl-3d0`; then test Android KGSL ioctl/mmap, EGL/Vulkan and SurfaceFlinger on hardware.
