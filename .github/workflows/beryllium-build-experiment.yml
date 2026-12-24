@@ -233,6 +233,13 @@ jobs:
           python3 scripts/append-beryllium-dtb.py --kernel-gz "$BOOT_DIR/Image.gz" --raw-image "$BOOT_DIR/Image" --dtb "$DTB_DIR"/sdm845-xiaomi-beryllium-ebbg-board-*.dtb --variant ebbg --output "$BOOT_DIR/Image.gz-dtb-ebbg"
           cp "$BOOT_DIR/Image.gz-dtb-tianma" "$BOOT_DIR/Image.gz-dtb"
           python3 scripts/validate-beryllium-artifacts.py
+      - name: Build panel-specific AnyKernel3 recovery ZIPs
+        run: |
+          set -euo pipefail
+          git clone https://github.com/osm0sis/AnyKernel3.git "$RUNNER_TEMP/AnyKernel3"
+          git -C "$RUNNER_TEMP/AnyKernel3" checkout --detach 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
+          test "$(git -C "$RUNNER_TEMP/AnyKernel3" rev-parse HEAD)" = "41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+          GITHUB_WORKSPACE="$GITHUB_WORKSPACE" GITHUB_SHA="$GITHUB_SHA" AK3_DIR="$RUNNER_TEMP/AnyKernel3" bash scripts/package-beryllium-anykernel.sh
       - name: Compiler cache statistics
         if: always()
         run: ccache --show-stats || true
@@ -243,6 +250,8 @@ jobs:
           path: |
             out/.config
             out/BUILD-MANIFEST.txt
+            out/recovery-packages/*.zip
+            out/recovery-packages/SHA256SUMS
             out/TOUCHSCREEN-PORT-GATE.txt
             out/touch-fw/*.fw
             out/BOOT-CONFIG-AUDIT.txt
