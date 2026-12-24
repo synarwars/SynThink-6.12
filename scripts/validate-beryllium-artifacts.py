@@ -291,6 +291,8 @@ for dtb in dtbs:
     require_status(source, "dsi@ae94000", "okay")
     require_status(source, "display-controller@ae01000", "okay")
     require_status(source, "display-subsystem@ae00000", "okay")
+    require_text(source, "framebuffer@9d400000", 'compatible = "shared-dma-pool"')
+    require_text(source, "display-subsystem@ae00000", "memory-region = <&cont_splash_mem>")
     # These fixed carveouts are boot/display/firmware handoff-critical.
     # Validate the compiled DTB because a syntactically valid DTS can still
     # reserve the wrong physical RAM range and break bootloader handoff.
