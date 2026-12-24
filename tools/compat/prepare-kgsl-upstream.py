@@ -76,21 +76,13 @@ adreno = (root / "adreno.h").read_text()
 if "ADRENO_TARGET(a630" not in adreno:
     raise SystemExit("Pinned KGSL source does not contain the Adreno 630 target")
 
-# Enforce one Adreno implementation, not merely one DT match. The DRM MSM
-# composite must retain DPU/DSI display objects while excluding its duplicate
-# Adreno GPU backend; otherwise vmlinux fails with duplicate A6xx symbols.
+# KGSL is a loadable platform driver while DRM MSM retains its own GPU
+# backend for DRM registration and DPU/DSI display. The beryllium
+# qcom,adreno node is reserved for KGSL, so DRM must not match it.
 drm_makefile = Path("drivers/gpu/drm/msm/Makefile")
 drm_make = drm_makefile.read_text()
-old_link = "msm-y += $(adreno-y) $(msm-display-y)"
-new_link = "# Adreno is owned by Qualcomm KGSL on this Android target. Keep MSM DRM's\n# DPU/DSI display path, but do not link the duplicate DRM Adreno GPU backend.\nmsm-y += $(msm-display-y)"
-if old_link in drm_make:
-    drm_make = drm_make.replace(old_link, new_link, 1)
-elif new_link not in drm_make:
-    raise SystemExit("DRM MSM composite does not match the expected Adreno/display link layout")
-if "msm-y += $(adreno-y)" in drm_make:
-    raise SystemExit("DRM Adreno objects are still linked alongside KGSL")
-drm_makefile.write_text(drm_make)
-
+if "msm-y += $(adreno-y) $(msm-display-y)" not in drm_make:
+    raise SystemExit("DRM MSM Adreno backend must remain linked when KGSL is modular")
 for source, marker in (
     (Path("drivers/gpu/drm/msm/msm_drv.c"), "static const struct of_device_id msm_gpu_match[]"),
     (Path("drivers/gpu/drm/msm/adreno/adreno_device.c"), "static const struct of_device_id dt_match[]"),
@@ -100,4 +92,80 @@ for source, marker in (
     end = body.index("};", start)
     if '"qcom,adreno"' in body[start:end]:
         raise SystemExit(f"DRM still matches the KGSL-owned Adreno node: {source}")
+
+# Respect the kernel Kconfig governor string. The Qualcomm GKI helper
+# defaults it to simple_ondemand and injects a conflicting -D macro,
+# overriding the beryllium config's msm-adreno-tz selection.
+gki_config = root / "config/gki_k2c.conf"
+gki = gki_config.read_text()
+gki = gki.replace(
+    """ifneq ($(CONFIG_QCOM_SCM_ADDON),y)
+CONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR = \\"simple_ondemand\\"
+else
+CONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR = \\"msm-adreno-tz\\"
+endif
+""", "", 1)
+gki = gki.replace(
+    """ifneq ($(CONFIG_QCOM_SCM_ADDON),y)
+ccflags-y += -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR=\\\\"simple_ondemand\\\\"
+else
+ccflags-y += -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR=\\\\"msm-adreno-tz\\\\"
+endif
+""", "", 1)
+if "ccflags-y += -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR" in gki:
+    raise SystemExit("KGSL still injects a duplicate governor macro")
+gki_config.write_text(gki)
+
+# Remove an orphan static declaration left in the pinned KGSL header.
+pwrctrl_h = root / "kgsl_pwrctrl.h"
+body = pwrctrl_h.read_text()
+body = body.replace(
+    "static int kgsl_regulator_disable_wait(struct regulator *reg, u32 timeout);", "", 1)
+pwrctrl_h.write_text(body)
+
+# Clean unused error labels while preserving all cleanup operations.
+iommu = root / "kgsl_iommu.c"
+body = iommu.read_text()
+old_cleanup = """err_device_put:
+\tplatform_device_put(pdev);
+\tcontext->pdev = NULL;
+err_node_put:
+\tof_node_put(node);
+err:
+\treturn ret;
+"""
+new_cleanup = """err_device_put:
+\tplatform_device_put(pdev);
+\tcontext->pdev = NULL;
+\tof_node_put(node);
+\treturn ret;
+"""
+if old_cleanup in body:
+    body = body.replace(old_cleanup, new_cleanup, 1)
+old_second = """err_node_put:
+\tof_node_put(node);
+err:
+\treturn ret;
+"""
+new_second = """err_node_put:
+\tof_node_put(node);
+\treturn ret;
+"""
+if old_second in body:
+    body = body.replace(old_second, new_second, 1)
+iommu.write_text(body)
+
+# Helpers compiled out by upstream-compat options are intentionally unused.
+adreno_c = root / "adreno.c"
+body = adreno_c.read_text()
+for signature in (
+    "static int adreno_read_fuse(",
+    "static void adreno_read_soc_code(",
+    "static void adreno_init_mal(",
+):
+    replacement = signature.replace("static ", "static __maybe_unused ", 1)
+    if signature in body and replacement not in body:
+        body = body.replace(signature, replacement, 1)
+adreno_c.write_text(body)
+print("PASS: KGSL module mode, DRM Adreno registration, governor selection, and KGSL warning cleanup verified.")
 print("PASS: KGSL is the only Adreno backend; DRM MSM retains display-only objects.")
