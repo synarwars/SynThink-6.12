@@ -223,6 +223,10 @@ struct fts_mode_switch {
 * Global variable or extern global variabls/functions
 *****************************************************************************/
 extern struct fts_ts_data *fts_data;
+struct device *fts_get_dev(void);
+void fts_irq_disable_sync(void);
+int fts_charger_mode_set(struct i2c_client *client, bool on);
+int fts_create_gesture_sysfs(struct i2c_client *client);
 
 /* i2c communication*/
 int fts_i2c_write_reg(struct i2c_client *client, u8 regaddr, u8 regvalue);
