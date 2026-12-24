@@ -232,7 +232,8 @@ def main():
     if check[576:596] != digest.digest() or check[page:page + len(payload)] != payload:
         raise SystemExit("repacked boot ID/kernel payload verification failed")
 
-    print("PASS: Android boot header v1 repack; exact ROM ramdisk/cmdline preserved")\n    print(f"Appended DTB bundle: PASS ({fdt_count} FDTs)")
+    print("PASS: Android boot header v1 repack; exact ROM ramdisk/cmdline preserved")
+    print(f"Appended DTB bundle: PASS ({fdt_count} FDTs)")
     print(f"boot partition bytes: {len(check)}")
     print(f"kernel payload bytes: {len(payload)} (raw kernel {len(raw)} + FDT {len(fdt)})")
     print(f"ROM boot descriptor: PASS ({descriptor['hash_algorithm']}, {descriptor['image_size']} bytes)")
