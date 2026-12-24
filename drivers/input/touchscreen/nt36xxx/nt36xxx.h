@@ -224,5 +224,30 @@ extern void nvt_esd_check_enable(uint8_t enable);
 #endif /* #if NVT_TOUCH_ESD_PROTECT */
 extern void nvt_stop_crc_reboot(void);
 extern int32_t nvt_get_lockdown_info(char *lockdata);
+extern int32_t nvt_read_pid(void);
+extern void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data);
+extern int32_t update_firmware_request(char *filename);
+extern void update_firmware_release(void);
+extern int32_t Check_FW_Ver(void);
+extern int32_t Resume_PD(void);
+extern int32_t Check_CheckSum(void);
+extern int32_t Init_BootLoader(void);
+extern int32_t Erase_Flash(void);
+extern int32_t Write_Flash(void);
+extern int32_t Verify_Flash(void);
+extern int32_t Update_Firmware(void);
+extern int32_t nvt_check_flash_end_flag(void);
+extern void Boot_Update_Firmware(struct work_struct *work);
+extern void nvt_change_mode(uint8_t mode);
+extern uint8_t nvt_get_fw_pipe(void);
+extern void nvt_read_mdata(uint32_t xdata_addr, uint32_t xdata_btn_addr);
+extern void nvt_read_mdata_rss(uint32_t xdata_i_addr, uint32_t xdata_q_addr, uint32_t xdata_btn_i_addr, uint32_t xdata_btn_q_addr);
+extern void nvt_get_mdata(int32_t *buf, uint8_t *m_x_num, uint8_t *m_y_num);
+extern int32_t nvt_extra_proc_init(void);
+extern void print_selftest_result(struct seq_file *m, int32_t TestResult, uint8_t RecordResult[], int32_t rawdata[], uint8_t x_len, uint8_t y_len);
+extern void nvt_mp_parse_ain(struct device_node *np, const char *name, uint8_t *array, int32_t size);
+extern void nvt_mp_parse_u32(struct device_node *np, const char *name, int32_t *para);
+extern void nvt_mp_parse_array(struct device_node *np, const char *name, int32_t *array, int32_t size);
+extern int32_t nvt_mp_proc_init(void);
 
 #endif /* _LINUX_NVT_TOUCH_H */
