@@ -30,4 +30,16 @@ kbuild.write_text(text)
 adreno = (root / "adreno.h").read_text()
 if "ADRENO_TARGET(a630" not in adreno:
     raise SystemExit("Pinned KGSL source does not contain the Adreno 630 target")
-print("PASS: Qualcomm KGSL pinned source verified; in-tree built-in mode prepared.")
+
+# Enforce a single GPU owner: the DRM Adreno component must not match the
+# standard qcom,adreno node that KGSL claims on SDM845.
+for source, marker in (
+    (Path("drivers/gpu/drm/msm/msm_drv.c"), "static const struct of_device_id msm_gpu_match[]"),
+    (Path("drivers/gpu/drm/msm/adreno/adreno_device.c"), "static const struct of_device_id dt_match[]"),
+):
+    body = source.read_text()
+    start = body.index(marker)
+    end = body.index("};", start)
+    if '"qcom,adreno"' in body[start:end]:
+        raise SystemExit(f"DRM still matches the KGSL-owned Adreno node: {source}")
+print("PASS: Qualcomm KGSL pinned source verified; in-tree mode prepared; DRM/ KGSL GPU ownership is exclusive.")
