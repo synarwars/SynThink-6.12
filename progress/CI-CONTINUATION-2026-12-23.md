@@ -299,3 +299,37 @@ README was not modified.
 - KGSL reference mapping is now recorded in `docs/KGSL-6.12-PORT-PLAN.md`. The requested downstream repos use a legacy KGSL binding with explicit KGSL SMMU context-bank children and `qcom,gpu-gmu`; the current mainline tree uses DRM Adreno bindings. The KGSL candidate compile probe remains separate; the normal kernel still does not claim KGSL activation.
 - Latest CI triggered by commit `44efa14221ffb84f4a8236aa3646479e735d1812`: main build run `51639713374`, KGSL compatibility probe run `51639713364`. Both were pending at the time of this update.
 - README unchanged.
+
+
+## Verification recheck — actual recovery artifacts and GPU state (2026-12-25)
+
+Inspected the completed Actions output from run 51639755246 at commit 58e229f6c6e4ed891286ac6ab2c6bbff50ca13fe, including downloading and opening the uploaded artifact and both nested recovery ZIPs.
+
+### Confirmed PASS
+- Main build job and BakaSU v1.0.0 source-preflight job completed SUCCESS.
+- Build produced both recovery ZIPs:
+  - `SynThink-6.12-tianma-58e229f6c6e4.zip`, SHA-256 `d63a92506ed13f4823823e46d255af9857f83622872960b2a82818a4f2804b39`.
+  - `SynThink-6.12-ebbg-58e229f6c6e4.zip`, SHA-256 `f88e48133464ab9b65e4671fc2de097ff8ed7222d9a753e7cf78a60a2f43ea68`.
+- Both nested ZIPs pass ZIP integrity testing and contain AnyKernel3 backend, `Image.gz-dtb`, device name checks for Beryllium, and an installer that dumps/re-packs the installed boot image. `PATCH_VBMETA_FLAG=0`; installer writes only `/dev/block/bootdevice/by-name/boot` and does not intentionally alter vbmeta/vendor_boot/dtbo.
+- Both panel payloads contain five appended FDTs for the board/MSM matrix: (0x3c,0x20000), (0x3c,0x20001), (0x3d,0x20001), (0x3e,0x20001), (0x45,0x20001). Ten compiled DTBs (five per panel) pass the current structural identity/panel validation.
+- The artifact includes the 1269 built module files as a separate `beryllium-modules.tar.gz`, plus kernel images, DTBs and Novatek firmware. It does NOT put that module archive into either AnyKernel3 ZIP.
+- KGSL compatibility probe run 51639713364 completed SUCCESS. The pinned Qualcomm KGSL source builds as an isolated external `msm_kgsl.ko`, passes MODPOST and final .ko link against generated Linux 6.12 Module.symvers.
+
+### Still NOT complete / release blockers
+- KGSL is not enabled or integrated into the production kernel config or DTB. The actual .config has no `CONFIG_QCOM_KGSL`; `CONFIG_DRM_MSM=y` remains the GPU implementation. The probe artifact explicitly says it is external-only and not integrated. No /dev/kgsl-3d0 or Android KGSL ioctl/UAPI runtime proof exists.
+- The inner recovery ZIPs set `do.modules=0` and contain no .ko files. The separately archived 1269-module bundle is not installed by those ZIPs. ROM-dependent Wi-Fi, Bluetooth, IPA, camera/video and most Qualcomm audio/LPASS components are configured as modules; they cannot be presumed usable with this kernel unless the matching modules are installed and verified against the target ROM. Current ZIPs are therefore kernel-payload test packages, not complete all-subsystem packages.
+- The generated 5-FDT matrix and current validator check board/MSM IDs, panel compatibles, touch-panel exclusivity, and selected boot-critical UFS/PHY, DPU/DSI, GPU/GMU, reserved-memory, thermal/LMH, USB, Wi-Fi/IPA, modem remoteproc, ADSP, CDSP and Venus node handoffs. This is structural DTB validation only. It does not validate every node/property/interrupt/clock/regulator or actual peripheral driver binding.
+- Current validator deliberately fails if KGSL is enabled while DRM/MSM still owns the GPU node. This is a guard, not KGSL activation.
+- FTS/Novatek drivers compile as built-in objects and the panel-specific DTS nodes/firmware are included, but physical I2C probe, IRQ/reset polarity, rail sequencing, firmware selection, touch/gestures and suspend/resume are not verified.
+- Wi-Fi, Bluetooth, audio, camera, modem/IPA, charging, USB/OTG, suspend/resume and thermal behavior remain without device runtime evidence. The ROM module/firmware inventory has not yet been fully compared with the produced module set.
+- No device test demonstrates POCO logo -> Android bootanimation -> interactive homescreen. Do not claim successful boot or stable GPU acceleration from CI.
+- The ZIPs are technically generated AnyKernel3 recovery packages, but they remain experimental. Use only with known-good boot backup and recovery access; do not call them release-ready.
+
+### Next required work
+1. Port KGSL into the main tree with a single GPU owner: retain DRM KMS/DPU display while preventing DRM Adreno GPU component ownership, and add the matching legacy KGSL DT resources/SCM/SMMU/GMU/firmware/devfreq paths. Then build the main kernel with KGSL enabled and run the Android KGSL UAPI acceptance tests.
+2. Compare all 1269 built module paths and vermagic/dependencies with the exact target ArrowOS ROM modules and firmware; package only validated matching modules into a separate tested install mechanism or build required drivers in-tree. Do not blindly install all modules.
+3. Expand DTB checks to validate every device-specific enabled node's compatible, reg, interrupts, clocks, resets, power domains, interconnects, regulators, GPIOs and firmware references against the ROM's known-good FDT.
+4. Keep separate Tianma/EBBG packages and add a robust panel/board mismatch guard before flashing; verify the exact AnyKernel3 unpack/repack result with the supplied ArrowOS boot header/ramdisk/cmdline.
+5. Physical-device test the selected package with recovery logs, pstore/dmesg and logcat. Record separate milestones for kernel handoff, storage/init, POCO logo, bootanimation, homescreen, GPU acceleration, touch and peripherals.
+
+README unchanged. Branch remains main.
