@@ -289,3 +289,13 @@ README was not modified.
 - KGSL is **not yet enabled in the main kernel config**. Next port work must establish a mutually exclusive KGSL GPU binding while retaining DPU display, adapt the KGSL device-tree resources/firmware/SCM/SMMU path, and pass build plus runtime UAPI checks. Do not label the current external-module probe as an activated working GPU driver.
 - Expanded DTB review confirms the existing validator checks all ten generated panel/board DTBs, board/MSM identities, panel/touch exclusivity, UFS/PHY, DPU/DSI, GPU/GMU, reserved-memory ranges, LMH nodes and several firmware/peripheral handoffs. This is structural validation, not runtime proof. Camera sensor, audio, wireless, modem, charging and peripheral service/firmware availability still need ROM-baseline comparison and device testing.
 - README unchanged.
+
+
+## Follow-up implementation — recovery ZIP and broader DTB gates — 2026-12-25
+
+- Recovery packaging implementation is committed: `scripts/package-beryllium-anykernel.sh` and the main build workflow now produce separate Tianma and EBBG AnyKernel3 ZIPs from the five-FDT bundles. AnyKernel3 is pinned to `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`; shell syntax was checked locally. The installer explicitly sets `PATCH_VBMETA_FLAG=0`, dumps/re-packs the installed boot image, and writes only the boot partition.
+- The main build with package generation is still running; no ZIP artifact is claimed until the workflow completes and the uploaded artifact is inspected.
+- Expanded `scripts/validate-beryllium-artifacts.py` so every one of the ten DTBs must also leave the Beryllium USB controller/HS PHY/QMP PHY, Wi-Fi, IPA, modem remoteproc, ADSP, CDSP and Venus video codec nodes enabled. Existing gates for UFS, display/DSI, GPU/GMU, panel/touch, reserved-memory, LMH and firmware handoffs remain.
+- KGSL reference mapping is now recorded in `docs/KGSL-6.12-PORT-PLAN.md`. The requested downstream repos use a legacy KGSL binding with explicit KGSL SMMU context-bank children and `qcom,gpu-gmu`; the current mainline tree uses DRM Adreno bindings. The KGSL candidate compile probe remains separate; the normal kernel still does not claim KGSL activation.
+- Latest CI triggered by commit `44efa14221ffb84f4a8236aa3646479e735d1812`: main build run `51639713374`, KGSL compatibility probe run `51639713364`. Both were pending at the time of this update.
+- README unchanged.
