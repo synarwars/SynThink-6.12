@@ -151,6 +151,10 @@ struct upgrade_fw {
 extern struct fts_upgrade *fwupgrade;
 extern struct upgrade_func upgrade_func_ft8719;
 extern struct upgrade_func upgrade_func_ft5452;
+int fts_pram_write_init(struct i2c_client *client);
+int fts_read_file(char *file_name, u8 **file_buf);
+void fts_fwupg_auto_upgrade(struct fts_ts_data *ts_data);
+int fts_fwupg_get_vendorid(struct fts_ts_data *ts_data, u16 *vid);
 
 /*****************************************************************************
 * Static function prototypes
