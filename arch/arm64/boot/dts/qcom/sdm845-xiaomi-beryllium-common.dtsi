@@ -107,6 +107,7 @@
 
 		/* Cont splash region set up by the bootloader */
 		cont_splash_mem: framebuffer@9d400000 {
+			compatible = "shared-dma-pool";
 			reg = <0 0x9d400000 0 0x2400000>;
 			no-map;
 		};
@@ -308,6 +309,8 @@
 
 &mdss {
 	status = "okay";
+	/* Bind the bootloader splash carveout to MSM DRM's fbdev VRAM allocator. */
+	memory-region = <&cont_splash_mem>;
 };
 
 &mdss_mdp {
