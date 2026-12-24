@@ -520,3 +520,26 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Repository API check: SynThink-6.12 currently has no GitHub releases. Its tracked `firmware/` directory contains only three Novatek NT36672 E10 Intel HEX touchscreen images (generic, hw01, hw02); no ath10k/WCN3990 Wi-Fi firmware, camera sensor firmware, or other vendor peripheral blobs are tracked there. This is an inventory fact, not a reason to stop the work; ROM/vendor firmware loading must be checked against the actual target image and device.
 - Upstream MSM DRM path confirmed: `msm_drv.c` calls `msm_fbdev_setup()`; `msm_fbdev.c` allocates a framebuffer from the MSM VRAM carveout. The new MDSS shared-DMA pool binding is therefore necessary for the fbdev framebuffer allocator. It creates a standard fbdev compatibility interface, not a guarantee of Qualcomm downstream `MSMFB` overlay ioctl compatibility.
 - Bootanimation dependency chain: Android bootanimation is rendered by SurfaceFlinger through the ROM's Composer/HWC service. The kernel now has explicit MDSS/DPU/DSI/panel/fbdev/splash-pool wiring, but the exact vendor HWC ABI and real modeset/scanout are not yet validated. Do not claim bootanimation or homescreen readiness from DTB success.
+
+
+## Failure analysis and corrective patch — 2026-12-25
+
+- Inspected full Actions job log for run #51680142975 (job 159753325933). The build failed in `drivers/gpu/msm/adreno_a6xx_rgmu.c`, not in the panel/display code:
+  - `a6xx_rgmu_enable_clks()` dereferenced `rgmu->rgmu_clk`, `rgmu->gpu_clk`, `rgmu->num_clks`, `rgmu->clks`, and `rgmu->pdev`, but the compatibility preparation script had removed the required `struct a6xx_rgmu_device *rgmu` local.
+  - Clang reported 13 `use of undeclared identifier 'rgmu'` errors. The same script's comment said it was removing dead locals from `a6xx_rgmu_clock_set()`, but its first broad text replacement matched the earlier `a6xx_rgmu_enable_clks()` function instead. This was the root cause of the current failure.
+- Corrected `tools/compat/prepare-kgsl-upstream.py` in commit `ab2bcde99c63158a5a08e96b6a3e237c6ff7ee43`:
+  - Cleanup is now scoped to the exact `a6xx_rgmu_clock_set()` function.
+  - The required RGMU local in `a6xx_rgmu_enable_clks()` is preserved and explicitly asserted by the preparation script.
+  - The patch refuses to proceed if the expected function-local source pattern changes.
+- Corrected a second latent CI failure in `scripts/validate-beryllium-artifacts.py` in commit `34d65ab267998ccb438d780dc074203a159f0135`:
+  - Removed the contradictory check that rejected every `CONFIG_QCOM_KGSL=` setting.
+  - Validator now requires `CONFIG_QCOM_KGSL=m`, rejects `=y`, and checks KGSL/DRM DPU/DSI/fbdev config together.
+- Display source audit (static only):
+  - Both panel-specific DTS files set `&display_panel` to `status = "okay"`; the common DTS keeps the template panel disabled until the selected Tianma or EBBG overlay enables it.
+  - The common DTS enables MDSS, MDP/DPU, DSI controller and 10nm PHY; it binds the bootloader splash reserved-memory pool to MDSS via `memory-region = <&cont_splash_mem>`.
+  - Artifact validator checks compiled DTBs for MDSS/DPU/DSI, enabled panel, four DSI lanes, panel power/backlight/reset/endpoint, splash pool and fixed reserved-memory ranges.
+  - Both vendor panel command tables were previously compared byte-for-byte against the pinned Chimera vendor DTSI (Tianma on/off and EBBG on/off sequences); that is static table equivalence, not proof of panel power-up on the phone.
+  - DRM MSM fbdev emulation is enabled and its source allocates a DRM framebuffer; this does **not** establish Qualcomm downstream `MSMFB` overlay ioctl compatibility with the target ROM's Composer/HWC. The actual Android bootanimation path remains unproven until the target ROM HWC/Composer successfully opens the display, performs modeset/scanout and presents SurfaceFlinger buffers.
+- The failed run did not reach packaging; its uploaded artifact contains only partial build/config outputs and must not be flashed.
+- Next required gate: a new full main-branch CI run must pass KGSL compile, link/modpost, module dependency checks, artifact validation and both AnyKernel packaging steps. Then separately verify target-ROM HWC compatibility and physical boot through bootanimation to homescreen. No hardware boot success is claimed.
+- README remains untouched.
