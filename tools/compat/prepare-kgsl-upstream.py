@@ -19,7 +19,7 @@ if start_marker not in text or end_marker not in text:
 start = text.index(start_marker)
 end = text.index(end_marker, start)
 text = (text[:start] +
-        "# SynThink builds KGSL in-tree; preserve CONFIG_QCOM_KGSL=y from Kconfig.\n\n" +
+        "# SynThink builds KGSL as a module; preserve CONFIG_QCOM_KGSL=m from Kconfig.\n\n" +
         text[end:])
 if "CONFIG_QCOM_KGSL = m" in text:
     raise SystemExit("KGSL Kbuild still forces external-module mode")
@@ -112,8 +112,8 @@ else
 ccflags-y += -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR=\\\\"msm-adreno-tz\\\\"
 endif
 """, "", 1)
-if "ccflags-y += -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR" in gki:
-    raise SystemExit("KGSL still injects a duplicate governor macro")
+if "ccflags-y += -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR" in gki or "CONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR =" in gki:
+    raise SystemExit("KGSL still overrides the kernel governor selection")
 gki_config.write_text(gki)
 
 # Remove an orphan static declaration left in the pinned KGSL header.
@@ -164,8 +164,7 @@ for signature in (
     "static void adreno_init_mal(",
 ):
     replacement = signature.replace("static ", "static __maybe_unused ", 1)
-    if signature in body and replacement not in body:
-        body = body.replace(signature, replacement, 1)
+    if signature in body:
+        body = body.replace(signature, replacement)
 adreno_c.write_text(body)
 print("PASS: KGSL module mode, DRM Adreno registration, governor selection, and KGSL warning cleanup verified.")
-print("PASS: KGSL is the only Adreno backend; DRM MSM retains display-only objects.")
