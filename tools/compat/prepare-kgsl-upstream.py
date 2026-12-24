@@ -165,8 +165,8 @@ remove_unused_c_labels(iommu)
 # missing-prototype warning on a globally visible definition.
 pwrctrl_c = root / "kgsl_pwrctrl.c"
 body = pwrctrl_c.read_text()
-old_definition = "\\nint kgsl_regulator_disable_wait("
-new_definition = "\\nstatic int kgsl_regulator_disable_wait("
+old_definition = "\nint kgsl_regulator_disable_wait("
+new_definition = "\nstatic int kgsl_regulator_disable_wait("
 if old_definition in body:
     body = body.replace(old_definition, new_definition, 1)
 elif new_definition not in body:
