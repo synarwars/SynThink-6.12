@@ -481,3 +481,11 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Important remaining risk: generic upstream DRM fbdev emulation is not proven compatible with the target ROM's proprietary Qualcomm HWC/SurfaceFlinger stack. It does not guarantee legacy Qualcomm MSM framebuffer/overlay ioctl compatibility. The reserved bootloader splash carveout is present but is not linked through a `memory-region` phandle to the MDSS device; splash handoff remains unverified.
 - Bootanimation is rendered by Android userspace (SurfaceFlinger/HWC), not by the kernel itself. Kernel requirements are a functioning panel/DSI/DPU scanout and a userspace-compatible display interface. Only a real ROM boot can prove POCO logo → bootanimation → homescreen. No device-level proof is available from CI.
 - Still to verify: exact Tianma/EBBG panel init and power sequences against vendor panel data; runtime framebuffer/DRM nodes, HWC ABI, splash handoff, brightness, modeset/refresh, suspend/resume, and bootanimation on both panel variants. Do not flash current artifacts.
+
+
+## EBBG panel initialization port — 2026-12-25
+
+- Compared the Linux 6.12 EBBG panel driver against the exact beryllium vendor panel DTSI from Chimera commit `ac5535a4959e7dd0047d8e9568e028db0fd3b07b`. The existing DRM driver had omitted the entire 439-byte vendor on-command sequence and 18-byte off-command sequence, sending only generic DCS sleep/display commands. That was a real display initialization gap.
+- Ported the complete original EBBG FT8719 GCDB command payloads into `panel-ebbg-ft8719.c`, with a bounds-checked packet parser preserving packet types (DCS short write, DCS write-with-parameter, DCS long write, generic long write) and each vendor delay. Added the vendor HSE video flag and rollback of panel regulator enable if initialization fails. Commit: `92e487fa6c325a203c5de11ab7f43e0ee8bb696c`.
+- Updated the shared LAB/IBB voltage constraints to the 5.5 V values specified by the original Tianma and EBBG panel supply entries. Added a fail-closed artifact check for the EBBG vendor init sequence and Tianma panel command tables.
+- This is source-level porting, not yet a compile or panel hardware validation. The latest full CI run still needs to complete against these changes. HWC/SurfaceFlinger compatibility and bootanimation remain device-test gates.
