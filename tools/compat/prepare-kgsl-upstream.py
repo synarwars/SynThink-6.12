@@ -124,45 +124,25 @@ body = body.replace(
 pwrctrl_h.write_text(body)
 
 # Remove only the labels proven unused by the Linux 6.12 compiler.
-# Keep cleanup operations and every label that still has a live goto target.
+# Preserve cleanup statements and all live goto targets.
+import re
+
 iommu = root / "kgsl_iommu.c"
 body = iommu.read_text()
-
 common_start = body.index("static int kgsl_iommu_setup_context_common(")
 standard_start = body.index("static int kgsl_iommu_setup_context_standard(", common_start)
 common = body[common_start:standard_start]
-old_common = """err_device_put:
-\tplatform_device_put(pdev);
-\tcontext->pdev = NULL;
-err_node_put:
-\tof_node_put(node);
-err:
-\treturn ret;
-"""
-new_common = """err_device_put:
-\tplatform_device_put(pdev);
-\tcontext->pdev = NULL;
-\tof_node_put(node);
-\treturn ret;
-"""
-if common.count(old_common) != 1:
-    raise SystemExit("Unexpected KGSL common-context error path; refusing label rewrite")
-common = common.replace(old_common, new_common, 1)
+common, removed_node_label = re.subn(r"(?m)^err_node_put:\n", "", common, count=1)
+common, removed_common_err = re.subn(r"(?m)^err:\n", "", common, count=1)
+if removed_node_label != 1 or removed_common_err != 1:
+    raise SystemExit("KGSL common-context unused labels changed; inspect error path before patching")
 
 standard_end = body.index("\nint kgsl_iommu_probe_standard(", standard_start)
 standard = body[standard_start:standard_end]
-old_standard = """err_node_put:
-\tof_node_put(node);
-err:
-\treturn ret;
-"""
-new_standard = """err_node_put:
-\tof_node_put(node);
-\treturn ret;
-"""
-if standard.count(old_standard) != 1:
-    raise SystemExit("Unexpected KGSL standard-context error path; refusing label rewrite")
-standard = standard.replace(old_standard, new_standard, 1)
+standard, removed_standard_err = re.subn(r"(?m)^err:\n", "", standard, count=1)
+if removed_standard_err != 1:
+    raise SystemExit("KGSL standard-context unused err label changed; inspect before patching")
+
 body = body[:common_start] + common + standard + body[standard_end:]
 iommu.write_text(body)
 
