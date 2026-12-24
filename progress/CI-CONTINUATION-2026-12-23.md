@@ -489,3 +489,10 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Ported the complete original EBBG FT8719 GCDB command payloads into `panel-ebbg-ft8719.c`, with a bounds-checked packet parser preserving packet types (DCS short write, DCS write-with-parameter, DCS long write, generic long write) and each vendor delay. Added the vendor HSE video flag and rollback of panel regulator enable if initialization fails. Commit: `92e487fa6c325a203c5de11ab7f43e0ee8bb696c`.
 - Updated the shared LAB/IBB voltage constraints to the 5.5 V values specified by the original Tianma and EBBG panel supply entries. Added a fail-closed artifact check for the EBBG vendor init sequence and Tianma panel command tables.
 - This is source-level porting, not yet a compile or panel hardware validation. The latest full CI run still needs to complete against these changes. HWC/SurfaceFlinger compatibility and bootanimation remain device-test gates.
+
+
+## Continuous-splash framebuffer allocator binding — 2026-12-25
+
+- Followed the upstream MSM DRM implementation: `msm_init_vram()` reads `memory-region` from its MDSS device node and allocates the VRAM pool through `dma_alloc_attrs()`. The beryllium DT previously reserved the bootloader splash framebuffer at `0x9d400000/0x2400000` but did not mark it as a DMA pool or bind it to MDSS. That left the DPU/fbdev VRAM handoff path incomplete.
+- Corrected the reserved region to `compatible = "shared-dma-pool"; no-map;` and attached it to `&mdss` with `memory-region = <&cont_splash_mem>`. Linux 6.12 `of_reserved_mem` supports this shared DMA pool with `no-map`; the MDSS platform device receives the coherent allocation pool through `of_dma_configure`. The artifact validator now fails if either the pool compatibility or MDSS phandle is missing.
+- This fixes the static memory-pool wiring expected by upstream MSM DRM's VRAM allocator; it still does not prove that the actual bootloader splash pixels are preserved through DPU probe or that Android HWC takes over successfully. Both require boot testing.
