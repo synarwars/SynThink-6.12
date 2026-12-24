@@ -162,4 +162,51 @@ for signature in (
     if signature in body:
         body = body.replace(signature, replacement)
 adreno_c.write_text(body)
+# These helpers are referenced only inside their defining translation unit.
+# Give them internal linkage instead of exporting undeclared global symbols.
+staticize = {
+    "adreno_a6xx.c": ("bool a6xx_gx_is_on(", "bool a6xx_hw_isidle("),
+    "adreno_gen7.c": ("void gen7_regread_aperture(", "bool gen7_hw_isidle(",
+                      "int gen7_perfcounter_remove("),
+    "adreno_gen7_hwsched_hfi.c": ("int gen7_hwsched_warmboot_init_gmu(",),
+    "adreno_gen8.c": ("bool gen8_hw_isidle(", "int gen8_perfcounter_remove("),
+    "adreno_gen8_hfi.c": ("int gen8_hfi_send_iff_pclx_feature_ctrl(",),
+    "adreno_gen8_hwsched.c": ("ssize_t gen8_hwsched_preempt_info_get(",),
+    "adreno_gen8_hwsched_hfi.c": ("int gen8_hwsched_warmboot_init_gmu(",),
+    "adreno_hwsched.c": ("ssize_t _preempt_info_show(",),
+}
+for relative, signatures in staticize.items():
+    source = root / relative
+    body = source.read_text()
+    for signature in signatures:
+        if signature in body and ("static " + signature) not in body:
+            body = body.replace(signature, "static " + signature, 1)
+    source.write_text(body)
+
+# Remove two dead locals in the RGMU clock callback; the OPP helper owns
+# the operation and the callback does not need a separate device/return value.
+rgmu_c = root / "adreno_a6xx_rgmu.c"
+body = rgmu_c.read_text()
+old = """\tstruct kgsl_device *device = KGSL_DEVICE(adreno_dev);
+\tstruct a6xx_rgmu_device *rgmu = to_a6xx_rgmu(adreno_dev);
+\tstruct kgsl_pwrctrl *pwr = &device->pwrctrl;
+"""
+new = """\tstruct kgsl_device *device = KGSL_DEVICE(adreno_dev);
+\tstruct kgsl_pwrctrl *pwr = &device->pwrctrl;
+"""
+if old in body:
+    body = body.replace(old, new, 1)
+old = """\tstruct kgsl_pwrlevel *level = &pwr->pwrlevels[pwrlevel];
+\tint ret;
+
+\tif (pwrlevel == INVALID_DCVS_IDX)
+"""
+new = """\tstruct kgsl_pwrlevel *level = &pwr->pwrlevels[pwrlevel];
+
+\tif (pwrlevel == INVALID_DCVS_IDX)
+"""
+if old in body:
+    body = body.replace(old, new, 1)
+rgmu_c.write_text(body)
+
 print("PASS: KGSL module mode, DRM Adreno registration, governor selection, and KGSL warning cleanup verified.")
