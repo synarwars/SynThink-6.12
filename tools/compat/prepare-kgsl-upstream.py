@@ -25,6 +25,11 @@ if "CONFIG_QCOM_KGSL = m" in text:
     raise SystemExit("KGSL Kbuild still forces external-module mode")
 if "obj-$(CONFIG_QCOM_KGSL) += msm_kgsl.o" not in text:
     raise SystemExit("KGSL aggregate target is missing")
+old_devfreq_include = "-I$(KERNEL_SRC)/drivers/devfreq"
+new_devfreq_include = "-I$(srctree)/drivers/devfreq"
+if text.count(old_devfreq_include) != 1:
+    raise SystemExit("Unexpected KGSL devfreq include path; refusing blind Kbuild patch")
+text = text.replace(old_devfreq_include, new_devfreq_include, 1)
 kbuild.write_text(text)
 
 # Linux 6.12 added a trace-ID map argument to coresight_ops_source.enable.
@@ -118,47 +123,48 @@ body = body.replace(
     "static int kgsl_regulator_disable_wait(struct regulator *reg, u32 timeout);", "", 1)
 pwrctrl_h.write_text(body)
 
-# Remove only labels that are genuinely unused within their own C function.
-# Keep every label that has a matching goto; broad textual cleanup can break
-# error paths when the same label name is used by different functions.
-import re
-
-def remove_unused_c_labels(path):
-    source = path.read_text()
-    scrubbed = re.sub(
-        r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"',
-        lambda match: "\n" * match.group(0).count("\n"),
-        source,
-        flags=re.S,
-    )
-    spans = []
-    depth = 0
-    function_start = None
-    for index, char in enumerate(scrubbed):
-        if char == "{":
-            if depth == 0:
-                function_start = index
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0 and function_start is not None:
-                spans.append((function_start, index + 1))
-                function_start = None
-    removals = []
-    for start, end in spans:
-        body = scrubbed[start:end]
-        labels = re.findall(r"(?m)^\s*([A-Za-z_]\w*):\s*(?:$)", body)
-        for label in set(labels) - {"case", "default"}:
-            if not re.search(r"\bgoto\s+" + re.escape(label) + r"\s*;", body):
-                match = re.search(r"(?m)^[ \t]*" + re.escape(label) + r":[ \t]*\n", source[start:end])
-                if match:
-                    removals.append((start + match.start(), start + match.end()))
-    for start, end in reversed(removals):
-        source = source[:start] + source[end:]
-    path.write_text(source)
-
+# Remove only the labels proven unused by the Linux 6.12 compiler.
+# Keep cleanup operations and every label that still has a live goto target.
 iommu = root / "kgsl_iommu.c"
-remove_unused_c_labels(iommu)
+body = iommu.read_text()
+
+common_start = body.index("static int kgsl_iommu_setup_context_common(")
+standard_start = body.index("static int kgsl_iommu_setup_context_standard(", common_start)
+common = body[common_start:standard_start]
+old_common = """err_device_put:
+\tplatform_device_put(pdev);
+\tcontext->pdev = NULL;
+err_node_put:
+\tof_node_put(node);
+err:
+\treturn ret;
+"""
+new_common = """err_device_put:
+\tplatform_device_put(pdev);
+\tcontext->pdev = NULL;
+\tof_node_put(node);
+\treturn ret;
+"""
+if common.count(old_common) != 1:
+    raise SystemExit("Unexpected KGSL common-context error path; refusing label rewrite")
+common = common.replace(old_common, new_common, 1)
+
+standard_end = body.index("\nint kgsl_iommu_probe_standard(", standard_start)
+standard = body[standard_start:standard_end]
+old_standard = """err_node_put:
+\tof_node_put(node);
+err:
+\treturn ret;
+"""
+new_standard = """err_node_put:
+\tof_node_put(node);
+\treturn ret;
+"""
+if standard.count(old_standard) != 1:
+    raise SystemExit("Unexpected KGSL standard-context error path; refusing label rewrite")
+standard = standard.replace(old_standard, new_standard, 1)
+body = body[:common_start] + common + standard + body[standard_end:]
+iommu.write_text(body)
 
 # This helper is private to kgsl_pwrctrl.c in the pinned source. Give it
 # internal linkage instead of deleting its declaration and leaving a
