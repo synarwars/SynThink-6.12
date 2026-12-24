@@ -333,3 +333,20 @@ Inspected the completed Actions output from run 51639755246 at commit 58e229f6c6
 5. Physical-device test the selected package with recovery logs, pstore/dmesg and logcat. Record separate milestones for kernel handoff, storage/init, POCO logo, bootanimation, homescreen, GPU acceleration, touch and peripherals.
 
 README unchanged. Branch remains main.
+
+
+## ArrowOS boot FDT inventory cross-check — 2026-12-25
+
+Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead of relying on the earlier five-entry summary.
+
+- The boot kernel payload has a gzip stream followed by **17 concatenated FDT blobs**.
+- Of those 17, **five are Beryllium** and match the board/MSM identities used by the SynThink panel matrix:
+  - board 0x3e / MSM 0x20001 — Beryllium P2 v2.1
+  - board 0x3d / MSM 0x20001 — Beryllium P1 v2.1
+  - board 0x45 / MSM 0x20001 — Beryllium MP v2.1
+  - board 0x3c / MSM 0x20000 — Beryllium P0 v2
+  - board 0x3c / MSM 0x20001 — Beryllium P0 v2.1
+- The other 12 are Qualcomm reference-platform FDTs (QRD/RUMI/CDP/MTP/SIM/4K display) and are not Beryllium board identities. The SynThink recovery payload intentionally carries the five Beryllium IDs only, with separate Tianma and EBBG panel trees (five FDTs per ZIP), rather than shipping unrelated Qualcomm reference-platform trees.
+- Current DTB validator checks all ten generated FDTs for the five board/MSM identities, panel compatibility and panel-specific touchscreen exclusivity; required enabled UFS/PHY, display/DSI, GPU/GMU, USB/PHY, Wi-Fi, IPA, modem remoteproc, ADSP, CDSP and Venus nodes; WCN3990/audio/firmware handoff markers; panel rails/reset/data lanes; fixed GPU/framebuffer/ramdump/ramoops/memory reserved regions and overlap; LMH nodes; and enabled I2C14.
+- This is still a defined structural gate, not a complete property-by-property comparison of every DT node against all 17 ArrowOS FDTs and not runtime proof. Continue broader DT review against the exact ROM FDT, especially camera/sensor, charger/power supply, audio/LPASS, modem/IPA, WLAN/BT and GPU KGSL/SMMU resources.
+- README unchanged.
