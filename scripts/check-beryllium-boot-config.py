@@ -5,6 +5,16 @@ from pathlib import Path
 
 REQUIRED = {
     "CONFIG_ARCH_QCOM": "y",
+    "CONFIG_DRM": "y",
+    "CONFIG_DRM_MSM": "y",
+    "CONFIG_DRM_MSM_DPU": "y",
+    "CONFIG_DRM_MSM_DSI": "y",
+    "CONFIG_DRM_MSM_DSI_10NM_PHY": "y",
+    "CONFIG_DRM_FBDEV_EMULATION": "y",
+    "CONFIG_DRM_PANEL_NOVATEK_NT36672A": "y",
+    "CONFIG_DRM_PANEL_EBBG_FT8719": "y",
+    "CONFIG_BACKLIGHT_CLASS_DEVICE": "y",
+    "CONFIG_BACKLIGHT_QCOM_WLED": "y",
     "CONFIG_BLK_DEV_INITRD": "y",
     "CONFIG_BLK_DEV_DM": "y",
     "CONFIG_DM_CRYPT": "y",
