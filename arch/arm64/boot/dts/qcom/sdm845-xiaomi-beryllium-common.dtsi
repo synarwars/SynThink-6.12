@@ -289,8 +289,9 @@
 };
 
 &ibb {
-	regulator-min-microvolt = <4600000>;
-	regulator-max-microvolt = <6000000>;
+	/* Both original beryllium panel supply tables specify 5.5 V. */
+	regulator-min-microvolt = <5500000>;
+	regulator-max-microvolt = <5500000>;
 	regulator-over-current-protection;
 	regulator-pull-down;
 	regulator-soft-start;
@@ -298,8 +299,8 @@
 };
 
 &lab {
-	regulator-min-microvolt = <4600000>;
-	regulator-max-microvolt = <6000000>;
+	regulator-min-microvolt = <5500000>;
+	regulator-max-microvolt = <5500000>;
 	regulator-over-current-protection;
 	regulator-pull-down;
 	regulator-soft-start;
