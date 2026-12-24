@@ -98,20 +98,15 @@ for source, marker in (
 # overriding the beryllium config's msm-adreno-tz selection.
 gki_config = root / "config/gki_k2c.conf"
 gki = gki_config.read_text()
-gki = gki.replace(
-    """ifneq ($(CONFIG_QCOM_SCM_ADDON),y)
-CONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR = \\"simple_ondemand\\"
-else
-CONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR = \\"msm-adreno-tz\\"
-endif
-""", "", 1)
-gki = gki.replace(
-    """ifneq ($(CONFIG_QCOM_SCM_ADDON),y)
-ccflags-y += -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR=\\\\"simple_ondemand\\\\"
-else
-ccflags-y += -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR=\\\\"msm-adreno-tz\\\\"
-endif
-""", "", 1)
+import re
+gki, assignment_count = re.subn(
+    r'ifneq \(\$\(CONFIG_QCOM_SCM_ADDON\),y\)\nCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR = .*\nelse\nCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR = .*\nendif\n',
+    '', gki, count=1)
+gki, ccflag_count = re.subn(
+    r'ifneq \(\$\(CONFIG_QCOM_SCM_ADDON\),y\)\nccflags-y \+= -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR=.*\nelse\nccflags-y \+= -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR=.*\nendif\n',
+    '', gki, count=1)
+if assignment_count != 1 or ccflag_count != 1:
+    raise SystemExit("Expected exactly one Qualcomm governor assignment and compiler define")
 if "ccflags-y += -DCONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR" in gki or "CONFIG_QCOM_ADRENO_DEFAULT_GOVERNOR =" in gki:
     raise SystemExit("KGSL still overrides the kernel governor selection")
 gki_config.write_text(gki)
