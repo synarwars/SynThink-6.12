@@ -11,7 +11,6 @@ REQUIRED = {
     "CONFIG_DM_VERITY": "y",
     "CONFIG_DM_VERITY_FEC": "y",
     "CONFIG_DM_SNAPSHOT": "y",
-    "CONFIG_DM_DEFAULT_KEY": "y",
     "CONFIG_DM_BOW": "y",
     "CONFIG_DEVTMPFS": "y",
     "CONFIG_DEVTMPFS_MOUNT": "y",
