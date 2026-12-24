@@ -226,8 +226,11 @@ jobs:
           test -s out/beryllium-modules.tar.gz
           printf "Module files: %s\\nUncompressed module tree: %s\\nCompressed module archive: %s\\n" "$MODULE_COUNT" "$(du -sh "$MODULE_ROOT" | cut -f1)" "$(du -sh out/beryllium-modules.tar.gz | cut -f1)" > out/MODULE-PACKAGE-SUMMARY.txt
           BOOT_DIR=out/arch/arm64/boot
-          python3 scripts/append-beryllium-dtb.py --kernel-gz "$BOOT_DIR/Image.gz" --raw-image "$BOOT_DIR/Image" --dtb "$BOOT_DIR/dts/qcom/sdm845-xiaomi-beryllium-tianma.dtb" --variant tianma --output "$BOOT_DIR/Image.gz-dtb-tianma"
-          python3 scripts/append-beryllium-dtb.py --kernel-gz "$BOOT_DIR/Image.gz" --raw-image "$BOOT_DIR/Image" --dtb "$BOOT_DIR/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dtb" --variant ebbg --output "$BOOT_DIR/Image.gz-dtb-ebbg"
+          DTB_DIR="$BOOT_DIR/dts/qcom"
+          python3 scripts/expand-beryllium-board-dtbs.py --dtb "$DTB_DIR/sdm845-xiaomi-beryllium-tianma.dtb" --variant tianma --output-dir "$DTB_DIR"
+          python3 scripts/expand-beryllium-board-dtbs.py --dtb "$DTB_DIR/sdm845-xiaomi-beryllium-ebbg.dtb" --variant ebbg --output-dir "$DTB_DIR"
+          python3 scripts/append-beryllium-dtb.py --kernel-gz "$BOOT_DIR/Image.gz" --raw-image "$BOOT_DIR/Image" --dtb "$DTB_DIR"/sdm845-xiaomi-beryllium-tianma-board-*.dtb --variant tianma --output "$BOOT_DIR/Image.gz-dtb-tianma"
+          python3 scripts/append-beryllium-dtb.py --kernel-gz "$BOOT_DIR/Image.gz" --raw-image "$BOOT_DIR/Image" --dtb "$DTB_DIR"/sdm845-xiaomi-beryllium-ebbg-board-*.dtb --variant ebbg --output "$BOOT_DIR/Image.gz-dtb-ebbg"
           cp "$BOOT_DIR/Image.gz-dtb-tianma" "$BOOT_DIR/Image.gz-dtb"
           python3 scripts/validate-beryllium-artifacts.py
       - name: Compiler cache statistics

@@ -51,6 +51,8 @@ class BootV1RepackTest(unittest.TestCase):
 
         fdt = struct.pack(">10I", 0xD00DFEED, 40, 40, 40, 0, 0, 0, 0, 0, 0)
         payload = gzip.compress(b"synthetic-kernel-image") + fdt
+        self.assertEqual(REPACK.validate_fdt_bundle(fdt), 1)
+        self.assertEqual(REPACK.validate_fdt_bundle(fdt + fdt), 2)
 
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

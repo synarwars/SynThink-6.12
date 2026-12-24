@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a bootloader-style gzip-kernel + one appended beryllium FDT payload."""
+"""Build a gzip-kernel + beryllium multi-FDT payload matching the ArrowOS board matrix."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -9,6 +9,10 @@ import zlib
 from pathlib import Path
 
 FDT_MAGIC = 0xD00DFEED
+BOARD_MATRIX = {
+    (0x3c, 0x20000), (0x3c, 0x20001), (0x3d, 0x20001),
+    (0x3e, 0x20001), (0x45, 0x20001),
+}
 
 def parse_fdt(blob: bytes):
     if len(blob) < 40:
@@ -23,7 +27,7 @@ def parse_fdt(blob: bytes):
     def prop_name(offset):
         if offset >= len(strings):
             raise ValueError("DTB property-name offset out of range")
-        end = strings.find(b"\0", offset)
+        end = strings.find(b"\\0", offset)
         if end < 0:
             raise ValueError("unterminated DTB property name")
         return strings[offset:end].decode("ascii")
@@ -32,18 +36,18 @@ def parse_fdt(blob: bytes):
     while pos + 4 <= end:
         token = struct.unpack_from(">I", blob, pos)[0]
         pos += 4
-        if token == 1:  # FDT_BEGIN_NODE
-            nul = blob.find(b"\0", pos, end)
+        if token == 1:
+            nul = blob.find(b"\\0", pos, end)
             if nul < 0:
                 raise ValueError("unterminated DTB node name")
             stack.append(blob[pos:nul].decode("ascii"))
             pos = (nul + 4) & ~3
             nodes["/" + "/".join(x for x in stack if x)] = {}
-        elif token == 2:  # FDT_END_NODE
+        elif token == 2:
             if not stack:
                 raise ValueError("unexpected FDT_END_NODE")
             stack.pop()
-        elif token == 3:  # FDT_PROP
+        elif token == 3:
             if pos + 8 > end or not stack:
                 raise ValueError("malformed DTB property")
             length, nameoff = struct.unpack_from(">II", blob, pos)
@@ -53,9 +57,9 @@ def parse_fdt(blob: bytes):
                 raise ValueError("truncated DTB property")
             pos = (pos + length + 3) & ~3
             nodes["/" + "/".join(x for x in stack if x)][prop_name(nameoff)] = value
-        elif token == 4:  # FDT_NOP
+        elif token == 4:
             continue
-        elif token == 9:  # FDT_END
+        elif token == 9:
             break
         else:
             raise ValueError(f"unknown FDT token {token}")
@@ -67,17 +71,17 @@ def u32_cells(value: bytes, name: str):
     return struct.unpack(">" + "I" * (len(value) // 4), value)
 
 def string_list(value: bytes):
-    return tuple(x.decode("ascii") for x in value.rstrip(b"\0").split(b"\0") if x)
+    return tuple(x.decode("ascii") for x in value.rstrip(b"\\0").split(b"\\0") if x)
 
 def validate_dtb(dtb: bytes, variant: str):
     nodes = parse_fdt(dtb)
     root = nodes.get("/")
     if root is None:
         raise ValueError("missing FDT root")
-    if u32_cells(root.get("qcom,board-id", b""), "qcom,board-id") != (69, 0):
-        raise ValueError("board ID must be <69 0>")
-    if u32_cells(root.get("qcom,msm-id", b""), "qcom,msm-id") != (321, 0x20001):
-        raise ValueError("MSM ID must be <321 0x20001>")
+    board = u32_cells(root.get("qcom,board-id", b""), "qcom,board-id")
+    msm = u32_cells(root.get("qcom,msm-id", b""), "qcom,msm-id")
+    if len(board) != 2 or len(msm) != 2 or board[1] != 0 or msm[0] != 0x141 or (board[0], msm[1]) not in BOARD_MATRIX:
+        raise ValueError(f"unsupported beryllium board/MSM identity: board={board}, msm={msm}")
     root_compat = string_list(root.get("compatible", b""))
     expected = {
         "tianma": ("xiaomi,beryllium", "novatek,nt36672a"),
@@ -88,31 +92,46 @@ def validate_dtb(dtb: bytes, variant: str):
     if not any(expected[1] in string_list(p.get("compatible", b""))
                for p in nodes.values()):
         raise ValueError(f"panel compatible missing {expected[1]}")
+    return board[0], msm[1]
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kernel-gz", required=True, type=Path)
     ap.add_argument("--raw-image", required=True, type=Path)
-    ap.add_argument("--dtb", required=True, type=Path)
+    ap.add_argument("--dtb", required=True, nargs="+", type=Path,
+                    help="all five board/MSM identity DTBs for one panel variant")
     ap.add_argument("--variant", required=True, choices=("tianma", "ebbg"))
     ap.add_argument("--output", required=True, type=Path)
-    a = ap.parse_args()
-    gz, raw_expected, dtb = a.kernel_gz.read_bytes(), a.raw_image.read_bytes(), a.dtb.read_bytes()
+    args = ap.parse_args()
+    gz = args.kernel_gz.read_bytes()
+    raw_expected = args.raw_image.read_bytes()
     dec = zlib.decompressobj(31)
     raw = dec.decompress(gz) + dec.flush()
     if not dec.eof or dec.unused_data:
         raise SystemExit("Image.gz must be one complete gzip stream with no appended data")
     if raw != raw_expected:
         raise SystemExit("Image.gz does not decompress byte-for-byte to Image")
-    validate_dtb(dtb, a.variant)
-    payload = gz + dtb
+    dtbs, pairs = [], []
+    for path in args.dtb:
+        dtb = path.read_bytes()
+        pair = validate_dtb(dtb, args.variant)
+        if pair in pairs:
+            raise SystemExit(f"duplicate board/MSM DTB pair: {pair}")
+        pairs.append(pair)
+        dtbs.append(dtb)
+    if set(pairs) != BOARD_MATRIX or len(pairs) != len(BOARD_MATRIX):
+        raise SystemExit(f"{args.variant} DTB matrix incomplete: {pairs}")
+    dtb_bundle = b"".join(dtbs)
+    payload = gz + dtb_bundle
     check = zlib.decompressobj(31)
     decoded = check.decompress(payload) + check.flush()
-    if decoded != raw or check.unused_data != dtb:
-        raise SystemExit("appended-FDT boundary verification failed")
-    a.output.parent.mkdir(parents=True, exist_ok=True)
-    a.output.write_bytes(payload)
-    print(f"PASS: {a.variant} Image.gz-dtb; kernel={len(gz)} DTB={len(dtb)} total={len(payload)}")
+    if decoded != raw or check.unused_data != dtb_bundle:
+        raise SystemExit("multi-FDT appended boundary verification failed")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_bytes(payload)
+    print(f"PASS: {args.variant} Image.gz-dtb; kernel={len(gz)} FDTs={len(dtbs)} total-FDT={len(dtb_bundle)} total={len(payload)}")
+    for board, msm in sorted(pairs):
+        print(f"  board=0x{board:x} msm=0x{msm:x}")
     print(f"SHA256: {hashlib.sha256(payload).hexdigest()}")
 
 if __name__ == "__main__":

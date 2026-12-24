@@ -129,6 +129,25 @@ def verify_boot_hash_descriptor(vbmeta_path: Path, boot_image: bytes) -> dict:
         "descriptor_flags": desc_flags,
     }
 
+def validate_fdt_bundle(bundle: bytes) -> int:
+    """Validate a contiguous list of FDTs appended after the gzip kernel."""
+    pos = 0
+    count = 0
+    while pos < len(bundle):
+        if pos + 40 > len(bundle):
+            raise ValueError("truncated FDT in appended DTB bundle")
+        (magic, total, off_struct, off_strings, _rsv, _ver, _last, _cpu,
+         size_strings, size_struct) = struct.unpack_from(">10I", bundle, pos)
+        if magic != 0xD00DFEED or total < 40 or pos + total > len(bundle):
+            raise ValueError("invalid FDT magic/totalsize in appended DTB bundle")
+        if off_struct + size_struct > total or off_strings + size_strings > total:
+            raise ValueError("FDT block offsets exceed totalsize")
+        pos += total
+        count += 1
+    if count == 0 or pos != len(bundle):
+        raise ValueError("empty or malformed appended FDT bundle")
+    return count
+
 def unpack_header(image: bytes):
     if len(image) < PAGE or image[:8] != b"ANDROID!":
         raise ValueError("base is not an Android boot image")
@@ -179,9 +198,8 @@ def main():
     raw = dec.decompress(payload) + dec.flush()
     fdt = dec.unused_data
     if not dec.eof or len(fdt) < 40:
-        raise SystemExit("kernel payload is not gzip followed by one FDT")
-    if struct.unpack_from(">I", fdt, 0)[0] != 0xD00DFEED or struct.unpack_from(">I", fdt, 4)[0] != len(fdt):
-        raise SystemExit("appended FDT magic/totalsize mismatch")
+        raise SystemExit("kernel payload is not gzip followed by an FDT bundle")
+    fdt_count = validate_fdt_bundle(fdt)
 
     page = info["page_size"]
     ramdisk_off = align(page + len(payload), page)
@@ -214,7 +232,7 @@ def main():
     if check[576:596] != digest.digest() or check[page:page + len(payload)] != payload:
         raise SystemExit("repacked boot ID/kernel payload verification failed")
 
-    print("PASS: Android boot header v1 repack; exact ROM ramdisk/cmdline preserved")
+    print("PASS: Android boot header v1 repack; exact ROM ramdisk/cmdline preserved")\n    print(f"Appended DTB bundle: PASS ({fdt_count} FDTs)")
     print(f"boot partition bytes: {len(check)}")
     print(f"kernel payload bytes: {len(payload)} (raw kernel {len(raw)} + FDT {len(fdt)})")
     print(f"ROM boot descriptor: PASS ({descriptor['hash_algorithm']}, {descriptor['image_size']} bytes)")

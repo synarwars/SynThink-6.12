@@ -43,29 +43,35 @@ except (OSError, EOFError) as exc:
 if decompressed != raw.read_bytes():
     raise SystemExit("Image.gz does not decompress byte-for-byte to Image")
 
-dtbs = sorted(boot.glob("dts/qcom/*beryllium*.dtb"))
-if not dtbs:
-    raise SystemExit("No beryllium DTBs were produced")
-names = [p.name.lower() for p in dtbs]
+BOARD_MATRIX = {
+    (0x3c, 0x20000), (0x3c, 0x20001), (0x3d, 0x20001),
+    (0x3e, 0x20001), (0x45, 0x20001),
+}
+dtbs = sorted(boot.glob("dts/qcom/*beryllium*board-*.dtb"))
+if len(dtbs) != 10:
+    raise SystemExit(f"Expected 10 panel/board DTBs (5 board IDs x 2 panels), found {len(dtbs)}")
 for panel in ("ebbg", "tianma"):
-    if not any(panel in name for name in names):
-        raise SystemExit(f"Missing expected {panel.upper()} panel DTB; found: {names}")
+    panel_dtbs = [p for p in dtbs if panel in p.name.lower()]
+    if len(panel_dtbs) != 5:
+        raise SystemExit(f"Expected five {panel.upper()} board DTBs, found {len(panel_dtbs)}")
 
-# The supplied ROM uses a gzip kernel followed immediately by one selected FDT.
-# Verify both panel-specific payloads and make Tianma the primary candidate.
+# ArrowOS carries multiple concatenated FDTs after the gzip kernel. Preserve
+# the same board/MSM identity matrix for each panel instead of shipping only
+# board 0x45 as a single appended FDT.
 dtb_by_panel = {
-    "tianma": next(p for p in dtbs if "tianma" in p.name.lower()),
-    "ebbg": next(p for p in dtbs if "ebbg" in p.name.lower()),
+    "tianma": sorted(p for p in dtbs if "tianma" in p.name.lower()),
+    "ebbg": sorted(p for p in dtbs if "ebbg" in p.name.lower()),
 }
 appended = {
     "Image.gz-dtb-tianma": dtb_by_panel["tianma"],
     "Image.gz-dtb-ebbg": dtb_by_panel["ebbg"],
     "Image.gz-dtb": dtb_by_panel["tianma"],
 }
-for name, dtb in appended.items():
+for name, bundle in appended.items():
+    expected_payload = compressed.read_bytes() + b"".join(dtb.read_bytes() for dtb in bundle)
     path = boot / name
-    if not path.is_file() or path.read_bytes() != compressed.read_bytes() + dtb.read_bytes():
-        raise SystemExit(f"{name} is missing or not exactly Image.gz + {dtb.name}")
+    if not path.is_file() or path.read_bytes() != expected_payload:
+        raise SystemExit(f"{name} is missing or not exactly Image.gz + all five {name} FDTs")
 
 
 # Inspect the compiled DTBs, not just their filenames. A kernel can build while
@@ -161,10 +167,7 @@ def require_text(block: str, node_name: str, text: str):
     if text not in block:
         raise SystemExit(f"{node_name}: missing required property/text: {text}")
 
-expected_panels = {
-    "sdm845-xiaomi-beryllium-tianma.dtb": ("novatek,nt36672a", "xiaomi,beryllium"),
-    "sdm845-xiaomi-beryllium-ebbg.dtb": ("ebbg,ft8719", "xiaomi,beryllium-ebbg"),
-}
+seen_matrix = {"tianma": set(), "ebbg": set()}
 for dtb in dtbs:
     with tempfile.NamedTemporaryFile(suffix=".dts") as decoded:
         result = subprocess.run(
@@ -210,21 +213,31 @@ for dtb in dtbs:
             raise SystemExit(f"{dtb.name}: missing beryllium board identity marker: {board_marker}")
     # Parse the cells numerically: dtc versions may vary in whitespace and
     # hexadecimal formatting, so exact source-string matching is brittle.
-    require_u32_cells(source, "qcom,board-id", (0x45, 0x0))
-    require_u32_cells(source, "qcom,msm-id", (0x141, 0x20001))
+    identity = re.search(r"board-([0-9a-f]{2})-msm-([0-9a-f]{5})", dtb.name)
+    if not identity:
+        raise SystemExit(f"{dtb.name}: generated board/MSM identity is missing from filename")
+    board_id, msm_id = int(identity.group(1), 16), int(identity.group(2), 16)
+    pair = (board_id, msm_id)
+    if pair not in BOARD_MATRIX:
+        raise SystemExit(f"{dtb.name}: unsupported board/MSM matrix entry {pair}")
+    require_u32_cells(source, "qcom,board-id", (board_id, 0))
+    require_u32_cells(source, "qcom,msm-id", (0x141, msm_id))
+    panel_variant = "tianma" if "tianma" in dtb.name.lower() else "ebbg"
+    seen_matrix[panel_variant].add(pair)
 
     panel = require_status(source, "panel@0", "okay")
-    expected = expected_panels.get(dtb.name)
-    if expected:
-        panel_compatible, root_compatible = expected
-        if f'"{panel_compatible}"' not in panel:
-            raise SystemExit(
-                f"{dtb.name}: panel@0 does not declare expected compatible {panel_compatible}"
-            )
-        if f'"{root_compatible}"' not in source:
-            raise SystemExit(
-                f"{dtb.name}: root node does not declare expected board compatible {root_compatible}"
-            )
+    panel_compatible, root_compatible = {
+        "tianma": ("novatek,nt36672a", "xiaomi,beryllium"),
+        "ebbg": ("ebbg,ft8719", "xiaomi,beryllium-ebbg"),
+    }[panel_variant]
+    if f'"{panel_compatible}"' not in panel:
+        raise SystemExit(
+            f"{dtb.name}: panel@0 does not declare expected compatible {panel_compatible}"
+        )
+    if f'"{root_compatible}"' not in source:
+        raise SystemExit(
+            f"{dtb.name}: root node does not declare expected board compatible {root_compatible}"
+        )
     if "tianma" in dtb.name.lower():
         touch = require_status(source, "novatek@62", "okay")
         require_text(touch, "novatek@62", 'compatible = "novatek,NVT-ts"')
@@ -296,6 +309,10 @@ for dtb in dtbs:
     # SE14 is enabled for the panel-specific touchscreen controller. Runtime
     # bus ownership, GPIO polarity and rail sequencing still require phone tests.
     require_status(source, "i2c@a98000", "okay")
+
+for panel_variant, seen in seen_matrix.items():
+    if seen != BOARD_MATRIX:
+        raise SystemExit(f"{panel_variant} board/MSM matrix incomplete: {sorted(seen)}")
 
 # Boot-critical built-ins must survive Kconfig resolution, not merely appear
 # in the requested fragments.

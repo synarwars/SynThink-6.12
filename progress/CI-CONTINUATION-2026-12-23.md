@@ -257,3 +257,20 @@ README was not modified.
 - Prior progress text incorrectly described the earlier captured-device vbmeta evidence as the governing target. That is superseded: use this exact ArrowOS boot.img + vbmeta.img pair for boot-chain baseline work. The prior assistant response that retracted flags=3 was itself incorrect; this section is authoritative.
 - Code correction in progress: make the repacker verify the vbmeta RSA signature and signed boot hash descriptor against the supplied ROM base, preserve that ROM's ramdisk/cmdline dynamically, and pad the candidate to 64 MiB. Keep vbmeta unchanged. Candidate remains untested on hardware; flags=3 means the ROM vbmeta declares verification and hashtree disabled, but this does not substitute for checking the device's actual bootloader behavior.
 - CI run #103 (51629683797) and KGSL probe (51629683822) were in progress at the last poll; check their final outcomes after the repacker update. README remains unchanged.
+
+
+## ArrowOS multi-DTB boot compatibility — 2026-12-25
+
+- Decompressed the kernel stream from the supplied ArrowOS `boot.img` and enumerated its concatenated FDT bundle: 17 FDTs total, including five Beryllium board identities:
+  - board `0x3c`, MSM `0x20000` (P0 v2)
+  - board `0x3c`, MSM `0x20001` (P0 v2.1)
+  - board `0x3d`, MSM `0x20001` (P1 v2.1)
+  - board `0x3e`, MSM `0x20001` (P2 v2.1)
+  - board `0x45`, MSM `0x20001` (MP v2.1)
+- These Beryllium reference FDTs are the same size for the v2.1 set and differ only in a few bytes, including board identity/model string. The previous SynThink artifact carried only board `0x45` and appended one FDT, which did not cover the full ROM board matrix.
+- The ROM reference DTBs show both `novatek@62` and `focaltech@38` nodes on I2C controller `0xa98000`; both nodes are present/enabled in the inspected board-0x45 FDT. Current SynThink source still keeps panel-specific touch nodes separate (Tianma/Novatek and EBBG/FocalTech) pending a safe ownership review of their shared GPIO31/32 and runtime probe behavior. Do not blindly enable both in one tree.
+- Added `scripts/expand-beryllium-board-dtbs.py` to generate the five observed board/MSM identity combinations from each compiled panel DTB by changing only the two root identity properties. The original compiled panel DTBs remain intact.
+- Updated `scripts/append-beryllium-dtb.py` to require and append all five FDTs for the selected panel, matching the multi-FDT structure observed in ArrowOS. Updated the artifact validator to require all ten DTBs (five board identities x two panel variants) and verify each identity and appended bundle.
+- Updated the Android boot-v1 repacker to validate a contiguous FDT bundle rather than assuming exactly one FDT. Added regression coverage for one- and two-FDT bundles.
+- The expansion logic was exercised locally against the downloaded SynThink run-#102 Tianma and EBBG DTBs: it generated ten DTBs. Both five-FDT bundles passed decompression-boundary and board/MSM identity validation. This is structural validation only; no device boot is claimed.
+- Main build and boot-chain audit are being rerun for these changes. The ROM vbmeta remains unchanged; the exact ArrowOS vbmeta signature and original boot descriptor verification remain the baseline. README unchanged.
