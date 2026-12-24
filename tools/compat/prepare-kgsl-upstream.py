@@ -76,8 +76,21 @@ adreno = (root / "adreno.h").read_text()
 if "ADRENO_TARGET(a630" not in adreno:
     raise SystemExit("Pinned KGSL source does not contain the Adreno 630 target")
 
-# Enforce a single GPU owner: the DRM Adreno component must not match the
-# standard qcom,adreno node that KGSL claims on SDM845.
+# Enforce one Adreno implementation, not merely one DT match. The DRM MSM
+# composite must retain DPU/DSI display objects while excluding its duplicate
+# Adreno GPU backend; otherwise vmlinux fails with duplicate A6xx symbols.
+drm_makefile = Path("drivers/gpu/drm/msm/Makefile")
+drm_make = drm_makefile.read_text()
+old_link = "msm-y += $(adreno-y) $(msm-display-y)"
+new_link = "# Adreno is owned by Qualcomm KGSL on this Android target. Keep MSM DRM's\n# DPU/DSI display path, but do not link the duplicate DRM Adreno GPU backend.\nmsm-y += $(msm-display-y)"
+if old_link in drm_make:
+    drm_make = drm_make.replace(old_link, new_link, 1)
+elif new_link not in drm_make:
+    raise SystemExit("DRM MSM composite does not match the expected Adreno/display link layout")
+if "msm-y += $(adreno-y)" in drm_make:
+    raise SystemExit("DRM Adreno objects are still linked alongside KGSL")
+drm_makefile.write_text(drm_make)
+
 for source, marker in (
     (Path("drivers/gpu/drm/msm/msm_drv.c"), "static const struct of_device_id msm_gpu_match[]"),
     (Path("drivers/gpu/drm/msm/adreno/adreno_device.c"), "static const struct of_device_id dt_match[]"),
@@ -87,4 +100,4 @@ for source, marker in (
     end = body.index("};", start)
     if '"qcom,adreno"' in body[start:end]:
         raise SystemExit(f"DRM still matches the KGSL-owned Adreno node: {source}")
-print("PASS: Qualcomm KGSL pinned source verified; in-tree mode prepared; DRM/ KGSL GPU ownership is exclusive.")
+print("PASS: KGSL is the only Adreno backend; DRM MSM retains display-only objects.")
