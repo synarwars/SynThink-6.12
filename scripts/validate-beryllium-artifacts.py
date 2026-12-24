@@ -460,10 +460,18 @@ if {path.name for path in touch_firmware} != expected_touch_firmware:
 for path in touch_firmware:
     if path.stat().st_size == 0:
         raise SystemExit(f"Empty touchscreen firmware: {path}")
-if any(line.startswith("CONFIG_QCOM_KGSL=") for line in resolved):
-    raise SystemExit(
-        "KGSL is enabled in the production experiment config while DRM/MSM owns the GPU node"
-    )
+# KGSL is deliberately a loadable module: the beryllium Adreno node is
+# assigned to KGSL, while DRM MSM remains built-in for the DPU/DSI display
+# pipeline. Reject both a missing module and an accidental built-in collision.
+if "CONFIG_QCOM_KGSL=m" not in resolved:
+    raise SystemExit("CONFIG_QCOM_KGSL must resolve to m for the beryllium GPU ownership plan")
+if "CONFIG_QCOM_KGSL=y" in resolved:
+    raise SystemExit("CONFIG_QCOM_KGSL=y would collide with the intended modular KGSL design")
+for key in ("CONFIG_QCOM_KGSL_UPSTREAM=y", "CONFIG_QCOM_KGSL_CORESIGHT=y",
+            "CONFIG_CORESIGHT=y", "CONFIG_DRM_MSM=y", "CONFIG_DRM_MSM_DPU=y",
+            "CONFIG_DRM_MSM_DSI=y", "CONFIG_DRM_FBDEV_EMULATION=y"):
+    if key not in resolved:
+        raise SystemExit(f"Missing GPU/display ownership or display pipeline config: {key}")
 
 # Emit a separate non-display readiness report so CI evidence covers the
 # first-stage storage/security path and SDM845 platform providers as well.
