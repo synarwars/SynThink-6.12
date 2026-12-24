@@ -98,7 +98,7 @@ def verify_boot_hash_descriptor(vbmeta_path: Path, boot_image: bytes) -> dict:
             if len(body) < 116:
                 raise ValueError("truncated AVB hash descriptor")
             image_size = struct.unpack_from(">Q", body, 0)[0]
-            hash_algorithm = body[8:40].split(b"\\0", 1)[0].decode("ascii")
+            hash_algorithm = body[8:40].split(b"\0", 1)[0].decode("ascii")
             name_len, salt_len, digest_len, desc_flags = struct.unpack_from(">IIII", body, 40)
             var_end = 116 + name_len + salt_len + digest_len
             if var_end > len(body):
@@ -144,7 +144,7 @@ def unpack_header(image: bytes):
     end = ro + rs
     if end > len(image):
         raise ValueError("ramdisk exceeds base boot image")
-    cmdline = image[64:576].split(b"\\0", 1)[0] + image[608:1632].split(b"\\0", 1)[0]
+    cmdline = image[64:576].split(b"\0", 1)[0] + image[608:1632].split(b"\0", 1)[0]
     return {
         "kernel_size": ks, "kernel_addr": ka, "ramdisk_size": rs,
         "ramdisk_addr": ra, "second_size": ss, "second_addr": sa,
@@ -196,7 +196,7 @@ def main():
     digest.update(info["ramdisk"]); digest.update(struct.pack("<I", len(info["ramdisk"])))
     digest.update(b""); digest.update(struct.pack("<I", 0))
     digest.update(b""); digest.update(struct.pack("<I", 0))
-    header[576:608] = digest.digest() + b"\\0" * 12
+    header[576:608] = digest.digest() + b"\0" * 12
 
     out = bytearray(BOOT_PARTITION_SIZE)
     out[:page] = header

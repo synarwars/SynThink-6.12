@@ -63,8 +63,8 @@ class BootV1RepackTest(unittest.TestCase):
                 "--kernel-payload", str(root / "payload"),
                 "--vbmeta", str(root / "vbmeta.img"), "--output", str(output)
             ]
-            with patch.object(REPACK, "verify_vbmeta", return_value=2), \\
-                 patch.object(REPACK, "verify_boot_hash_descriptor", return_value={"hash_algorithm":"sha256","image_size":1234,"digest":"00"}), \\
+            with patch.object(REPACK, "verify_vbmeta", return_value=2), \
+                 patch.object(REPACK, "verify_boot_hash_descriptor", return_value={"hash_algorithm":"sha256","image_size":1234,"digest":"00"}), \
                  patch("sys.argv", argv), contextlib.redirect_stdout(io.StringIO()):
                 REPACK.main()
 
