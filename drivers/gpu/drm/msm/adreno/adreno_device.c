@@ -280,8 +280,12 @@ static void adreno_shutdown(struct platform_device *pdev)
 	WARN_ON_ONCE(adreno_system_suspend(&pdev->dev));
 }
 
+/*
+ * KGSL owns the Android SDM845 Adreno 630 node (compatible "qcom,adreno").
+ * Keep DRM's Adreno component driver away from that node; DRM still binds
+ * the DPU/DSI display components through the MSM master driver.
+ */
 static const struct of_device_id dt_match[] = {
-	{ .compatible = "qcom,adreno" },
 	{ .compatible = "qcom,adreno-3xx" },
 	/* for compatibility with imx5 gpu: */
 	{ .compatible = "amd,imageon" },
