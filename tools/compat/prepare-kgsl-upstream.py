@@ -27,6 +27,51 @@ if "obj-$(CONFIG_QCOM_KGSL) += msm_kgsl.o" not in text:
     raise SystemExit("KGSL aggregate target is missing")
 kbuild.write_text(text)
 
+# Linux 6.12 added a trace-ID map argument to coresight_ops_source.enable.
+# Keep the KGSL implementation body unchanged and adapt only its API wrapper.
+coresight = root / "adreno_coresight.c"
+body = coresight.read_text()
+old = """#if (KERNEL_VERSION(6, 4, 0) >= LINUX_VERSION_CODE)
+static int adreno_coresight_enable(struct coresight_device *csdev,
+\t\t\t\tstruct perf_event *event, u32 mode)
+{
+\treturn _adreno_coresight_enable(csdev, event, mode);
+}
+#else
+static int adreno_coresight_enable(struct coresight_device *csdev,
+\t\t\t\tstruct perf_event *event, enum cs_mode mode)
+{
+\treturn _adreno_coresight_enable(csdev, event, mode);
+}
+#endif"""
+new = """#if (KERNEL_VERSION(6, 12, 0) <= LINUX_VERSION_CODE)
+static int adreno_coresight_enable(struct coresight_device *csdev,
+\t\t\t\tstruct perf_event *event, enum cs_mode mode,
+\t\t\t\tstruct coresight_trace_id_map *id_map)
+{
+\treturn _adreno_coresight_enable(csdev, event, mode);
+}
+#elif (KERNEL_VERSION(6, 4, 0) >= LINUX_VERSION_CODE)
+static int adreno_coresight_enable(struct coresight_device *csdev,
+\t\t\t\tstruct perf_event *event, u32 mode)
+{
+\treturn _adreno_coresight_enable(csdev, event, mode);
+}
+#else
+static int adreno_coresight_enable(struct coresight_device *csdev,
+\t\t\t\tstruct perf_event *event, enum cs_mode mode)
+{
+\treturn _adreno_coresight_enable(csdev, event, mode);
+}
+#endif"""
+if old in body:
+    body = body.replace(old, new, 1)
+elif new not in body:
+    raise SystemExit("Unrecognized KGSL CoreSight enable wrapper; refusing blind API patch")
+if body.count("struct coresight_trace_id_map *id_map") != 1:
+    raise SystemExit("Linux 6.12 CoreSight trace-ID map adapter missing or duplicated")
+coresight.write_text(body)
+
 adreno = (root / "adreno.h").read_text()
 if "ADRENO_TARGET(a630" not in adreno:
     raise SystemExit("Pinned KGSL source does not contain the Adreno 630 target")
