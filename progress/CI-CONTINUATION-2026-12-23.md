@@ -496,3 +496,10 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Followed the upstream MSM DRM implementation: `msm_init_vram()` reads `memory-region` from its MDSS device node and allocates the VRAM pool through `dma_alloc_attrs()`. The beryllium DT previously reserved the bootloader splash framebuffer at `0x9d400000/0x2400000` but did not mark it as a DMA pool or bind it to MDSS. That left the DPU/fbdev VRAM handoff path incomplete.
 - Corrected the reserved region to `compatible = "shared-dma-pool"; no-map;` and attached it to `&mdss` with `memory-region = <&cont_splash_mem>`. Linux 6.12 `of_reserved_mem` supports this shared DMA pool with `no-map`; the MDSS platform device receives the coherent allocation pool through `of_dma_configure`. The artifact validator now fails if either the pool compatibility or MDSS phandle is missing.
 - This fixes the static memory-pool wiring expected by upstream MSM DRM's VRAM allocator; it still does not prove that the actual bootloader splash pixels are preserved through DPU probe or that Android HWC takes over successfully. Both require boot testing.
+
+
+## KGSL label cleanup guard correction — 2026-12-25
+
+- Full build #51679873627 stopped before compilation in the KGSL preparation step. The exact multi-line string replacement for the unused IOMMU labels did not match the submodule checkout, so the fail-closed guard aborted; no kernel compile or AnyKernel package occurred. The partial 118 KB artifact is diagnostics only.
+- Replaced that brittle whole-block match with function-scoped regex removal of only the two compiler-reported unused labels in `kgsl_iommu_setup_context_common()` and the one unused `err` label in `kgsl_iommu_setup_context_standard()`. Cleanup calls, live `goto err_node_put`, and return paths remain intact.
+- The continuous-splash DMA pool now also has explicit config requirements `CONFIG_OF_RESERVED_MEM=y` and `CONFIG_DMA_COHERENT_POOL=y` in the services fragment and both fail-closed config gates, so MDSS can actually receive the shared reserved pool through `of_dma_configure`.
