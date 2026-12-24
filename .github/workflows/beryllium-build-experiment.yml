@@ -232,16 +232,14 @@ jobs:
               raise SystemExit(1)
           PY
           export KCFLAGS="-I$GITHUB_WORKSPACE/out/security/selinux"
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image Image.gz dtbs
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image Image.gz dtbs modules
           test -s out/arch/arm64/boot/Image
           # KGSL must be emitted as a loadable module; DRM Adreno remains linked for its
           # own non-beryllium devices and registration code.
           test -s out/drivers/gpu/msm/msm_kgsl.ko
           echo "PASS: KGSL module exists; DRM Adreno backend and DPU/DSI remain linked."
-          # Build and stage every module selected by the resolved beryllium config.
-          # This does not imply ROM compatibility; it prevents CI from silently
-          # omitting modules that are configured as =m (Wi-Fi/BT/audio/video/IPA).
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" modules
+          # Stage every module selected by the resolved beryllium config. This does not
+          # imply ROM compatibility; it prevents silently omitting =m drivers.
           make O=out ARCH=arm64 LLVM=1 modules_install INSTALL_MOD_PATH="$GITHUB_WORKSPACE/out/modules-root" INSTALL_MOD_STRIP=1
           MODULE_ROOT=out/modules-root/lib/modules
           test -d "$MODULE_ROOT"
