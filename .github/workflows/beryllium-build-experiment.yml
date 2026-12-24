@@ -237,7 +237,12 @@ jobs:
           # KGSL must be emitted as a loadable module; DRM Adreno remains linked for its
           # own non-beryllium devices and registration code.
           test -s out/drivers/gpu/msm/msm_kgsl.ko
-          echo "PASS: KGSL module exists; DRM Adreno backend and DPU/DSI remain linked."
+          KGSL_DEPS="$(modinfo -F depends out/drivers/gpu/msm/msm_kgsl.ko)"
+          if [ -n "$KGSL_DEPS" ]; then
+            echo "KGSL has module dependencies that must be packaged/loaded first: $KGSL_DEPS"
+            exit 1
+          fi
+          echo "PASS: KGSL module has no external module dependencies; DRM Adreno backend and DPU/DSI remain linked."
           # Stage every module selected by the resolved beryllium config. This does not
           # imply ROM compatibility; it prevents silently omitting =m drivers.
           make O=out ARCH=arm64 LLVM=1 modules_install INSTALL_MOD_PATH="$GITHUB_WORKSPACE/out/modules-root" INSTALL_MOD_STRIP=1
