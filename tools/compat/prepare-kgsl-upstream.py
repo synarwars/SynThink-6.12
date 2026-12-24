@@ -192,30 +192,45 @@ for relative, signatures in staticize.items():
             body = body.replace(signature, "static " + signature, 1)
     source.write_text(body)
 
-# Remove two dead locals in the RGMU clock callback; the OPP helper owns
-# the operation and the callback does not need a separate device/return value.
+# Remove only the genuinely unused locals from a6xx_rgmu_clock_set().
+# Keep the RGMU device pointer in a6xx_rgmu_enable_clks(): that function
+# dereferences its clocks, platform device and bulk clock array.
 rgmu_c = root / "adreno_a6xx_rgmu.c"
 body = rgmu_c.read_text()
-old = """\tstruct kgsl_device *device = KGSL_DEVICE(adreno_dev);
+
+def patch_function(source, signature, next_signature, old_block, new_block, label):
+    start = source.index(signature)
+    end = source.index(next_signature, start)
+    function = source[start:end]
+    if function.count(old_block) != 1:
+        raise SystemExit(f"Unexpected {label} body; refusing blind KGSL cleanup")
+    function = function.replace(old_block, new_block, 1)
+    return source[:start] + function + source[end:]
+
+body = patch_function(
+    body,
+    "static int a6xx_rgmu_clock_set(",
+    "static int a6xx_gpu_boot(",
+    """\tstruct kgsl_device *device = KGSL_DEVICE(adreno_dev);
 \tstruct a6xx_rgmu_device *rgmu = to_a6xx_rgmu(adreno_dev);
 \tstruct kgsl_pwrctrl *pwr = &device->pwrctrl;
-"""
-new = """\tstruct kgsl_device *device = KGSL_DEVICE(adreno_dev);
-\tstruct kgsl_pwrctrl *pwr = &device->pwrctrl;
-"""
-if old in body:
-    body = body.replace(old, new, 1)
-old = """\tstruct kgsl_pwrlevel *level = &pwr->pwrlevels[pwrlevel];
+\tstruct kgsl_pwrlevel *level = &pwr->pwrlevels[pwrlevel];
 \tint ret;
+""",
+    """\tstruct kgsl_device *device = KGSL_DEVICE(adreno_dev);
+\tstruct kgsl_pwrctrl *pwr = &device->pwrctrl;
+\tstruct kgsl_pwrlevel *level = &pwr->pwrlevels[pwrlevel];
+""",
+    "a6xx_rgmu_clock_set",
+)
 
-\tif (pwrlevel == INVALID_DCVS_IDX)
-"""
-new = """\tstruct kgsl_pwrlevel *level = &pwr->pwrlevels[pwrlevel];
-
-\tif (pwrlevel == INVALID_DCVS_IDX)
-"""
-if old in body:
-    body = body.replace(old, new, 1)
+enable_start = body.index("static int a6xx_rgmu_enable_clks(")
+enable_end = body.index("\n}", enable_start)
+enable_clks = body[enable_start:enable_end]
+if "struct a6xx_rgmu_device *rgmu = to_a6xx_rgmu(adreno_dev);" not in enable_clks:
+    raise SystemExit("a6xx_rgmu_enable_clks lost its required RGMU device pointer")
+if "rgmu->rgmu_clk" not in enable_clks or "rgmu->clks" not in enable_clks:
+    raise SystemExit("a6xx_rgmu_enable_clks no longer has required clock references")
 rgmu_c.write_text(body)
 
 print("PASS: KGSL module mode, DRM Adreno registration, governor selection, and KGSL warning cleanup verified.")
