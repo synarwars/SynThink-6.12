@@ -172,8 +172,16 @@ jobs:
           test -d "$MODULE_ROOT"
           MODULE_COUNT="$(find "$MODULE_ROOT" -type f -name '*.ko' | wc -l)"
           test "$MODULE_COUNT" -gt 0
-          printf 'Built and staged modules: %s\\n' "$MODULE_COUNT" > out/MODULE-COUNT.txt
-          find "$MODULE_ROOT" -type f -name '*.ko' -printf '%P\\n' | sort > out/MODULE-INVENTORY.txt
+          printf 'Built and staged modules: %s\n' "$MODULE_COUNT" > out/MODULE-COUNT.txt
+          find "$MODULE_ROOT" -type f -name '*.ko' -printf '%P\n' | sort > out/MODULE-INVENTORY.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          count = int(Path("out/MODULE-COUNT.txt").read_text().split(":", 1)[1].strip())
+          inventory = Path("out/MODULE-INVENTORY.txt").read_text().splitlines()
+          if len(inventory) != count or any(not line.endswith(".ko") for line in inventory):
+              raise SystemExit(f"Module inventory mismatch: expected {count}, got {len(inventory)}")
+          print(f"PASS: module inventory has {count} individual .ko paths")
+          PY
           tar -C out/modules-root -czf out/beryllium-modules.tar.gz lib/modules
           test -s out/beryllium-modules.tar.gz
           printf "Module files: %s\\nUncompressed module tree: %s\\nCompressed module archive: %s\\n" "$MODULE_COUNT" "$(du -sh "$MODULE_ROOT" | cut -f1)" "$(du -sh out/beryllium-modules.tar.gz | cut -f1)" > out/MODULE-PACKAGE-SUMMARY.txt

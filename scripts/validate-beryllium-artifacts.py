@@ -297,6 +297,11 @@ required_boot_config = (
     # Android first-stage mounts and encrypted /data dependencies. These must
     # be built in because the supplied legacy ramdisk has no kernel modules.
     "CONFIG_BLK_DEV_INITRD=y",
+    "CONFIG_BLK_DEV_DM=y",
+    "CONFIG_DM_CRYPT=y",
+    "CONFIG_DM_VERITY=y",
+    "CONFIG_DM_VERITY_FEC=y",
+    "CONFIG_DM_SNAPSHOT=y",
     "CONFIG_DEVTMPFS=y",
     "CONFIG_DEVTMPFS_MOUNT=y",
     "CONFIG_EXT4_FS=y",
@@ -358,6 +363,11 @@ if any(line.startswith("CONFIG_QCOM_KGSL=") for line in resolved):
 # first-stage storage/security path and SDM845 platform providers as well.
 readiness = out / "BOOT-READINESS-CONFIG.txt"
 readiness_groups = {
+    "FIRST_STAGE_DEVICE_MAPPER": (
+        "CONFIG_BLK_DEV_DM=y", "CONFIG_DM_CRYPT=y",
+        "CONFIG_DM_VERITY=y", "CONFIG_DM_VERITY_FEC=y",
+        "CONFIG_DM_SNAPSHOT=y",
+    ),
     "FIRST_STAGE_STORAGE_AND_ENCRYPTION": (
         "CONFIG_BLK_DEV_INITRD=y", "CONFIG_DEVTMPFS_MOUNT=y",
         "CONFIG_SCSI_UFSHCD=y", "CONFIG_SCSI_UFS_QCOM=y",

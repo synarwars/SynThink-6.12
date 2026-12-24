@@ -6,6 +6,11 @@ from pathlib import Path
 REQUIRED = {
     "CONFIG_ARCH_QCOM": "y",
     "CONFIG_BLK_DEV_INITRD": "y",
+    "CONFIG_BLK_DEV_DM": "y",
+    "CONFIG_DM_CRYPT": "y",
+    "CONFIG_DM_VERITY": "y",
+    "CONFIG_DM_VERITY_FEC": "y",
+    "CONFIG_DM_SNAPSHOT": "y",
     "CONFIG_DEVTMPFS": "y",
     "CONFIG_DEVTMPFS_MOUNT": "y",
     "CONFIG_EXT4_FS": "y",

@@ -90,3 +90,10 @@ CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y
 # SDM845 requires the Qualcomm Limits Management Hardware driver built-in.
 # Keep CPU thermal mitigation available during early boot; do not leave it as a module.
 CONFIG_QCOM_LMH=y
+
+# Android first-stage Device Mapper targets must be built in; modules may load too late for dm-* mounts.
+CONFIG_BLK_DEV_DM=y
+CONFIG_DM_CRYPT=y
+CONFIG_DM_VERITY=y
+CONFIG_DM_VERITY_FEC=y
+CONFIG_DM_SNAPSHOT=y
