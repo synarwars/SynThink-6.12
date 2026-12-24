@@ -20,7 +20,7 @@ on:
       - '.gitmodules'
       - 'KernelSU'
       - 'include/**'
-      - 'drivers/gpu/drm/**'
+      - 'drivers/gpu/**'
       - 'arch/arm64/boot/dts/qcom/**'
 permissions:
   contents: read
@@ -135,6 +135,14 @@ jobs:
           python3 tools/compat/convert-intel-hex-firmware.py --input-dir firmware --output-dir "$GITHUB_WORKSPACE/out/touch-fw"
           test -s out/touch-fw/novatek_nt36672_e10_hw01.fw
           test -s out/touch-fw/novatek_nt36672_e10_hw02.fw
+      - name: Integrate pinned KGSL as the built-in Adreno 630 owner
+        run: |
+          set -euo pipefail
+          KGSL_PIN=9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473
+          test "$(git -C drivers/gpu/msm rev-parse HEAD)" = "$KGSL_PIN"
+          python3 tools/compat/prepare-kgsl-upstream.py
+          grep -q 'obj-y.*msm_kgsl.o' drivers/gpu/msm/Kbuild || grep -q 'obj-\$(CONFIG_QCOM_KGSL).*msm_kgsl.o' drivers/gpu/msm/Kbuild
+          echo "PASS: pinned Qualcomm KGSL source prepared for in-tree built-in build."
       - name: Verify pinned BakaSU submodule
         run: |
           set -euo pipefail
@@ -169,6 +177,27 @@ jobs:
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
           scripts/config --file out/.config --set-str EXTRA_FIRMWARE_DIR "$GITHUB_WORKSPACE/out/touch-fw"
           make O=out ARCH=arm64 LLVM=1 olddefconfig
+          # KGSL must survive Kconfig resolution as a built-in driver, while
+          # DRM/MSM remains enabled for DPU/DSI display.
+          python3 - <<'PY'
+          from pathlib import Path
+          cfg = set(Path("out/.config").read_text().splitlines())
+          required = [
+              "CONFIG_QCOM_KGSL=y",
+              "CONFIG_QCOM_KGSL_UPSTREAM=y",
+              "CONFIG_NVMEM_QCOM_QFPROM=y",
+              "CONFIG_ARM_SMMU=y",
+              "CONFIG_PM_DEVFREQ=y",
+              "CONFIG_DEVFREQ_GOV_SIMPLE_ONDEMAND=y",
+              "CONFIG_DRM_MSM=y",
+              "CONFIG_DRM_MSM_DPU=y",
+          ]
+          missing = [item for item in required if item not in cfg]
+          print("KGSL/Adreno-630 resolved config:", *required, sep="\\n")
+          if missing:
+              print("Missing after olddefconfig:", *missing, sep="\\n")
+              raise SystemExit(1)
+          PY
           # Fail early if Kconfig silently drops SELinux because one of its dependencies is missing.
           python3 - <<'PY'
           from pathlib import Path
@@ -203,6 +232,9 @@ jobs:
           export KCFLAGS="-I$GITHUB_WORKSPACE/out/security/selinux"
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 CC="ccache clang" Image Image.gz dtbs
           test -s out/arch/arm64/boot/Image
+          # This object must be linked into vmlinux as built-in KGSL, not emitted as .ko.
+          test -s out/drivers/gpu/msm/msm_kgsl.o
+          echo "PASS: built-in KGSL object exists; DRM remains enabled for DPU/DSI."
           # Build and stage every module selected by the resolved beryllium config.
           # This does not imply ROM compatibility; it prevents CI from silently
           # omitting modules that are configured as =m (Wi-Fi/BT/audio/video/IPA).

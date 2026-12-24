@@ -1016,12 +1016,12 @@ bool msm_disp_drv_should_bind(struct device *dev, bool dpu_driver)
 #endif
 
 /*
- * We don't know what's the best binding to link the gpu with the drm device.
- * Fow now, we just hunt for all the possible gpus that we support, and add them
- * as components.
+ * On Android SDM845, KGSL is the sole owner of the Adreno 630 GPU and
+ * provides the /dev/kgsl-3d0 ABI expected by the vendor userspace.
+ * Do not add the "qcom,adreno" node as a DRM component: DRM remains
+ * responsible for the DPU/DSI display pipeline only.
  */
 static const struct of_device_id msm_gpu_match[] = {
-	{ .compatible = "qcom,adreno" },
 	{ .compatible = "qcom,adreno-3xx" },
 	{ .compatible = "amd,imageon" },
 	{ .compatible = "qcom,kgsl-3d0" },

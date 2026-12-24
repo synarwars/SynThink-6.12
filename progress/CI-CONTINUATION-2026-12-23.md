@@ -350,3 +350,15 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Current DTB validator checks all ten generated FDTs for the five board/MSM identities, panel compatibility and panel-specific touchscreen exclusivity; required enabled UFS/PHY, display/DSI, GPU/GMU, USB/PHY, Wi-Fi, IPA, modem remoteproc, ADSP, CDSP and Venus nodes; WCN3990/audio/firmware handoff markers; panel rails/reset/data lanes; fixed GPU/framebuffer/ramdump/ramoops/memory reserved regions and overlap; LMH nodes; and enabled I2C14.
 - This is still a defined structural gate, not a complete property-by-property comparison of every DT node against all 17 ArrowOS FDTs and not runtime proof. Continue broader DT review against the exact ROM FDT, especially camera/sensor, charger/power supply, audio/LPASS, modem/IPA, WLAN/BT and GPU KGSL/SMMU resources.
 - README unchanged.
+
+
+## KGSL / Adreno 630 in-tree port — 2026-12-25
+
+- User-reported failure is a POCO logo hang; compile-only success is not an acceptable endpoint. This change moves KGSL from the isolated external-module probe into the main kernel build.
+- Added the Qualcomm KGSL source as a pinned submodule at `drivers/gpu/msm`, commit `9ae39989ab1fe8e2bbcbd5245a0dc1e353e72473`. The source contains the A630 target, A6xx GMU/HFI, ringbuffer, devfreq and IOMMU implementations.
+- Added KGSL Kconfig and in-tree Makefile wiring. The build-preparation script removes the upstream Kbuild's external-build fallback that forcibly sets `CONFIG_QCOM_KGSL=m`, preserving the device fragment's built-in `CONFIG_QCOM_KGSL=y`.
+- Enabled KGSL, upstream compatibility mode, QFPROM/NVMEM, ARM SMMU and devfreq governor dependencies in the Beryllium fragment. CI now fails if these settings are dropped by `olddefconfig` or if `out/drivers/gpu/msm/msm_kgsl.o` is not produced.
+- GPU ownership split: KGSL exclusively binds the SDM845 Adreno node through its existing `qcom,adreno` compatible and provides the Android KGSL device ABI. DRM/MSM remains enabled for DPU/DSI display, but its GPU component matcher no longer claims the `qcom,adreno` node. This avoids two drivers probing the same GPU.
+- Explicitly enabled the existing SDM845 Adreno SMMU node in the Beryllium common DTS. Existing GPU/GMU nodes and ZAP firmware-name handoff are retained; no proprietary firmware is copied into the repository.
+- This is now an actual source/config/ownership integration, not yet a successful main-kernel build. The next gate is CI compilation and link of built-in KGSL, then review of any compiler/link errors. Runtime still requires the ROM's matching `a630_zap.mbn`, Android KGSL userspace ABI, GPU power/GMU/SMMU operation and device logs. Do not claim the boot hang is fixed until a device reaches bootanimation and homescreen.
+- README unchanged; work is on `main` and tracked in this progress directory.
