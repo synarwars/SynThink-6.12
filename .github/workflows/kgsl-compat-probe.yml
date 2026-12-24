@@ -13,6 +13,8 @@ on:
       - 'include/linux/firmware/qcom/qcom_scm.h'
       - 'include/**'
       - 'scripts/**'
+      - 'tools/compat/**'
+      - 'firmware/**'
 
 permissions:
   contents: read
@@ -89,6 +91,8 @@ jobs:
           scripts/kconfig/merge_config.sh -m -O out out/.config \
             arch/arm64/configs/synthink_beryllium.fragment \
             arch/arm64/configs/synthink_beryllium_services.fragment
+          python3 tools/compat/convert-intel-hex-firmware.py --input-dir firmware --output-dir "$GITHUB_WORKSPACE/out/touch-fw"
+          scripts/config --file out/.config --set-str EXTRA_FIRMWARE_DIR "$GITHUB_WORKSPACE/out/touch-fw"
           make O=out ARCH=arm64 LLVM=1 CC="ccache clang" olddefconfig
           grep -q '^CONFIG_ARCH_QCOM=y$' out/.config
           grep -q '^CONFIG_MODULES=y$' out/.config
