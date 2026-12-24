@@ -380,13 +380,13 @@ readiness_groups = {
     ),
 }
 with readiness.open("w") as stream:
-    stream.write("EXPERIMENTAL CONFIGURATION AUDIT — NOT DEVICE BOOT PROOF\\n")
-    stream.write("Resolved .config checks only; no runtime driver or userspace claim.\\n")
+    stream.write("EXPERIMENTAL CONFIGURATION AUDIT — NOT DEVICE BOOT PROOF\n")
+    stream.write("Resolved .config checks only; no runtime driver or userspace claim.\n")
     for group, symbols in readiness_groups.items():
-        stream.write(f"\\n[{group}]\\n")
+        stream.write(f"\n[{group}]\n")
         for symbol in symbols:
-            stream.write(f"PASS {symbol}\\n")
-    stream.write("\\nNOT VERIFIED: firmware availability, peripheral probe, modem/Wi-Fi/audio/camera runtime, touch, bootanimation and homescreen.\\n")
+            stream.write(f"PASS {symbol}\n")
+    stream.write("\nNOT VERIFIED: firmware availability, peripheral probe, modem/Wi-Fi/audio/camera runtime, touch, bootanimation and homescreen.\n")
 print(f"{readiness}: {readiness.stat().st_size} bytes")
 artifacts = [raw, compressed, *(boot / name for name in appended), config, *dtbs, readiness]
 manifest = out / "BUILD-MANIFEST.txt"

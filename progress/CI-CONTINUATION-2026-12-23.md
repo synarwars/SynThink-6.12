@@ -145,3 +145,39 @@ README was not modified.
 - Corrective workflow commit 63d269c4c5139e219e39171ef13a473c3faa2fae on main now sets `INSTALL_MOD_STRIP=1`, emits `MODULE-PACKAGE-SUMMARY.txt`, and uploads the compressed archive plus inventory/reports without separately uploading the full module tree. This should reduce artifact size while retaining the modules payload. A new CI run must verify the correction.
 - Current open device blockers are unchanged: FTS FT8719 and NVT NT36xxx production ports are not integrated; the generic module set is not yet compared against a specific target ROM; charger driver selection and runtime need validation; GPU DRM/KGSL ownership and Android UAPI compatibility remain unresolved; and no physical POCO logo -> bootanimation -> interactive homescreen evidence exists.
 - No image is approved for flashing. README remains unchanged; progress is recorded here.
+
+
+## Whole-system continuation — 2026-12-24
+
+### CI run #94 — current main baseline
+
+- Full Beryllium build run #94 (Actions ID 51390401759) completed SUCCESS on commit 00f5ac88c1d6876cfb87963d9fff3e9cfa1520b9. Build and BakaSU source-preflight jobs both passed. Elapsed build workflow time: 30m 08s (17:08:31–17:38:39 UTC).
+- Artifact 17688919569, 95,394,373 bytes (~91 MiB), SHA-256 `32a15fda5d644e240cfe14ff81d2bb88527666e7df75e28e13464cdbf2a5c42a`. It contains Image, Image.gz, both Tianma/EBBG Image.gz+DTB payloads, both DTBs, resolved config and audit reports, plus a 17 MiB compressed module archive with 1,274 modules.
+- The resolved-config report passes required first-stage storage/encryption, Binder/SELinux, UFS, thermal/LMH, USB DWC3 gadget/PHY and PMI8998 SMB2 charger symbols. Both panel-specific appended DTB payloads pass the structural/integrity validator.
+- BakaSU v1.0.0 source pin and manual-hook source markers pass preflight. Runtime root, Manager handshake and policy behavior remain unverified.
+- KGSL Linux 6.12 compatibility probe #60 passed as a compatibility probe only; it does not integrate KGSL as the production GPU owner or prove Android userspace UAPI compatibility.
+- FocalTech FT8719 probe #42 and Novatek NT36xxx probe #46 passed compile-only compatibility jobs. The production vendor drivers remain absent from this tree; the touchscreen guard correctly marks both as BLOCKED/not integrated. Do not enable unrelated upstream NT11205 as a substitute.
+- Config audit #22 passed for the services fragment, but the services overlay is still explicitly experimental and not a validated ROM baseline. The main build continues to use a preliminary config merged with that overlay; successful compilation is not boot certification.
+
+### Whole-device findings and remaining blockers
+
+- **Boot chain / image format:** current artifacts are kernel payloads, not a boot.img. The repository has a header-v1 repacker and a separate reference audit against SynThink-5.4 release images. The reference release provides boot-4.9-gua.img, boot-working.img and boot.img, but no vbmeta image. The repacker deliberately requires a verifiable vbmeta image with verification-disabled flags, exact 64 MiB boot partition, exact live-ROM ramdisk hash and exact cmdline. No verified candidate boot image or safe flash ZIP can be produced from run #94 alone.
+- **Storage / encryption / init:** resolved config and DTB checks pass for UFS, ext4/F2FS, initramfs/devtmpfs and fscrypt/UFS inline crypto. Actual ROM fstab, key handoff, mount sequence and Android init remain untested.
+- **Power / charging / thermal:** SMB2 charger is now built-in and required by the static gate; regulator binding, battery telemetry, charging and thermal behavior still require runtime checks.
+- **USB:** DWC3 gadget, QMP USB and QUSB2 PHY are now required built-ins; ADB enumeration, role switching and OTG are not runtime tested.
+- **Wi-Fi / Bluetooth / modem / IPA:** selected modules are built and staged, but their ABI, firmware/NVRAM, remoteproc startup and ROM module-load policy are not matched to the target ROM.
+- **Audio / camera / video:** ASoC, CAMSS/Venus and dependencies are compiled where selected, but firmware, module loading, codec, camera sensors and media pipelines are not validated on hardware.
+- **GPU / display:** DRM/MSM is the configured GPU owner and the KGSL compatibility probe passes, but runtime KGSL/DRM ownership, userspace UAPI, panel power sequencing and frame presentation are unverified.
+- **Touch:** FT8719 and NT36xxx production drivers are not integrated; touchscreen input and gesture functionality remain blocked.
+- **BakaSU:** source pin/preflight and compilation pass; runtime su and Manager integration remain unverified.
+- **Boot milestones:** no physical evidence yet for POCO logo -> Android bootanimation -> interactive homescreen. All current artifacts remain NOT FLASHABLE.
+
+### CI validator corrections
+
+- Fixed escaped newline sequences in the generated BOOT-READINESS-CONFIG.txt writer so the report is emitted as readable multi-line text rather than literal `\\n` characters.
+- Tightened boot-base reference matching to require a 64 MiB image, Android boot header v1, 4096-byte page size, 1648-byte header, non-empty kernel/ramdisk, no second stage or recovery_dtbo, expected load addresses, exact captured ramdisk SHA-256 and exact cmdline. This avoids accepting a superficially similar but incompatible boot base.
+- The next push-triggered Actions runs must validate these changes. README remains untouched.
+
+### Release decision
+
+- Do not publish or flash a ZIP until the stricter boot-base audit identifies a matching base and the required vbmeta verification data is available, the boot image is repacked and verified, module/firmware dependencies are mapped to the target ROM, and device testing proves bootanimation and homescreen. A ZIP that merely writes an unvalidated kernel could hard-brick or strand the phone at the POCO logo.

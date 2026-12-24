@@ -26,6 +26,8 @@ def inspect(path: Path):
     kernel_size, kernel_addr, ramdisk_size, ramdisk_addr = struct.unpack_from("<4I", data, 8)
     second_size = struct.unpack_from("<I", data, 24)[0]
     page_size, header_version = struct.unpack_from("<2I", data, 36)
+    recovery_dtbo_size = struct.unpack_from("<I", data, 1632)[0]
+    header_size = struct.unpack_from("<I", data, 1644)[0] if len(data) >= 1648 else 0
     if page_size < 512 or page_size & (page_size - 1):
         return {"file": path.name, "valid": False, "reason": f"invalid page size {page_size}"}
     kernel_off = page_size
@@ -48,11 +50,16 @@ def inspect(path: Path):
         "ramdisk_size": ramdisk_size,
         "ramdisk_addr": hex(ramdisk_addr),
         "second_size": second_size,
+        "recovery_dtbo_size": recovery_dtbo_size,
+        "header_size": header_size,
         "ramdisk_sha256": ramdisk_sha,
         "cmdline": cmdline_text,
     }
     result["matches_live_rom_base"] = (
-        header_version == 1 and page_size == 4096 and
+        len(data) == 64 * 1024 * 1024 and
+        header_version == 1 and page_size == 4096 and header_size == 1648 and
+        kernel_size > 0 and ramdisk_size > 0 and second_size == 0 and
+        recovery_dtbo_size == 0 and
         kernel_addr == 0x8000 and ramdisk_addr == 0x01000000 and
         ramdisk_sha == EXPECTED_RAMDISK_SHA256 and
         cmdline_text == EXPECTED_CMDLINE
@@ -91,6 +98,8 @@ def main():
         lines.append(
             f"{item['file']}: valid={item.get('valid')} "
             f"header_v={item.get('header_version')} page={item.get('page_size')} "
+            f"header_size={item.get('header_size')} image_size={item.get('size')} "
+            f"second={item.get('second_size')} recovery_dtbo={item.get('recovery_dtbo_size')} "
             f"ramdisk_match={item.get('ramdisk_sha256') == EXPECTED_RAMDISK_SHA256} "
             f"cmdline_match={item.get('cmdline') == EXPECTED_CMDLINE} "
             f"base_match={item.get('matches_live_rom_base', False)} "
