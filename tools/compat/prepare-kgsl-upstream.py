@@ -118,37 +118,60 @@ body = body.replace(
     "static int kgsl_regulator_disable_wait(struct regulator *reg, u32 timeout);", "", 1)
 pwrctrl_h.write_text(body)
 
-# Clean unused error labels while preserving all cleanup operations.
+# Remove only labels that are genuinely unused within their own C function.
+# Keep every label that has a matching goto; broad textual cleanup can break
+# error paths when the same label name is used by different functions.
+import re
+
+def remove_unused_c_labels(path):
+    source = path.read_text()
+    scrubbed = re.sub(
+        r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"',
+        lambda match: "\n" * match.group(0).count("\n"),
+        source,
+        flags=re.S,
+    )
+    spans = []
+    depth = 0
+    function_start = None
+    for index, char in enumerate(scrubbed):
+        if char == "{":
+            if depth == 0:
+                function_start = index
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0 and function_start is not None:
+                spans.append((function_start, index + 1))
+                function_start = None
+    removals = []
+    for start, end in spans:
+        body = scrubbed[start:end]
+        labels = re.findall(r"(?m)^\s*([A-Za-z_]\w*):\s*(?:$)", body)
+        for label in set(labels) - {"case", "default"}:
+            if not re.search(r"\bgoto\s+" + re.escape(label) + r"\s*;", body):
+                match = re.search(r"(?m)^[ \t]*" + re.escape(label) + r":[ \t]*\n", source[start:end])
+                if match:
+                    removals.append((start + match.start(), start + match.end()))
+    for start, end in reversed(removals):
+        source = source[:start] + source[end:]
+    path.write_text(source)
+
 iommu = root / "kgsl_iommu.c"
-body = iommu.read_text()
-old_cleanup = """err_device_put:
-\tplatform_device_put(pdev);
-\tcontext->pdev = NULL;
-err_node_put:
-\tof_node_put(node);
-err:
-\treturn ret;
-"""
-new_cleanup = """err_device_put:
-\tplatform_device_put(pdev);
-\tcontext->pdev = NULL;
-\tof_node_put(node);
-\treturn ret;
-"""
-if old_cleanup in body:
-    body = body.replace(old_cleanup, new_cleanup, 1)
-old_second = """err_node_put:
-\tof_node_put(node);
-err:
-\treturn ret;
-"""
-new_second = """err_node_put:
-\tof_node_put(node);
-\treturn ret;
-"""
-if old_second in body:
-    body = body.replace(old_second, new_second, 1)
-iommu.write_text(body)
+remove_unused_c_labels(iommu)
+
+# This helper is private to kgsl_pwrctrl.c in the pinned source. Give it
+# internal linkage instead of deleting its declaration and leaving a
+# missing-prototype warning on a globally visible definition.
+pwrctrl_c = root / "kgsl_pwrctrl.c"
+body = pwrctrl_c.read_text()
+old_definition = "\\nint kgsl_regulator_disable_wait("
+new_definition = "\\nstatic int kgsl_regulator_disable_wait("
+if old_definition in body:
+    body = body.replace(old_definition, new_definition, 1)
+elif new_definition not in body:
+    raise SystemExit("Unrecognized kgsl_regulator_disable_wait definition; refusing blind patch")
+pwrctrl_c.write_text(body)
 
 # Helpers compiled out by upstream-compat options are intentionally unused.
 adreno_c = root / "adreno.c"
