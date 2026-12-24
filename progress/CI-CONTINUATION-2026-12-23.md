@@ -274,3 +274,18 @@ README was not modified.
 - Updated the Android boot-v1 repacker to validate a contiguous FDT bundle rather than assuming exactly one FDT. Added regression coverage for one- and two-FDT bundles.
 - The expansion logic was exercised locally against the downloaded SynThink run-#102 Tianma and EBBG DTBs: it generated ten DTBs. Both five-FDT bundles passed decompression-boundary and board/MSM identity validation. This is structural validation only; no device boot is claimed.
 - Main build and boot-chain audit are being rerun for these changes. The ROM vbmeta remains unchanged; the exact ArrowOS vbmeta signature and original boot descriptor verification remain the baseline. README unchanged.
+
+
+## Recovery packaging and KGSL reference review — 2026-12-25
+
+- Inspected the user-supplied `Hydra-Kernel-OC844.zip`. It is an AnyKernel3 recovery package for Beryllium: it dumps the currently installed boot image, repacks it with the supplied `Image.gz-dtb`, and writes only the boot partition. Its reference script sets automatic vbmeta patching; SynThink packaging deliberately does **not** copy that behavior.
+- Added `scripts/package-beryllium-anykernel.sh`. It creates two distinct recovery packages, one for Tianma and one for EBBG, each carrying that panel's complete five-FDT board/MSM matrix. It pins AnyKernel3 to `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`, validates ZIP integrity and embedded kernel payload, and records SHA-256 sums.
+- Added a build-workflow step to generate and upload the panel-specific packages. Installer targets only `/dev/block/bootdevice/by-name/boot`, preserves the installed boot ramdisk through AnyKernel3, and sets `PATCH_VBMETA_FLAG=0`; it does not write vbmeta, vendor_boot, dtbo, modem or other partitions.
+- Package status is **CI build pending**. Even after the ZIP passes CI, it remains an experimental test package until the correct panel is selected and a physical recovery flash verifies boot to Android bootanimation and homescreen. Preserve a known-good boot backup and recovery access.
+- Reviewed the requested GPU references:
+  - Akedore-NEO Beryllium uses a downstream `drivers/gpu/msm` KGSL stack, with `QCOM_KGSL`, Adreno A6xx, GMU, IOMMU, devfreq and governors.
+  - NGK's Beryllium tree uses the same legacy KGSL architecture, with separate `msm_kgsl_core` and `msm_adreno` objects.
+  - These are downstream KGSL implementations, not a config-only toggle. Current SynThink 6.12 has upstream DRM/MSM GPU and DPU combined in the DRM driver, while the pinned Qualcomm KGSL candidate is an external module compatibility probe. Simply enabling both drivers or adding a second compatible to the same GPU node risks double-binding the Adreno 630.
+- KGSL is **not yet enabled in the main kernel config**. Next port work must establish a mutually exclusive KGSL GPU binding while retaining DPU display, adapt the KGSL device-tree resources/firmware/SCM/SMMU path, and pass build plus runtime UAPI checks. Do not label the current external-module probe as an activated working GPU driver.
+- Expanded DTB review confirms the existing validator checks all ten generated panel/board DTBs, board/MSM identities, panel/touch exclusivity, UFS/PHY, DPU/DSI, GPU/GMU, reserved-memory ranges, LMH nodes and several firmware/peripheral handoffs. This is structural validation, not runtime proof. Camera sensor, audio, wireless, modem, charging and peripheral service/firmware availability still need ROM-baseline comparison and device testing.
+- README unchanged.
