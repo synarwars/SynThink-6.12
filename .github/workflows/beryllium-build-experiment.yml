@@ -97,6 +97,49 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - name: Import and port beryllium vendor touchscreen drivers
+        env:
+          CHIMERA_TOUCH_SHA: ac5535a4959e7dd0047d8e9568e028db0fd3b07
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/chimera-touch"
+          git clone --filter=blob:none --no-checkout https://github.com/xMikkkaa/chimera_kernel_beryllium.git "$src"
+          git -C "$src" sparse-checkout init --cone
+          git -C "$src" sparse-checkout set drivers/input/touchscreen/focaltech_touch drivers/input/touchscreen/nt36xxx firmware
+          git -C "$src" checkout --detach "$CHIMERA_TOUCH_SHA"
+          test "$(git -C "$src" rev-parse HEAD)" = "$CHIMERA_TOUCH_SHA"
+          rm -rf drivers/input/touchscreen/focaltech_touch drivers/input/touchscreen/nt36xxx
+          cp -a "$src/drivers/input/touchscreen/focaltech_touch" drivers/input/touchscreen/
+          cp -a "$src/drivers/input/touchscreen/nt36xxx" drivers/input/touchscreen/
+          python3 tools/compat/port-legacy-touch-notifier.py --driver nvt --source-dir drivers/input/touchscreen/nt36xxx
+          python3 tools/compat/port-legacy-touch-notifier.py --driver fts --source-dir drivers/input/touchscreen/focaltech_touch
+          sed -i 's/obj-m += nt36xxx.o/obj-y += nt36xxx.o/' drivers/input/touchscreen/nt36xxx/Makefile
+          sed -i 's/obj-m += focaltech_ts.o/obj-y += focaltech_ts.o/' drivers/input/touchscreen/focaltech_touch/Makefile
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("drivers/input/touchscreen/focaltech_touch/focaltech_core_main.c")
+          s=p.read_text()
+          old='data->avdd = regulator_get(&data->client->dev, "avdd");'
+          assert s.count(old)==1
+          s=s.replace(old,'data->avdd = regulator_get_optional(&data->client->dev, "avdd");',1)
+          old='''\t\tret = PTR_ERR(data->avdd);
+          \t\tFTS_ERROR("get vddio regulator failed,ret=%d", ret);
+          \t\treturn ret;'''
+          new='''\t\tret = PTR_ERR(data->avdd);
+          \t\tif (ret == -ENODEV)
+          \t\t\tdata->avdd = NULL;
+          \t\telse
+          \t\t\treturn ret;'''
+          assert s.count(old)==1
+          s=s.replace(old,new,1)
+          s=s.replace('\t\t\tret = regulator_enable(data->avdd);','\t\t\tif (data->avdd)\n\t\t\t\tret = regulator_enable(data->avdd);')
+          s=s.replace('\t\t\tret = regulator_disable(data->avdd);','\t\t\tif (data->avdd)\n\t\t\t\tret = regulator_disable(data->avdd);')
+          s=s.replace('\tregulator_put(data->avdd);','\tif (data->avdd)\n\t\tregulator_put(data->avdd);')
+          p.write_text(s)
+          PY
+          python3 tools/compat/convert-intel-hex-firmware.py --input-dir "$src/firmware" --output-dir "$GITHUB_WORKSPACE/out/touch-fw"
+          test -s out/touch-fw/novatek_nt36672_e10_hw01.fw
+          test -s out/touch-fw/novatek_nt36672_e10_hw02.fw
       - name: Verify pinned BakaSU submodule
         run: |
           set -euo pipefail
@@ -115,7 +158,7 @@ jobs:
           key: ${{ runner.os }}-beryllium-clang18-${{ hashFiles('arch/arm64/configs/synthink_beryllium*.fragment') }}
           restore-keys: |
             ${{ runner.os }}-beryllium-clang18-
-      - name: Guard against wrong Novatek touchscreen driver
+      - name: Validate beryllium vendor touchscreen integration
         run: python3 scripts/check-beryllium-touch-config.py --output out/TOUCHSCREEN-PORT-GATE.txt
       - name: Resolve configuration and build
         run: |
@@ -129,6 +172,7 @@ jobs:
           ccache --zero-stats
           make O=out ARCH=arm64 LLVM=1 defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/synthink_beryllium.fragment arch/arm64/configs/synthink_beryllium_services.fragment
+          scripts/config --file out/.config --set-str EXTRA_FIRMWARE_DIR "$GITHUB_WORKSPACE/out/touch-fw"
           make O=out ARCH=arm64 LLVM=1 olddefconfig
           # Fail early if Kconfig silently drops SELinux because one of its dependencies is missing.
           python3 - <<'PY'

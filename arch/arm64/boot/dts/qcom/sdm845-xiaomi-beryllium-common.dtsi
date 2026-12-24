@@ -634,3 +634,79 @@
 	vdd-3.3-ch0-supply = <&vreg_l25a_3p3>;
 	vdd-3.3-ch1-supply = <&vreg_l23a_3p3>;
 };
+
+/* Beryllium vendor touchscreen: Novatek NT36672 E10 and FocalTech FT8719. */
+&tlmm {
+	ts_mux {
+		ts_int_active: ts_int_active {
+			mux { pins = "gpio31"; function = "gpio"; };
+			config { pins = "gpio31"; drive-strength = <16>; bias-pull-down; input-enable; };
+		};
+		ts_reset_active: ts_reset_active {
+			mux { pins = "gpio32"; function = "gpio"; };
+			config { pins = "gpio32"; drive-strength = <16>; output-high; };
+		};
+		ts_reset_suspend: ts_reset_suspend {
+			mux { pins = "gpio32"; function = "gpio"; };
+			config { pins = "gpio32"; drive-strength = <2>; bias-disable; output-low; };
+		};
+		ts_int_suspend: ts_int_suspend {
+			mux { pins = "gpio31"; function = "gpio"; };
+			config { pins = "gpio31"; drive-strength = <2>; bias-pull-down; input-enable; };
+		};
+	};
+};
+
+&i2c14 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	novatek@62 {
+		compatible = "novatek,NVT-ts";
+		reg = <0x62>;
+		status = "okay";
+		vddio-supply = <&vreg_l14a_1p8>;
+		lab-supply = <&lab>;
+		ibb-supply = <&ibb>;
+		novatek,vddio-reg-name = "vddio";
+		novatek,lab-reg-name = "lab";
+		novatek,ibb-reg-name = "ibb";
+		novatek,reset-tddi = <&tlmm 6 0>;
+		novatek,reset-gpio = <&tlmm 32 0>;
+		novatek,irq-gpio = <&tlmm 31 0x2001>;
+		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";
+		pinctrl-0 = <&ts_int_active &ts_reset_active>;
+		pinctrl-1 = <&ts_int_suspend &ts_reset_suspend>;
+		novatek,config-array-size = <2>;
+		novatek,cfg_0 {
+			novatek,tp-vendor = <0x46>;
+			novatek,hw-version = <0x1>;
+			novatek,fw-name = "novatek_nt36672_e10_hw01.fw";
+		};
+		novatek,cfg_1 {
+			novatek,tp-vendor = <0x46>;
+			novatek,hw-version = <0x2>;
+			novatek,fw-name = "novatek_nt36672_e10_hw02.fw";
+		};
+	};
+	focaltech@38 {
+		compatible = "focaltech,focal";
+		reg = <0x38>;
+		interrupt-parent = <&tlmm>;
+		interrupts = <31 0>;
+		vddio-supply = <&vreg_l14a_1p8>;
+		lab-supply = <&lab>;
+		ibb-supply = <&ibb>;
+		focaltech,reset-gpio = <&tlmm 32 0x01>;
+		focaltech,irq-gpio = <&tlmm 31 0x02>;
+		focaltech,max-touch-number = <10>;
+		focaltech,display-coords = <0 0 1080 2246>;
+		focaltech,project-name = "e10";
+		focaltech,lockdown-info-addr = <0x1FA0>;
+		focaltech,timeout-read-reg = <1000>;
+		focaltech,cutoff-power;
+		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";
+		pinctrl-0 = <&ts_int_active &ts_reset_active>;
+		pinctrl-1 = <&ts_int_suspend &ts_reset_suspend>;
+	};
+};
