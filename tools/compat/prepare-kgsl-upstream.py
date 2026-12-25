@@ -49,7 +49,7 @@ def add_prototypes(relative, anchor, prototypes, label):
 
 add_prototypes(
     "governor_msm_adreno_tz.c",
-    '#include "governor.h"\n',
+    '#include "msm_adreno_devfreq.h"\n',
     [
         "u64 suspend_time_ms(void);",
         "void compute_work_load(struct devfreq_dev_status *stats,",
