@@ -32,6 +32,44 @@ if text.count(old_devfreq_include) != 1:
 text = text.replace(old_devfreq_include, new_devfreq_include, 1)
 kbuild.write_text(text)
 
+# Keep the pinned KGSL governor APIs explicitly prototyped. These routines
+# are cross-translation-unit entry points or callback helpers; do not make
+# them static merely to silence -Wmissing-prototypes.
+def add_prototypes(relative, anchor, prototypes, label):
+    source = root / relative
+    text = source.read_text()
+    block = "\n".join(prototypes) + "\n"
+    if all(proto in text for proto in prototypes):
+        return
+    if any(proto.split("(")[0] in text for proto in prototypes):
+        raise SystemExit(f"Partial or changed {label} prototype block; refusing blind patch")
+    if anchor not in text:
+        raise SystemExit(f"Cannot locate {label} insertion point")
+    text = text.replace(anchor, anchor + block, 1)
+    source.write_text(text)
+
+add_prototypes(
+    "governor_msm_adreno_tz.c",
+    '#include "governor.h"\n',
+    [
+        "u64 suspend_time_ms(void);",
+        "void compute_work_load(struct devfreq_dev_status *stats,",
+        "\t\tstruct devfreq_msm_adreno_tz_data *priv, struct devfreq *devfreq);",
+        "int msm_adreno_tz_init(void);",
+        "void msm_adreno_tz_exit(void);",
+    ],
+    "msm-adreno-tz governor",
+)
+add_prototypes(
+    "governor_gpubw_mon.c",
+    '#include "governor.h"\n',
+    [
+        "int devfreq_gpubw_init(void);",
+        "void devfreq_gpubw_exit(void);",
+    ],
+    "GPU bandwidth governor",
+)
+
 # Linux 6.12 added a trace-ID map argument to coresight_ops_source.enable.
 # Keep the KGSL implementation body unchanged and adapt only its API wrapper.
 coresight = root / "adreno_coresight.c"
