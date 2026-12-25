@@ -17,7 +17,11 @@ MODULE_ROOT="${GITHUB_WORKSPACE}/out/modules-root/lib/modules"
 KGSL_MODULE="$(find "$MODULE_ROOT" -type f -name msm_kgsl.ko -print -quit)"
 test -n "$KGSL_MODULE" && test -s "$KGSL_MODULE"
 MODULE_COUNT="$(find "$MODULE_ROOT" -type f -name '*.ko' | wc -l)"
-test "$MODULE_COUNT" -gt 1
+test "$MODULE_COUNT" -gt 0
+MODULE_LOADLIST="${GITHUB_WORKSPACE}/out/BERYLLIUM-MODULES-LOAD.txt"
+test -s "$MODULE_LOADLIST"
+MODULE_LOAD_COUNT="$(wc -l < "$MODULE_LOADLIST")"
+test "$MODULE_LOAD_COUNT" -gt 1
 test -s "$(find "$MODULE_ROOT" -type f -name modules.dep -print -quit)"
 test -s "$(find "$MODULE_ROOT" -type f -name modules.alias -print -quit)"
 
@@ -32,8 +36,13 @@ for panel in tianma ebbg; do
   # Ship the complete modules_install tree, not just KGSL: retain every built .ko and depmod metadata.
   cp -a "$MODULE_ROOT/." "$stage/modules/lib/modules/"
   install -m 0644 "$KGSL_MODULE" "$stage/modules/msm_kgsl.ko"
+  install -m 0644 "$MODULE_LOADLIST" "$stage/modules/modules.load"
   STAGED_MODULE_COUNT="$(find "$stage/modules/lib/modules" -type f -name '*.ko' | wc -l)"
   test "$STAGED_MODULE_COUNT" -eq "$MODULE_COUNT"
+  while IFS= read -r module; do
+    case "$module" in kernel/*.ko) ;; *) echo "Invalid module load entry: $module" >&2; exit 1 ;; esac
+    test -s "$stage/modules/lib/modules/$module"
+  done < "$stage/modules/modules.load"
 
   cat > "$stage/anykernel.sh" <<'AK3'
 # AnyKernel3 recovery installer for SynThink 6.12 / POCO F1 (beryllium).
@@ -61,30 +70,41 @@ PATCH_VBMETA_FLAG=0;
 
 . tools/ak3-core.sh;
 
-install_kgsl_module() {
+install_kernel_modules() {
   local vendor_module="/vendor/lib/modules/msm_kgsl.ko"
-  local vendor_rc="/vendor/etc/init/init.synthink-kgsl.rc"
+  local module_tree="/vendor/lib/modules/synthink-6.12"
+  local vendor_rc="/vendor/etc/init/init.synthink-modules.rc"
 
   [ -s "$AKHOME/modules/msm_kgsl.ko" ] || abort "KGSL module is missing from this package."
   [ -d "$AKHOME/modules/lib/modules" ] || abort "Complete kernel module tree is missing from this package."
+  [ -s "$AKHOME/modules/modules.load" ] || abort "Beryllium module load list is missing from this package."
   mount /vendor 2>/dev/null || true
   mount -o rw,remount /vendor 2>/dev/null || abort "Cannot mount /vendor read-write; refusing to flash a kernel without its modules."
   mkdir -p /vendor/lib/modules /vendor/etc/init || abort "Cannot prepare vendor module directories."
-  [ ! -e /vendor/lib/modules/synthink-6.12 ] || abort "Existing /vendor/lib/modules/synthink-6.12 found; refusing to overwrite an earlier module tree."
-  [ ! -e "$vendor_module" ] || cp -p "$vendor_module" "$vendor_module.synthink-backup" || abort "Cannot back up existing KGSL module."
-  cp -a "$AKHOME/modules/lib/modules" /vendor/lib/modules/synthink-6.12 || abort "Cannot install complete kernel module tree."
+  if [ -e "$module_tree" ]; then
+    [ -f "$module_tree/.synthink-owned" ] || abort "Refusing to overwrite an unowned /vendor/lib/modules/synthink-6.12 tree."
+    rm -rf "$module_tree" || abort "Cannot replace previous SynThink module tree."
+  fi
+  [ ! -e "$vendor_module" ] || [ -e "$vendor_module.synthink-backup" ] || cp -p "$vendor_module" "$vendor_module.synthink-backup" || abort "Cannot back up existing KGSL module."
+  cp -a "$AKHOME/modules/lib/modules" "$module_tree" || abort "Cannot install complete kernel module tree."
+  : > "$module_tree/.synthink-owned"
   cp "$AKHOME/modules/msm_kgsl.ko" "$vendor_module" || abort "Cannot install KGSL compatibility copy."
-  cat > "$vendor_rc" <<'KGSLRC'
-on post-fs
-    insmod /vendor/lib/modules/msm_kgsl.ko
-KGSLRC
+  rm -f /vendor/etc/init/init.synthink-kgsl.rc
+  {
+    echo "on late-fs"
+    while IFS= read -r module; do
+      case "$module" in kernel/*.ko) ;; *) abort "Invalid module path in load list: $module." ;; esac
+      [ -s "$module_tree/$module" ] || abort "Required module missing after install: $module."
+      echo "    insmod $module_tree/$module"
+    done < "$AKHOME/modules/modules.load"
+  } > "$vendor_rc" || abort "Cannot generate module init actions."
   chmod 0644 "$vendor_module" "$vendor_rc"
-  restorecon "$vendor_module" "$vendor_rc" 2>/dev/null || true
+  restorecon "$vendor_module" "$vendor_rc" "$module_tree" 2>/dev/null || true
   mount -o ro,remount /vendor 2>/dev/null || true
 }
 
 dump_boot;
-install_kgsl_module;
+install_kernel_modules;
 write_boot;
 AK3
 
@@ -99,10 +119,11 @@ Source commit: ${GITHUB_SHA}
 The installer replaces only the boot image kernel payload, preserving the
 currently installed boot ramdisk and boot image parameters through AnyKernel3.
 It installs the complete modules_install tree (all built .ko files and
-depmod metadata) under /vendor/lib/modules/synthink-6.12, plus the pinned KGSL
-module and its vendor init action. Only KGSL is auto-loaded at present;
-other modules are packaged but must be enabled in a ROM-compatible load list
-after dependency, firmware, and init/SELinux checks. It does not write vbmeta,
+depmod metadata) under /vendor/lib/modules/synthink-6.12. Its generated
+modules.load file contains the dependency-ordered beryllium KGSL, QRTR/IPA,
+RMNET, Bluetooth and Qualcomm audio modules; the vendor init action loads
+those selected modules at late-fs. Unrelated architecture modules are shipped
+but not force-loaded. It does not write vbmeta,
 vendor_boot, dtbo, modem, or other partitions.
 This is an experimental test build, not proof of successful device boot.
 Keep a known-good boot backup and recovery access before installation.
@@ -112,13 +133,16 @@ EOF
   unzip -l "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'Image.gz-dtb'
   unzip -p "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" anykernel.sh | grep -q '^PATCH_VBMETA_FLAG=0;'
   unzip -l "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'modules/msm_kgsl.ko'
+  unzip -l "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'modules/modules.load'
   unzip -Z1 "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'modules/lib/modules/'
   ZIP_MODULE_COUNT="$(unzip -Z1 "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -E '^modules/lib/modules/.+[.]ko$' | wc -l)"
   test "$ZIP_MODULE_COUNT" -eq "$MODULE_COUNT"
   unzip -Z1 "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'modules/lib/modules/.*/modules.dep'
   unzip -Z1 "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'modules/lib/modules/.*/modules.alias'
-  unzip -p "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" anykernel.sh | grep -q 'insmod /vendor/lib/modules/msm_kgsl.ko'
-  echo "PASS: ${panel} installer contains all ${ZIP_MODULE_COUNT} built .ko files and depmod metadata."
+  ZIP_LOAD_COUNT="$(unzip -p "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" modules/modules.load | wc -l)"
+  test "$ZIP_LOAD_COUNT" -eq "$MODULE_LOAD_COUNT"
+  unzip -p "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" anykernel.sh | grep -q 'install_kernel_modules'
+  echo "PASS: ${panel} installer contains all ${ZIP_MODULE_COUNT} built .ko files and a ${ZIP_LOAD_COUNT}-entry dependency-ordered beryllium load list."
   sha256sum "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" >> "${OUT_DIR}/SHA256SUMS"
   rm -rf "$stage"
 done
