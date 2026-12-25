@@ -266,6 +266,9 @@ jobs:
               raise SystemExit(f"Module inventory mismatch: expected {count}, got {len(inventory)}")
           print(f"PASS: module inventory has {count} individual .ko paths")
           PY
+          MODULE_VERSION_DIR="$(find "$MODULE_ROOT" -mindepth 1 -maxdepth 1 -type d | head -1)"
+          python3 scripts/generate-beryllium-module-loadlist.py --module-root "$MODULE_VERSION_DIR" --output out/BERYLLIUM-MODULES-LOAD.txt
+          test -s out/BERYLLIUM-MODULES-LOAD.txt
           tar -C out/modules-root -czf out/beryllium-modules.tar.gz lib/modules
           test -s out/beryllium-modules.tar.gz
           printf "Module files: %s\\nUncompressed module tree: %s\\nCompressed module archive: %s\\n" "$MODULE_COUNT" "$(du -sh "$MODULE_ROOT" | cut -f1)" "$(du -sh out/beryllium-modules.tar.gz | cut -f1)" > out/MODULE-PACKAGE-SUMMARY.txt
@@ -302,6 +305,7 @@ jobs:
             out/BOOT-READINESS-CONFIG.txt
             out/MODULE-COUNT.txt
             out/MODULE-INVENTORY.txt
+            out/BERYLLIUM-MODULES-LOAD.txt
             out/MODULE-PACKAGE-SUMMARY.txt
             out/beryllium-modules.tar.gz
             out/arch/arm64/boot/Image
