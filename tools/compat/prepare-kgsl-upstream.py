@@ -38,11 +38,10 @@ kbuild.write_text(text)
 def add_prototypes(relative, anchor, prototypes, label):
     source = root / relative
     text = source.read_text()
-    block = "\n".join(prototypes) + "\n"
-    if all(proto in text for proto in prototypes):
+    marker = "/* SynThink KGSL governor API declarations */\\n"
+    if marker in text:
         return
-    if any(proto.split("(")[0] in text for proto in prototypes):
-        raise SystemExit(f"Partial or changed {label} prototype block; refusing blind patch")
+    block = marker + "\\n".join(prototypes) + "\\n"
     if anchor not in text:
         raise SystemExit(f"Cannot locate {label} insertion point")
     text = text.replace(anchor, anchor + block, 1)
