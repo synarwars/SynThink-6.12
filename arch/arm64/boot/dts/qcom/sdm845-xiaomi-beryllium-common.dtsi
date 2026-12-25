@@ -309,12 +309,15 @@
 
 &mdss {
 	status = "okay";
-	/* Bind the bootloader splash carveout to MSM DRM's fbdev VRAM allocator. */
-	memory-region = <&cont_splash_mem>;
 };
 
 &mdss_mdp {
 	status = "okay";
+	/*
+	 * msm_init_vram() reads memory-region from the DPU platform device
+	 * node passed to msm_drv_probe(), not from the MDSS parent.
+	 */
+	memory-region = <&cont_splash_mem>;
 };
 
 &mdss_dsi0 {
