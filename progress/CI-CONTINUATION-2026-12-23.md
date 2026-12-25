@@ -543,3 +543,15 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - The failed run did not reach packaging; its uploaded artifact contains only partial build/config outputs and must not be flashed.
 - Next required gate: a new full main-branch CI run must pass KGSL compile, link/modpost, module dependency checks, artifact validation and both AnyKernel packaging steps. Then separately verify target-ROM HWC compatibility and physical boot through bootanimation to homescreen. No hardware boot success is claimed.
 - README remains untouched.
+
+
+## CI run #51683814863 — second failure and next correction (2026-12-25)
+
+- Inspected job `159765436325` logs. The RGMU undefined-identifier failure is gone; KGSL and the rest of the kernel compile/link path ran through module build.
+- The run then failed at the deliberate warning gate, not at C compilation or MODPOST. Six missing-prototype warnings were emitted:
+  - `governor_msm_adreno_tz.c`: `suspend_time_ms`, `compute_work_load`, `msm_adreno_tz_init`, `msm_adreno_tz_exit`.
+  - `governor_gpubw_mon.c`: `devfreq_gpubw_init`, `devfreq_gpubw_exit`.
+- Added explicit API declarations in the compatibility preparation script (commit `6cdf30f1bf7963e4ae0d1e877e9c09440735cf06`) and corrected the insertion helper to use actual newline characters and be idempotent (commit `266a73e121ef8a0b3f4e08baa60f6442ca19503c`).
+- Latest CI run triggered by commit `266a73e`: #51690527983. It is pending/queued at the time of this note. Link: https://github.com/synarwars/SynThink-6.12/actions/runs/51690527983
+- Do not mark the six warning fixes as validated until the new KGSL build step passes and the warning gate is clear.
+- The prior run skipped AnyKernel ZIP creation, so no new flash package exists from #51683814863.
