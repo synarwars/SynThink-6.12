@@ -590,3 +590,28 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Need next CI to verify the corrected DPU memory-region gate, finish AnyKernel ZIP packaging, inspect module package contents/dependencies, and keep the no-flash status until runtime validation.
 - Android display remains unproven beyond source binding: SurfaceFlinger/Composer HWC compatibility and actual bootanimation/home-screen scanout still require target-ROM runtime proof. No boot success claim.
 - README untouched.
+
+## Explicit feature-coverage audit (2026-12-25; source/config review, not device validation)
+
+Status below is based on current main-branch beryllium config fragments and recovery packaging script. A missing config line means the feature is not explicitly selected by these fragments; final merged .config and ROM-specific dependencies still need verification.
+
+| Requested area | Current evidence | Status / blocker |
+|---|---|---|
+| Boot image / ramdisk safety | AnyKernel3 uses installed boot as base, sets PATCH_VBMETA_FLAG=0, does not write vendor_boot or dtbo | Static installer design only; do not flash until full ZIP and device test pass |
+| Display / bootanimation | DRM MSM, DPU, DSI, 10nm PHY, Tianma/EBBG panel drivers selected; splash carveout now moved to DPU node; DPU compatible maps to sdm845 config | Build/DTB checks pending after carveout correction; ArrowOS Composer/HWC + Gralloc ABI and actual scanout not proven. Bootanimation/home screen remains open |
+| GPU | KGSL pinned, CONFIG_QCOM_KGSL=m, QFPROM/SMMU/CoreSight/devfreq selected; installer copies KGSL only | Compile/module packaging can be validated; /dev/kgsl-3d0, init timing, SELinux and vendor HWC/EGL operation need device proof |
+| Root | BakaSU v1.0.0 pinned; KSU manual hook config selected; source preflight passes | Runtime root not tested |
+| Touch FTS / NT36xxx | Both vendor source trees and firmware staged; built-in options selected; separate source compatibility workflows | CI compile is not I2C probe/IRQ/reset/firmware/gesture/suspend-resume validation; don't alter working DT2W without runtime evidence |
+| CPU / scheduler / stutter | No device performance benchmark or frame-time trace recorded | Not proven fixed; do not claim smoothness |
+| RAM / swap / ZRAM | beryllium config fragment has no explicit CONFIG_SWAP or CONFIG_ZRAM selection | Not implemented/verified in device-specific config; check Kconfig dependencies before enabling |
+| Audio | No explicit SDM845/WCD934x ASoC selection in beryllium fragment | Not implemented/verified |
+| Wi-Fi / Bluetooth / modem / IPA | No explicit beryllium WLAN/BT/IPA service selection in device fragment; firmware inventory is not complete for these stacks | Not implemented/verified; vendor firmware and module-load integration required |
+| Camera | No camera sensor/actuator/EEPROM/CCI graph or explicit CAMSS configuration in beryllium fragments; ROM relies on proprietary Qualcomm camera stack | Not implemented/verified; upstream CAMSS alone is not equivalent to the downstream proprietary camera ABI |
+| USB / OTG | DWC3 QCOM, gadget, QMP USB, QUSB2 PHY and configfs selected | Config/build check pending; host/OTG, gadget, ADB and charging runtime not tested |
+| Charging / battery | SMB2 charger driver selected | Config/build check only; PMI8998 IRQ/thermal/charge current/USB detection runtime not tested |
+| Thermal | TSENS and QCOM LMH selected | Partial enablement only; all thermal zones/trips/cooling maps/CPU-GPU mitigation need runtime audit |
+| Storage / encryption | UFS host/QCOM, ICE/inline crypto and Android dm targets selected | Config/build only; mount/decryption/OTA/recovery not tested |
+
+Packaging limitation discovered: scripts/package-beryllium-anykernel.sh currently stages only msm_kgsl.ko into the AnyKernel ZIP, although the build compiles and installs a much larger module inventory. The separate module tarball is not automatically proof that the ROM loads those modules. Before claiming full device functionality, enumerate every required .ko dependency, firmware, load order, init/ueventd/SELinux rule, and either build required components in or package/install them safely.
+
+Do not mark the request fully implemented until the final .config audit, complete module+firmware packaging audit, clean CI gates, target-ROM HWC ABI verification, and physical boot test (POCO logo -> bootanimation -> unlocked interactive homescreen) are all complete. Performance, camera, radio, audio, and touch require feature-specific runtime checks too.
