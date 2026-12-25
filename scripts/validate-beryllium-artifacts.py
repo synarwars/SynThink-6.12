@@ -174,7 +174,7 @@ def require_phandle_link(source: str, owner_node: str, property_name: str, targe
     target = node_block(source, target_node)
 
     def read_phandle(block: str, node_name: str) -> int:
-        match = re.search(r"(?m)^\\s*(?:phandle|linux,phandle)\\s*=\\s*<([^>]+)>\\s*;", block)
+        match = re.search(r"(?m)^\s*(?:phandle|linux,phandle)\s*=\s*<([^>]+)>\s*;", block)
         if not match:
             raise SystemExit(f"{node_name}: missing compiled phandle")
         cells = re.findall(r"0x[0-9a-fA-F]+|[0-9]+", match.group(1))
@@ -183,7 +183,7 @@ def require_phandle_link(source: str, owner_node: str, property_name: str, targe
         return int(cells[0], 0)
 
     match = re.search(
-        r"(?m)^\\s*" + re.escape(property_name) + r"\\s*=\\s*<([^>]+)>\\s*;",
+        r"(?m)^\s*" + re.escape(property_name) + r"\s*=\s*<([^>]+)>\s*;",
         owner,
     )
     if not match:
