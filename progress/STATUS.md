@@ -1,5 +1,16 @@
 # SynThink-6.12 — working progress
 
+## 2026-12-25 03:45 UTC — latest CI failure and display-validator correction
+
+- Latest completed full build at this checkpoint: [run 51703281926](https://github.com/synarwars/SynThink-6.12/actions/runs/51703281926), FAILED during compiled-DTB artifact validation; kernel Image, Image.gz, both panel DTB sets and appended multi-FDT payloads had already been generated. AnyKernel ZIP packaging was skipped.
+- Exact failure: validator searched compiled/decompiled DTS text for source label syntax `memory-region = <&cont_splash_mem>`. The DTS label is not preserved as text in a compiled DTB; the property is represented by a numeric phandle. This was a validator defect, not evidence that the DPU node lacks the property.
+- Source DTS currently places `memory-region = <&cont_splash_mem>` on `&mdss_mdp`, which is the SDM845 `display-controller@ae01000` node. The framebuffer reserved-memory node is `framebuffer@9d400000`.
+- Corrected `scripts/validate-beryllium-artifacts.py` to validate the compiled phandle relationship from `display-controller@ae01000:memory-region` to `framebuffer@9d400000:phandle`, rather than comparing a source-level label string. Commits: `a56cc0a7a632d1f55b3d724db98f03c814bc7523` and regex correction `0aaf2bd0615f263b3de5c85ea6812b72993e0d30`.
+- CI was automatically triggered by the script changes: [run 51718968320](https://github.com/synarwars/SynThink-6.12/actions/runs/51718968320) and [run 51718982275](https://github.com/synarwars/SynThink-6.12/actions/runs/51718982275). At the time of this note, neither has a completed successful result; inspect the newest run before proceeding.
+- Display/bootanimation remains NOT VERIFIED. Passing a DTB phandle gate only proves the reserved-memory reference is encoded; it does not prove DPU probe, DSI panel init, backlight, framebuffer handoff, SurfaceFlinger/HWC/Gralloc compatibility, Android bootanimation scanout or homescreen.
+- Full feature-coverage audit is recorded in `progress/CI-CONTINUATION-2026-12-23.md` (entry dated 2026-12-25). Important outstanding gaps: ZRAM/swap not explicitly selected; audio/radio/camera stacks not fully implemented/verified; module ZIP currently stages only `msm_kgsl.ko` despite a larger compiled module inventory; GPU ownership and Android userspace ABI still need device validation; FTS/NVT compile probes do not prove I2C/IRQ/reset/gesture runtime.
+- Do not flash or declare complete until clean full CI, full installer/module/firmware audit, target ROM display ABI checks, and physical milestones POCO logo -> Android bootanimation -> interactive homescreen are evidenced. README remains untouched.
+
 Last checked: 2026-12-23 (UTC)
 Repository: https://github.com/synarwars/SynThink-6.12
 Branch: `main` only
