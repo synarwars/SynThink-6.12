@@ -1309,3 +1309,12 @@ README remains untouched.
 - Fixed the EBBG validator's line-wrap false failure: the D6 gamma bytes were present in the C array but split across source lines; the check now permits whitespace between byte values.
 - The module packaging/load-list change is in CI; no ZIP pass or device runtime load is claimed until the current Actions run completes. Firmware availability, Wi-Fi/audio/BT/IPA/Venus probe and SELinux runtime still require device validation.
 - No README changes.
+
+
+## 2026-12-25 — installer packaging path validation correction
+
+- Latest build run [51725393576](https://github.com/synarwars/SynThink-6.12/actions/runs/51725393576): kernel compilation, module installation (1,269 .ko), 66-entry beryllium dependency list, touchscreen/artifact checks, and both Tianma/EBBG appended-DTB checks passed.
+- The run failed only in the AnyKernel packaging step. Root cause: its pre-ZIP check looked for `modules/lib/modules/kernel/...`, but `modules_install` preserves the kernel release directory, so the real path is `modules/lib/modules/<kernel-release>/kernel/...`.
+- Corrected `scripts/package-beryllium-anykernel.sh` on main in commit `6c4348d8cca6ec3923e19141ec002a138875053f`: resolve the installed kernel-release directory and validate each selected module plus depmod metadata beneath it.
+- A fresh CI run is required to verify both panel ZIPs. No installer pass, flash approval, or physical boot is claimed yet.
+- README untouched.
