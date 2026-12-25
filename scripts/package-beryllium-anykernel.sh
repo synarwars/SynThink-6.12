@@ -102,7 +102,8 @@ install_kernel_modules() {
     done < "$AKHOME/modules/modules.load"
   } > "$vendor_rc" || abort "Cannot generate module init actions."
   chmod 0644 "$vendor_module" "$vendor_rc"
-  restorecon "$vendor_module" "$vendor_rc" "$module_tree" 2>/dev/null || true
+  restorecon "$vendor_module" "$vendor_rc" 2>/dev/null || true
+  restorecon -RF "$module_tree" 2>/dev/null || true
   mount -o ro,remount /vendor 2>/dev/null || true
 }
 
