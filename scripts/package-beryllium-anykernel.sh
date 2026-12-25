@@ -111,9 +111,6 @@ EOF
   unzip -t "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" >/dev/null
   unzip -l "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'Image.gz-dtb'
   unzip -p "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" anykernel.sh | grep -q '^PATCH_VBMETA_FLAG=0;'
-  unzip -t "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" >/dev/null
-  unzip -l "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'Image.gz-dtb'
-  unzip -p "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" anykernel.sh | grep -q '^PATCH_VBMETA_FLAG=0;'
   unzip -l "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'modules/msm_kgsl.ko'
   unzip -Z1 "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -q 'modules/lib/modules/'
   ZIP_MODULE_COUNT="$(unzip -Z1 "${OUT_DIR}/SynThink-6.12-${panel}-${SHORT_SHA}.zip" | grep -E '^modules/lib/modules/.+[.]ko$' | wc -l)"
