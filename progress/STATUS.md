@@ -1288,3 +1288,13 @@ README remains untouched.
 ### Latest rerun correction (same source pin, final probe script revision)
 - Novatek NT36xxx was rerun on final compatibility-script commit [6b070bf4](https://github.com/synarwars/SynThink-6.12/commit/6b070bf4bf6cfb753f7f82cc4df1f0bd4eb230c0): [CI 51340770395](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770395) SUCCESS; artifact [17665762271](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770395/artifacts/17665762271).
 - FocalTech on the same commit: [CI 51340770175](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770175) SUCCESS; artifact [17666322264](https://github.com/synarwars/SynThink-6.12/actions/runs/51340770175/artifacts/17666322264).
+
+
+## 2026-12-25 — installer now stages the full built module tree
+
+- Found a packaging defect: the build staged every `.ko` under `out/modules-root/lib/modules`, but the recovery ZIP copied only `msm_kgsl.ko`.
+- Updated `scripts/package-beryllium-anykernel.sh` on `main` (latest installer commit `af5b561baf707aa90daea28dc640cd46f6cf2949`) to copy the complete `modules_install` tree into each Tianma/EBBG AnyKernel ZIP, preserving per-kernel-version directories and depmod metadata (`modules.dep`, `modules.alias`, etc.). The installer installs that tree under `/vendor/lib/modules/synthink-6.12`.
+- Added fail-closed package checks: the ZIP's `.ko` count must equal the build's module inventory; depmod metadata and KGSL compatibility copy must exist. The build must produce more than one module or packaging fails instead of silently shipping a one-module ZIP.
+- KGSL remains the only automatically loaded module for now. Other built modules are installed and available, but are not blindly loaded until their dependency order, ROM firmware availability, init triggers, and SELinux access are validated. This is deliberate boot-safety gating, not a claim that every module is active.
+- CI run `51720122943` was superseded/cancelled while the installer script was being corrected. A fresh run for the latest commit is required; no package pass is claimed yet.
+- No README changes. Physical boot, display-to-bootanimation, and homescreen remain unverified.
