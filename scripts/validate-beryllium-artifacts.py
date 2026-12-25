@@ -167,6 +167,38 @@ def require_text(block: str, node_name: str, text: str):
     if text not in block:
         raise SystemExit(f"{node_name}: missing required property/text: {text}")
 
+
+def require_phandle_link(source: str, owner_node: str, property_name: str, target_node: str):
+    """Verify a compiled-DTB phandle link without expecting source-level labels."""
+    owner = node_block(source, owner_node)
+    target = node_block(source, target_node)
+
+    def read_phandle(block: str, node_name: str) -> int:
+        match = re.search(r"(?m)^\\s*(?:phandle|linux,phandle)\\s*=\\s*<([^>]+)>\\s*;", block)
+        if not match:
+            raise SystemExit(f"{node_name}: missing compiled phandle")
+        cells = re.findall(r"0x[0-9a-fA-F]+|[0-9]+", match.group(1))
+        if len(cells) != 1:
+            raise SystemExit(f"{node_name}: invalid compiled phandle cells: {cells}")
+        return int(cells[0], 0)
+
+    match = re.search(
+        r"(?m)^\\s*" + re.escape(property_name) + r"\\s*=\\s*<([^>]+)>\\s*;",
+        owner,
+    )
+    if not match:
+        raise SystemExit(f"{owner_node}: missing required property: {property_name}")
+    cells = re.findall(r"0x[0-9a-fA-F]+|[0-9]+", match.group(1))
+    if len(cells) != 1:
+        raise SystemExit(f"{owner_node}: {property_name} must contain one phandle, got {cells}")
+    actual = int(cells[0], 0)
+    expected = read_phandle(target, target_node)
+    if actual != expected:
+        raise SystemExit(
+            f"{owner_node}: {property_name} points to 0x{actual:x}, "
+            f"expected {target_node} phandle 0x{expected:x}"
+        )
+
 seen_matrix = {"tianma": set(), "ebbg": set()}
 for dtb in dtbs:
     with tempfile.NamedTemporaryFile(suffix=".dts") as decoded:
@@ -292,7 +324,7 @@ for dtb in dtbs:
     require_status(source, "display-controller@ae01000", "okay")
     require_status(source, "display-subsystem@ae00000", "okay")
     require_text(source, "framebuffer@9d400000", 'compatible = "shared-dma-pool"')
-    require_text(source, "display-controller@ae01000", "memory-region = <&cont_splash_mem>")
+    require_phandle_link(source, "display-controller@ae01000", "memory-region", "framebuffer@9d400000")
     # These fixed carveouts are boot/display/firmware handoff-critical.
     # Validate the compiled DTB because a syntactically valid DTS can still
     # reserve the wrong physical RAM range and break bootloader handoff.
