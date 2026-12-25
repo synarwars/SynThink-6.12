@@ -14,6 +14,8 @@ test -s "${BOOT_DIR}/Image.gz-dtb-ebbg"
 test -s "${AK3_DIR}/tools/ak3-core.sh"
 test -s "${AK3_DIR}/META-INF/com/google/android/update-binary"
 MODULE_ROOT="${GITHUB_WORKSPACE}/out/modules-root/lib/modules"
+MODULE_RELEASE_DIR="$(find "$MODULE_ROOT" -mindepth 1 -maxdepth 1 -type d ! -name build -print -quit)"
+test -n "$MODULE_RELEASE_DIR"
 KGSL_MODULE="$(find "$MODULE_ROOT" -type f -name msm_kgsl.ko -print -quit)"
 test -n "$KGSL_MODULE" && test -s "$KGSL_MODULE"
 MODULE_COUNT="$(find "$MODULE_ROOT" -type f -name '*.ko' | wc -l)"
@@ -41,8 +43,10 @@ for panel in tianma ebbg; do
   test "$STAGED_MODULE_COUNT" -eq "$MODULE_COUNT"
   while IFS= read -r module; do
     case "$module" in kernel/*.ko) ;; *) echo "Invalid module load entry: $module" >&2; exit 1 ;; esac
-    test -s "$stage/modules/lib/modules/$module"
+    test -s "$stage/modules/lib/modules/$(basename "$MODULE_RELEASE_DIR")/$module"
   done < "$stage/modules/modules.load"
+  test -s "$stage/modules/lib/modules/$(basename "$MODULE_RELEASE_DIR")/modules.dep"
+  test -s "$stage/modules/lib/modules/$(basename "$MODULE_RELEASE_DIR")/modules.alias"
 
   cat > "$stage/anykernel.sh" <<'AK3'
 # AnyKernel3 recovery installer for SynThink 6.12 / POCO F1 (beryllium).
