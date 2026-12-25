@@ -371,10 +371,12 @@ for marker in (
     "mipi_dsi_mode_video_hse",
     "0xff, 0x87, 0x19, 0x01",
     "0xca, 0x0f, 0x0f, 0x0f",
-    "0xd6, 0x7a, 0x79, 0x74",
 ):
     if marker not in ebbg_driver:
         raise SystemExit(f"EBBG FT8719 vendor initialization sequence missing: {marker}")
+# The D6 gamma payload is a C byte array; allow line wrapping between values.
+if not re.search(r"0xd6,\\s*0x7a,\\s*0x79,\\s*0x74", ebbg_driver):
+    raise SystemExit("EBBG FT8719 D6 gamma payload is missing or changed")
 
 tianma_driver = (root / "drivers/gpu/drm/panel/panel-novatek-nt36672a.c").read_text()
 for marker in (
