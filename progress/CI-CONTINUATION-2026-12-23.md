@@ -555,3 +555,14 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Latest CI run triggered by commit `266a73e`: #51690527983. It is pending/queued at the time of this note. Link: https://github.com/synarwars/SynThink-6.12/actions/runs/51690527983
 - Do not mark the six warning fixes as validated until the new KGSL build step passes and the warning gate is clear.
 - The prior run skipped AnyKernel ZIP creation, so no new flash package exists from #51683814863.
+
+## CI run #51690527983 — KGSL governor declaration type conflict (2026-12-25)
+
+- Inspected full build job 159787634594 logs. The failure is a real compiler error in drivers/gpu/msm/governor_msm_adreno_tz.c, not a warning-gate failure:
+  - compute_work_load has conflicting types.
+  - The call site sees struct devfreq_msm_adreno_tz_data * as an incompatible pointer type because the inserted prototype appeared before msm_adreno_devfreq.h declared the shared struct tag. In C, that made the parameter-list tag a distinct prototype-scope type.
+- Corrected tools/compat/prepare-kgsl-upstream.py in commit 1dbd2c71127c86c1398ab0f82cec5da135615590: place the governor API declarations immediately after #include "msm_adreno_devfreq.h", where the shared struct definition is already visible. This preserves the actual upstream function signature rather than weakening type checking or suppressing the diagnostic.
+- This correction is committed to main; it is not build-validated yet. The next full CI run must confirm the governor compiles, all KGSL objects link, MODPOST/module dependency validation passes, warning gate is clear, and both AnyKernel packages are generated.
+- Run #51690527983 failed before packaging; its partial artifact is not a flashable kernel.
+- Display/boot path remains a separate release blocker: the static MDSS/DPU/DSI/panel/splash checks and vendor command-table comparisons do not prove the ROM Composer/HWC can use this DRM interface. Required proof is actual target-ROM display bring-up through SurfaceFlinger bootanimation and interactive homescreen. No boot success is claimed.
+- README remains untouched.
