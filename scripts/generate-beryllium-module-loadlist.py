@@ -14,8 +14,11 @@ ROOT_MODULES = (
     "kernel/net/qrtr/qrtr-smd.ko",
     "kernel/drivers/net/ipa/ipa.ko",
     "kernel/drivers/net/ethernet/qualcomm/rmnet/rmnet.ko",
+    "kernel/drivers/net/wireless/ath/ath10k/ath10k_snoc.ko",
     "kernel/drivers/bluetooth/btqcomsmd.ko",
     "kernel/sound/soc/qcom/snd-soc-sdm845.ko",
+    "kernel/drivers/media/platform/qcom/venus/venus-dec.ko",
+    "kernel/drivers/media/platform/qcom/venus/venus-enc.ko",
     "kernel/sound/soc/qcom/qdsp6/q6routing.ko",
     "kernel/sound/soc/qcom/qdsp6/snd-q6apm.ko",
 )
