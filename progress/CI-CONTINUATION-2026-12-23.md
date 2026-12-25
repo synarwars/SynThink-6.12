@@ -566,3 +566,15 @@ Re-parsed the actual `boot.img` inside the user-supplied `arrowos.zip` instead o
 - Run #51690527983 failed before packaging; its partial artifact is not a flashable kernel.
 - Display/boot path remains a separate release blocker: the static MDSS/DPU/DSI/panel/splash checks and vendor command-table comparisons do not prove the ROM Composer/HWC can use this DRM interface. Required proof is actual target-ROM display bring-up through SurfaceFlinger bootanimation and interactive homescreen. No boot success is claimed.
 - README remains untouched.
+
+## Display source-to-driver binding recheck (2026-12-25)
+
+- Rechecked the actual upstream driver match tables, not only the DTB validator:
+  - The inherited SDM845 DPU node is compatible with qcom,sdm845-dpu; drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c contains that exact match and selects dpu_sdm845_cfg.
+  - The DSI controller node is compatible with qcom,mdss-dsi-ctrl; drivers/gpu/drm/msm/dsi/dsi.c matches it and obtains the 10nm PHY through the DT phys phandle.
+  - Both in-tree panel drivers expose their corresponding compatibles: tianma,fhd-video and ebbg,ft8719. The previously audited vendor command tables remain static source-equivalence evidence only.
+  - The common DT enables MDSS, MDP/DPU, DSI and PHY and attaches the splash carveout to MDSS. This is a valid static driver-binding chain; it is not proof that regulators, clocks, reset, DSI link, panel scanout or Android compositor work on the phone.
+- Android bootanimation/home-screen gate is still open. DRM fbdev emulation does not implement or prove the target ArrowOS vendor Composer/HWC ABI. Need confirm whether the exact ROM HWC supports upstream DRM/KMS or requires Qualcomm downstream MSMFB interfaces, then obtain runtime SurfaceFlinger/Composer logs and physical display evidence.
+- Current build config review also confirms synthink_beryllium.fragment is explicitly preliminary and synthink_beryllium_services.fragment is explicitly experimental. The latter only adds mailbox/reserved-memory/AOSS/OCMEM/LLCC/command DB and DRM DPU/DSI symbols; it is not a full device config.
+- Do not mark Wi-Fi, Bluetooth, audio, camera, modem/IPA, Venus, charging, thermal, suspend/resume, touch or BakaSU root runtime complete based solely on node presence, config selection, source preflight or object compilation. Recovery packaging currently installs KGSL only; any additional required modules need a ROM-aware module/firmware loading plan.
+- No physical bootanimation or homescreen test has been run/recorded. No release-ready or all-features-complete claim is justified yet.
