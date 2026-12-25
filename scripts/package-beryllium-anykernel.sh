@@ -73,6 +73,7 @@ PATCH_VBMETA_FLAG=0;
 install_kernel_modules() {
   local vendor_module="/vendor/lib/modules/msm_kgsl.ko"
   local module_tree="/vendor/lib/modules/synthink-6.12"
+  local module_version_dir
   local vendor_rc="/vendor/etc/init/init.synthink-modules.rc"
 
   [ -s "$AKHOME/modules/msm_kgsl.ko" ] || abort "KGSL module is missing from this package."
@@ -88,14 +89,16 @@ install_kernel_modules() {
   [ ! -e "$vendor_module" ] || [ -e "$vendor_module.synthink-backup" ] || cp -p "$vendor_module" "$vendor_module.synthink-backup" || abort "Cannot back up existing KGSL module."
   cp -a "$AKHOME/modules/lib/modules" "$module_tree" || abort "Cannot install complete kernel module tree."
   : > "$module_tree/.synthink-owned"
+  module_version_dir="$module_tree/$(find "$AKHOME/modules/lib/modules" -mindepth 1 -maxdepth 1 -type d | sed 's#^.*/##' | head -n 1)"
+  [ -d "$module_version_dir" ] || abort "Kernel release directory missing from installed module tree."
   cp "$AKHOME/modules/msm_kgsl.ko" "$vendor_module" || abort "Cannot install KGSL compatibility copy."
   rm -f /vendor/etc/init/init.synthink-kgsl.rc
   {
     echo "on late-fs"
     while IFS= read -r module; do
       case "$module" in kernel/*.ko) ;; *) abort "Invalid module path in load list: $module." ;; esac
-      [ -s "$module_tree/$module" ] || abort "Required module missing after install: $module."
-      echo "    insmod $module_tree/$module"
+      [ -s "$module_version_dir/$module" ] || abort "Required module missing after install: $module."
+      echo "    insmod $module_version_dir/$module"
     done < "$AKHOME/modules/modules.load"
   } > "$vendor_rc" || abort "Cannot generate module init actions."
   chmod 0644 "$vendor_module" "$vendor_rc"
